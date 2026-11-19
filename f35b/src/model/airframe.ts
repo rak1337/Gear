@@ -50,7 +50,7 @@ export function bodyBottom(s: number, z: number, sec = sectionAt(s)): number {
   const az = Math.abs(z);
   if (az > sec.wb) {
     // Shelf: rises from the lower body wall to the chine edge.
-    const k = (az - sec.wb) / Math.max(1e-6, sec.w - sec.wb);
+    const k = Math.min(1, (az - sec.wb) / Math.max(1e-6, sec.w - sec.wb));
     return sec.c - 0.03 * (1 - k);
   }
   const u = Math.min(1, az / sec.wb);
@@ -265,6 +265,34 @@ function strut(from: THREE.Vector3, to: THREE.Vector3, r: number, mat: THREE.Mat
   return mesh;
 }
 
+/** Main gear door: hinged along its top edge on the lower body wall, painted outside and bay-white
+ *  inside, with chevron fore and aft ends. */
+function mainGearDoor(side: number, m: AirframeMaterials): THREE.Group {
+  const d = DETAIL.mainGearDoor, len = d.s1 - d.s0, c = d.chevron;
+  // Outline in the door's own plane: x along the body (forward +), y down from the hinge (negative).
+  const shape = new THREE.Shape();
+  shape.moveTo(0, 0);
+  shape.lineTo(-len, 0);
+  shape.lineTo(-len + c, -d.h / 2);
+  shape.lineTo(-len, -d.h);
+  shape.lineTo(0, -d.h);
+  shape.lineTo(c, -d.h / 2);
+  shape.closePath();
+  const t = 0.018;
+  const outer = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: t, bevelEnabled: false }), m.paint);
+  const inner = new THREE.Mesh(new THREE.ShapeGeometry(shape), m.gear);
+  // Extrusion runs +z; put the painted skin outboard and the bay-white face inboard.
+  outer.position.z = side > 0 ? 0 : -t;
+  inner.position.z = side > 0 ? -0.001 : 0.001;
+  const door = new THREE.Group();
+  door.name = side > 0 ? 'mainGearDoor-stbd' : 'mainGearDoor-port';
+  const zH = side * d.hingeZ;
+  door.position.copy(V(d.s0, bodyBottom((d.s0 + d.s1) / 2, zH), zH));
+  door.rotation.x = -side * d.splay;
+  door.add(outer, inner);
+  return door;
+}
+
 function gear(m: AirframeMaterials): THREE.Group {
   const g = new THREE.Group();
   g.name = 'gear';
@@ -282,10 +310,8 @@ function gear(m: AirframeMaterials): THREE.Group {
     w.position.set(-sM, mw.r, z);
     g.add(w);
     g.add(strut(V(sM, mw.r, z - side * mw.w * 0.6), V(sM - 0.25, bodyBottom(sM, z) + 0.1, z - side * 0.25), 0.075, m.gear));
-    // Main gear door, standing open alongside the leg.
-    const door = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.7, 0.015), m.gear);
-    door.position.set(-sM + 0.1, bodyBottom(sM, z) - 0.3, z + side * 0.3);
-    g.add(door);
+    w.name = side > 0 ? 'mainWheel-stbd' : 'mainWheel-port';
+    g.add(mainGearDoor(side, m));
   }
   return g;
 }

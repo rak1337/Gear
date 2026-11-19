@@ -100,6 +100,10 @@ export const DETAIL = {
   /** Wheels: radius and width. Nose about 22 in, mains about 30 in in photographs. */
   noseWheel: { r: 0.28, w: 0.18 },
   mainWheel: { r: 0.39, w: 0.24 },
+  /** Main gear door, one per side: spans the belly panel at s 9.3 to 10.6, hinged on the lower
+   *  body wall and standing open about 15° out from vertical, with chevron (sawtooth) ends, as in
+   *  photographs of the jet on the ground. Approximation. */
+  mainGearDoor: { s0: 9.3, s1: 10.6, hingeZ: 1.28, h: 0.5, chevron: 0.12, splay: 15 * (Math.PI / 180) },
   /** 3BSM: bearing stations and duct radius. Exit radius opens in afterburner. */
   nozzle: { j1: 13.95, j2: 14.3, j3: 14.65, r: 0.58, exitDry: 0.42, exitWet: 0.52, petals: 15 },
   /** Electro-optical targeting window under the nose. */
