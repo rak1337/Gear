@@ -68,6 +68,9 @@ export const CLAIMS: Claim[] = [
   { id: 'composites', group: 'materials', label: 'Composites', shown: 'About 35% of airframe weight, almost all of it in the skins', grade: 'analyst', sources: ['cw-skin'], note: 'Some trade press says 40%. Composite substructure was studied and rejected on cost.' },
   { id: 'resin', group: 'materials', label: 'Skin resin', shown: 'Mostly bismaleimide (BMI, e.g. CYCOM 5250-4) for heat resistance, plus epoxy', grade: 'analyst', sources: ['cw-skin'] },
   { id: 'metal', group: 'materials', label: 'Structure', shown: 'Machined aluminium and titanium forgings and plate', grade: 'analyst', sources: ['cw-skin'] },
+  { id: 'bulkheads', group: 'materials', label: 'Bulkheads', shown: 'The largest are one-piece forgings, in titanium or aluminium', grade: 'analyst', sources: ['asd-alcoa', 'howmet-f35'], note: 'Which bulkhead is titanium and which aluminium is not public, so the map draws them all as one class of metal, at the panel seams.' },
+  { id: 'workshare', group: 'materials', label: 'Who builds it', shown: 'Lockheed Martin: forward fuselage, wings and final assembly. Northrop Grumman: centre fuselage. BAE Systems: aft fuselage and tails', grade: 'official', sources: ['lm-2005-assembly', 'navair-f35', 'upi-ng-center'], note: 'In Fort Worth, Palmdale and Samlesbury. Other partners build parts of these, which the map does not split out.' },
+  { id: 'splices', group: 'materials', label: 'Section joins', shown: 'About 5.6 m and 10.9 m aft of the nose', grade: 'approx', sources: ['fitted'], note: 'Where the three fuselage sections meet is not published. The map puts them just behind the canopy and at the frame just ahead of the fins.' },
   { id: 'coating', group: 'materials', label: 'Low-observable coating', shown: 'Not public', grade: 'official', sources: ['codeone'], note: 'Its composition and thickness are classified. Code One only calls it “signature treatments”.' },
 
   // Paint

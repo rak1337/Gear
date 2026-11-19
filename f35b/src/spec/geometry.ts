@@ -229,3 +229,19 @@ export const PANELS: SkinPanel[] = [
 ];
 /** Fore-and-aft seams: frame lines at these stations, m. */
 export const FRAMES = [1.4, 2.75, 4.6, 8.45, 10.9, 12.5, 13.9];
+
+/** Where the three fuselage sections meet, m aft of the nose (claim splices). The build split is
+ *  official (claim workshare); the stations are not public and are fitted: the forward join just
+ *  behind the canopy, the aft one at the frame just ahead of the fins. Approximation. */
+export const SPLICE = { forward: 5.6, aft: 10.9 };
+
+export type Maker = 'lockheed' | 'northrop' | 'bae';
+
+/** Who builds the fuselage section at station s (claim workshare). */
+export function makerAt(s: number): Maker {
+  return s < SPLICE.forward ? 'lockheed' : s < SPLICE.aft ? 'northrop' : 'bae';
+}
+
+/** Who builds each separate part (claim workshare): wings by Lockheed Martin, tails by BAE Systems.
+ *  Anything not listed follows the fuselage section it sits in. */
+export const PART_MAKER: Record<string, Maker> = { wing: 'lockheed', stabilator: 'bae', fin: 'bae' };

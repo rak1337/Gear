@@ -32,6 +32,8 @@ export interface AirframeMaterials {
   module: THREE.MeshStandardMaterial;
   /** DAS windows: dark, with a faint gold cast in photographs, and less mirror-like than the EOTS. */
   das: THREE.MeshPhysicalMaterial;
+  /** Fuselage frames, seen only in the materials map: bare machined metal. */
+  frame: THREE.MeshStandardMaterial;
 }
 
 export function defaultMaterials(): AirframeMaterials {
@@ -66,5 +68,6 @@ export function defaultMaterials(): AirframeMaterials {
     radar: new THREE.MeshStandardMaterial({ color: 0x2c2f2e, metalness: 0.5, roughness: 0.5 }),
     module: new THREE.MeshStandardMaterial({ color: 0xb08d4a, metalness: 0.8, roughness: 0.35 }),
     das: new THREE.MeshPhysicalMaterial({ color: 0x1c1a14, metalness: 0.35, roughness: 0.22, clearcoat: 0.5, clearcoatRoughness: 0.3, side }),
+    frame: new THREE.MeshStandardMaterial({ color: 0xc4c8cb, metalness: 0.85, roughness: 0.32 }),
   };
 }

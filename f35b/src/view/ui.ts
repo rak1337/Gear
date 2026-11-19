@@ -4,10 +4,11 @@
 
 import { CLAIMS, claim, type Claim } from '../spec/f35b';
 import { SOURCES, sourceById, type Grade } from '../spec/sources';
+import { KEY, css, type KeyId } from './maps';
 
 export type Mode = 'wing' | 'hover';
 export type Power = 'idle' | 'military' | 'afterburner';
-export type View = 'outside' | 'engine' | 'cockpit' | 'sensors';
+export type View = 'outside' | 'engine' | 'cockpit' | 'sensors' | 'materials' | 'makers';
 export type Bays = 'closed' | 'open';
 export interface Controls { mode: Mode; power: Power; view: View; bays: Bays }
 
@@ -80,7 +81,9 @@ function segmented<T extends string>(name: string, legend: string, options: [T, 
 }
 
 /** What the readout says for each state: claim ids, so the numbers come from the spec. */
-function readoutClaims(c: Controls): { lead: string; ids: string[] } {
+function readoutClaims(c: Controls): { lead: string; ids: string[]; key?: KeyId[] } {
+  if (c.view === 'materials') return { lead: 'Materials, as far as they are published: composite skins over machined metal frames.', ids: ['composites', 'resin', 'bulkheads', 'coating'], key: ['composite', 'metal', 'acrylic', 'unknown'] };
+  if (c.view === 'makers') return { lead: 'Who builds it: three fuselage sections from three companies, joined in Fort Worth.', ids: ['workshare', 'splices'], key: ['lockheed', 'northrop', 'bae'] };
   if (c.view === 'cockpit') return { lead: 'Cockpit, canopy open. One display, no head-up display: the helmet does that job.', ids: ['display', 'seat', 'inceptors'] };
   if (c.view === 'sensors') return { lead: 'Sensors, seen through the skin: the radar array behind the radome, the targeting window under the nose and the six infrared camera windows.', ids: ['radarModules', 'radarArray', 'das', 'dasLayout'] };
   if (c.bays === 'open') return { lead: 'Weapons bays open. Each holds one AIM-120 inboard and one 1,000 lb GBU-32 outboard.', ids: ['internalLoad', 'aim120', 'gbu32', 'bayLength'] };
@@ -102,7 +105,7 @@ export function buildUi(initial: Controls, onChange: (c: Controls) => void): Ui 
   const readout = el('div', { class: 'readout', 'aria-live': 'polite' });
   const mode = segmented<Mode>('mode', 'Flight mode', [['wing', 'Wing-borne'], ['hover', 'Hover']], state.mode, (v) => apply({ mode: v }));
   const power = segmented<Power>('power', 'Engine', [['idle', 'Idle'], ['military', 'Military'], ['afterburner', 'Afterburner']], state.power, (v) => apply({ power: v }));
-  const view = segmented<View>('view', 'View', [['outside', 'Outside'], ['cockpit', 'Cockpit'], ['engine', 'Engine'], ['sensors', 'Sensors']], state.view, (v) => apply({ view: v }));
+  const view = segmented<View>('view', 'View', [['outside', 'Outside'], ['cockpit', 'Cockpit'], ['engine', 'Engine'], ['sensors', 'Sensors'], ['materials', 'Materials'], ['makers', 'Makers']], state.view, (v) => apply({ view: v }));
   const bays = segmented<Bays>('bays', 'Weapons bays', [['closed', 'Closed'], ['open', 'Open']], state.bays, (v) => apply({ bays: v }));
   const toggle = el('button', { class: 'sheet-toggle', type: 'button', 'aria-controls': 'sheet', 'aria-expanded': 'false' }, 'Specs and sources');
   toggle.addEventListener('click', () => {
@@ -123,7 +126,9 @@ export function buildUi(initial: Controls, onChange: (c: Controls) => void): Ui 
     ab.disabled = state.mode === 'hover' || converting;
     ab.parentElement!.title = ab.disabled ? 'Not available in hover: the swivel nozzle runs dry' : '';
     const r = readoutClaims(state);
-    readout.replaceChildren(el('p', { class: 'lead' }, r.lead), ...r.ids.map((id) => {
+    const key = r.key ? [el('ul', { class: 'key' }, ...r.key.map((k) =>
+      el('li', {}, el('span', { class: 'swatch', style: `background:${css(k)}` }), KEY[k].label)))] : [];
+    readout.replaceChildren(el('p', { class: 'lead' }, r.lead), ...key, ...r.ids.map((id) => {
       const c = claim(id);
       const a = el('a', { href: `#claim-${id}` }, el('span', { class: 'label' }, c.label), el('span', { class: 'value' }, c.shown));
       a.addEventListener('click', (e) => {

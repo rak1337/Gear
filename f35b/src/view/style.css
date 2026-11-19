@@ -136,3 +136,8 @@ a:hover { text-decoration-color: currentColor; }
   .sheet h1 { font-size: 36px; }
   .dock { max-width: calc(100vw - 378px); }
 }
+
+/* Colour key for the map views */
+.key { list-style: none; margin: 4px 0 6px; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: var(--ink-2); }
+.key li { display: inline-flex; align-items: center; gap: 6px; }
+.swatch { width: 12px; height: 12px; border: 1px solid rgba(29, 35, 41, 0.35); }

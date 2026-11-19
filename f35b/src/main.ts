@@ -11,6 +11,8 @@ import { conversionPose, SEQUENCE } from './model/conversion';
 import { DETAIL } from './spec/geometry';
 import { buildUi, type Controls } from './view/ui';
 import { displayTexture } from './view/display';
+import { mapMaterials } from './view/maps';
+import { makerOf } from './model/structure';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#view')!;
 const stage = createStage(canvas);
@@ -46,6 +48,25 @@ function setXray(on: boolean) {
   air.bays.visible = !on;
   outline.visible = on;
 }
+/** Materials and Makers views: skins recoloured by what they are made of, or by who builds them.
+ *  Each mesh keeps its own material in `real` so the other views get it back. */
+const maps = mapMaterials();
+const real = new Map<THREE.Mesh, THREE.Material | THREE.Material[]>();
+const frames = air.root.getObjectByName('frames')!;
+air.root.traverse((o) => { if (o instanceof THREE.Mesh && !frames.getObjectById(o.id)) real.set(o, o.material); });
+function setMap(kind: 'none' | 'materials' | 'makers') {
+  for (const [mesh, mat] of real) {
+    const skin = mat === mats.paint || mat === mats.panel;
+    if (kind === 'none') mesh.material = mat;
+    else if (kind === 'materials') mesh.material = skin ? maps.composite : mat === mats.glass ? maps.acrylic : maps.unknown;
+    else if (skin) { const who = makerOf(mesh); mesh.material = who ? maps.makers[who] : maps.band; }
+    else mesh.material = mat;
+    mesh.castShadow = kind !== 'materials';
+  }
+  frames.visible = kind === 'materials';
+  power.root.visible = kind !== 'materials';
+  air.cockpit.visible = kind !== 'materials';
+}
 // Airframe outline for the engine view: crease edges only, like a technical drawing.
 const outline = new THREE.Group();
 const lineMat = new THREE.LineBasicMaterial({ color: 0x1d2329, transparent: true, opacity: 0.5, depthWrite: false });
@@ -76,6 +97,9 @@ const VIEWS = {
   sensors: { p: new THREE.Vector3(1.8, 3.1, 3.9), t: new THREE.Vector3(-2.0, 1.35, 0) },
   // Low on the starboard front quarter, looking up and aft at the open doors.
   bays: { p: new THREE.Vector3(-3.5, 0.3, 3.2), t: new THREE.Vector3(-8.3, 1.4, 0.4) },
+  // High on the starboard side, so the frames show through the skin and the three sections read.
+  materials: { p: new THREE.Vector3(3.6, 9.0, 12.4), t: new THREE.Vector3(-7.8, 0.2, 0) },
+  makers: { p: new THREE.Vector3(3.5, 6.4, 11.5), t: new THREE.Vector3(-7.8, 0.6, 0) },
 };
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 /** The framings were set for a 1.6:1 open area; a taller area backs the camera off so the whole
@@ -93,7 +117,9 @@ function applyControls(c: Controls) {
   [state.throttle, state.afterburner] = POWER[c.power];
   convTarget = c.mode === 'hover' ? SEQUENCE.total : 0;
   if (c.view !== prev.view) {
+    setMap('none');
     setXray(c.view === 'engine' || c.view === 'sensors');
+    if (c.view === 'materials' || c.view === 'makers') setMap(c.view);
     const v = VIEWS[c.view];
     camTween = { p0: stage.camera.position.clone(), t0: stage.controls.target.clone(), p1: fitted(v), t1: v.t, u: reduced ? 1 : 0 };
   } else if (c.view === 'outside' && c.bays !== prev.bays) {
@@ -114,7 +140,7 @@ controls = {
 const ui = buildUi(controls, applyControls);
 applyControls(controls);
 conv = convTarget - 1e-6; // a linked hover starts converted
-const startView = pick('view', ['outside', 'engine', 'cockpit', 'sensors'] as const, 'outside');
+const startView = pick('view', ['outside', 'engine', 'cockpit', 'sensors', 'materials', 'makers'] as const, 'outside');
 
 // On wide screens the spec sheet sits on the right; frame the aircraft in the space left of it.
 const sheetEl = document.getElementById('sheet')!;
@@ -148,7 +174,7 @@ stage.render();
 // Exposed for checks from the browser console; the view never writes model state through it.
 Object.assign(window, {
   lightning: {
-    stage, air, power, state, setXray, ui,
+    stage, air, power, state, setXray, setMap, ui,
     /** Advance the animation by hand (the loop pauses while the page is hidden). */
     /** Dev only: render and save the canvas to .shots/<name>.png. */
     async save(name: string) {

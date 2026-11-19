@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { si } from '../spec/f35b';
 import { WING, HTAIL, VTAIL, LAYOUT, DETAIL, sectionAt, type Section } from '../spec/geometry';
 import { loft, mirrorZ, liftingSurface, cutTube } from './mesh';
+import { buildFrames } from './structure';
 import { defaultMaterials, type AirframeMaterials } from './materials';
 import { buildCockpit, canopyHalfWidth, insideOpening } from './cockpit';
 import { buildBays, insideBay } from './bays';
@@ -418,7 +419,7 @@ export function buildAirframe(materials: AirframeMaterials = defaultMaterials())
   const can = canopy(m);
   const cockpit = buildCockpit(m);
   const bays = buildBays(m);
-  root.add(body, can, cockpit, bays.group, eots(m), buildSensors(m), gear(m));
+  root.add(body, can, cockpit, bays.group, eots(m), buildSensors(m), buildFrames(m.frame), gear(m));
 
   // Port and starboard pairs: build the starboard side, mirror its geometry for port.
   const pair = (obj: THREE.Object3D, name: string) => {
