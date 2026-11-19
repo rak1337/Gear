@@ -258,6 +258,20 @@ export const SOURCES: Source[] = [
     note: 'The forging supplier’s own page on its one-piece F-35 bulkheads.',
   },
   {
+    id: 'lm-f35b-card',
+    title: 'F-35B: The World’s First Supersonic STOVL Aircraft (product card)',
+    publisher: 'Lockheed Martin',
+    url: 'https://www.lockheedmartin.com/content/dam/lockheed-martin/aero/f35/documents/F-35B%20Product%20Card.pdf',
+    grade: 'official',
+  },
+  {
+    id: 'lm-fastfacts-2020',
+    title: 'F-35 Fast Facts, August 2020',
+    publisher: 'Lockheed Martin',
+    url: 'https://www.lockheedmartin.com/content/dam/lockheed-martin/aero/documents/F-35/F35FastFacts8_2020.pdf',
+    grade: 'official',
+  },
+  {
     id: 'fitted',
     title: 'Fitted to the published figures in this panel and to public photographs',
     publisher: 'This app',

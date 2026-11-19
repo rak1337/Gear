@@ -13,10 +13,10 @@ export interface Claim {
   grade: Grade;
   sources: string[];
   note?: string;
-  group: 'airframe' | 'engine' | 'lift' | 'materials' | 'paint' | 'systems' | 'cockpit' | 'weapons';
+  group: 'airframe' | 'engine' | 'lift' | 'materials' | 'paint' | 'systems' | 'cockpit' | 'weapons' | 'flight';
 }
 
-const FT = 0.3048, IN = 0.0254, LB = 0.45359237, LBF = 4.4482216, HP = 745.7, DEG = Math.PI / 180;
+const FT = 0.3048, IN = 0.0254, LB = 0.45359237, LBF = 4.4482216, HP = 745.7, NMI = 1852, DEG = Math.PI / 180;
 
 export const CLAIMS: Claim[] = [
   // Airframe
@@ -63,6 +63,15 @@ export const CLAIMS: Claim[] = [
   { id: 'auxInlet', group: 'lift', label: 'Auxiliary inlet', shown: 'About 60% of the air at the engine face in hover. Two doors, hinged outboard.', grade: 'official', sources: ['codeone'] },
   { id: 'bayDoors', group: 'lift', label: 'Weapons bay doors in hover', shown: 'Open about 45° to trap the fountain of rising air, adding about 10% lift', grade: 'official', sources: ['codeone'] },
   { id: 'vaneBox', group: 'lift', label: 'Lift fan nozzle', shown: 'Variable-area vane box under the fan', grade: 'official', sources: ['codeone'] },
+
+  // Flight
+  { id: 'speed', group: 'flight', label: 'Top speed', si: 1.6, shown: 'Mach 1.6', grade: 'official', sources: ['lm-f35b-card'] },
+  { id: 'gLimit', group: 'flight', label: 'Maximum g', si: 7, shown: '7.0 g', grade: 'official', sources: ['lm-fastfacts-2020'], note: 'Against 9.0 g for the F-35A and 7.5 g for the F-35C, on the same sheet.' },
+  { id: 'radius', group: 'flight', label: 'Combat radius', si: 450 * NMI, shown: 'more than 450 nmi (833 km), internal fuel', grade: 'official', sources: ['lm-f35b-card'], note: 'Secondary sources give other radii for other mission profiles; the maker’s figure is used.' },
+  { id: 'range', group: 'flight', label: 'Range', si: 900 * NMI, shown: 'more than 900 nmi (1,667 km), internal fuel', grade: 'official', sources: ['lm-fastfacts-2020'], note: 'Flown to a US Marine Corps profile, per the sheet.' },
+  { id: 'envelope', group: 'flight', label: 'Flight envelope', shown: 'Not public', grade: 'official', sources: ['lm-f35b-card', 'lm-fastfacts-2020'], note: 'Lockheed publishes a top speed and a g limit, not the boundary of speed against altitude, so no envelope chart is drawn. A service ceiling is not on the sheets used here either.' },
+  { id: 'landingProfile', group: 'flight', label: 'Vertical landing', shown: 'Convert, slow to a hover at about 15 m, stop, then sink at about 1.5 m/s', grade: 'approx', sources: ['fitted'], note: 'The order follows public descriptions of STOVL flying. Speeds, heights, times and the nose-up attitude are illustrative: the procedure figures are in the flight manual, which is not public. The conversion runs on its published 2.5 s swivel time.' },
+  { id: 'heatShimmer', group: 'flight', label: 'Heat shimmer', shown: 'Drawn from the swivel nozzle’s hot exhaust only', grade: 'approx', sources: ['rr-lift', 'fitted'], note: 'The lift fan blows cold air, so its column is left clear. The roll posts blow bypass air whose temperature is not published, so they get none either. Strength is illustrative.' },
 
   // Materials
   { id: 'composites', group: 'materials', label: 'Composites', shown: 'About 35% of airframe weight, almost all of it in the skins', grade: 'analyst', sources: ['cw-skin'], note: 'Some trade press says 40%. Composite substructure was studied and rejected on cost.' },
@@ -114,7 +123,7 @@ export const si = (id: string): number => {
   return v;
 };
 
-export const UNITS = { FT, IN, LB, LBF, HP, DEG };
+export const UNITS = { FT, IN, LB, LBF, HP, NMI, DEG };
 
 /** Store sizes, m, as given in the 'aim120' and 'gbu32' claims (diameter of the GBU-32 from Valka.cz). */
 export const STORES = {

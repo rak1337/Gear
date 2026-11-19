@@ -94,6 +94,14 @@ a:hover { text-decoration-color: currentColor; }
 .seg input:focus-visible + span { outline: 2px solid var(--focus); outline-offset: 2px; position: relative; z-index: 1; }
 .seg input:disabled + span { color: #8b949a; border-color: #8b949a; cursor: not-allowed; }
 .seg input:disabled { cursor: not-allowed; }
+.land {
+  font: inherit; font-size: 14px; font-weight: 560; color: var(--ink); background: transparent;
+  border: 1px solid var(--ink); border-radius: 3px; padding: 7px 11px; cursor: pointer;
+  transition: background-color 120ms ease;
+}
+.land:hover:not(:disabled) { background: rgba(29, 35, 41, 0.08); }
+.land:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.land:disabled { color: #8b949a; border-color: #8b949a; cursor: default; }
 .readout { flex-basis: 100%; border-top: 1px solid var(--rule); padding-top: 8px; font-size: 13.5px; }
 .readout p { margin: 2px 0; }
 .readout .lead { color: var(--ink-2); }
@@ -110,6 +118,7 @@ a:hover { text-decoration-color: currentColor; }
   /* Mode and view share the first row; engine power gets its own. */
   .dock > .seg:nth-of-type(3) { order: 1; }
   .dock > .seg:nth-of-type(2) { order: 2; }
+  .dock > .land { order: 2; padding: 7px 10px; font-size: 13.5px; }
   .dock > .readout { order: 3; padding-top: 6px; }
   .dock > .sheet-toggle { order: 4; }
   .seg legend { padding-bottom: 3px; }

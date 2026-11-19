@@ -13,6 +13,8 @@ import { buildUi, type Controls } from './view/ui';
 import { displayTexture } from './view/display';
 import { mapMaterials } from './view/maps';
 import { makerOf } from './model/structure';
+import { landingPose, LANDING_TIMES } from './model/landing';
+import { buildShimmer, type HeatStream } from './fx/shimmer';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#view')!;
 const stage = createStage(canvas);
@@ -27,9 +29,16 @@ const air = buildAirframe(mats);
 air.root.traverse((o) => {
   if (o instanceof THREE.Mesh) { o.castShadow = true; o.receiveShadow = true; }
 });
-stage.scene.add(air.root);
 const power = buildPowerplant();
-stage.scene.add(power.root);
+/** The aircraft and its engine, moved together in flight and pitched about the middle of the jet. */
+const PIVOT = new THREE.Vector3(-7.8, 1.6, 0);
+const craft = new THREE.Group();
+const inner = new THREE.Group();
+craft.position.copy(PIVOT);
+inner.position.copy(PIVOT).negate();
+inner.add(air.root, power.root);
+craft.add(inner);
+stage.scene.add(craft);
 stage.renderer.localClippingEnabled = true;
 
 /** Engine view: the skin turns to a faint ghost and the casings are cut away. */
@@ -82,6 +91,40 @@ outline.visible = false;
 stage.scene.add(outline);
 const state = { throttle: 0.3, liftFan: 0, afterburner: 0 };
 const plume = buildPlume(air.swivel.rear);
+const shimmer = buildShimmer();
+stage.addEffect(shimmer.pass);
+const bufSize = new THREE.Vector2();
+const streams: HeatStream[] = [0, 1, 2].map(() => ({ a: new THREE.Vector3(), b: new THREE.Vector3(), r0: 0, r1: 0, strength: 0 }));
+const jetDir = new THREE.Vector3();
+/** Hot streams from the swivel nozzle: straight aft in wing-borne flight; down to the ground and
+ *  out along it in hover. Lengths and spreading are illustrative. */
+function heatStreams(): HeatStream[] {
+  const [core, fwd, aft] = streams;
+  plume.mesh.updateWorldMatrix(true, false);
+  plume.mesh.getWorldPosition(core.a);
+  jetDir.set(-1, 0, 0).transformDirection(plume.mesh.matrixWorld);
+  const r0 = DETAIL.nozzle.exitDry;
+  const hot = controls.view === 'outside' ? Math.min(1, 0.3 + 0.7 * state.throttle + 0.2 * state.afterburner) : 0;
+  core.r0 = r0;
+  for (const s of streams) s.strength = 0;
+  core.strength = hot;
+  if (jetDir.y < -0.3) {
+    const drop = core.a.y / -jetDir.y;
+    core.b.copy(core.a).addScaledVector(jetDir, drop);
+    core.r1 = r0 + 0.1 * drop + 0.3;
+    // Wall jet: the stream turns and runs out along the apron, low and wide.
+    for (const [g, sign] of [[fwd, 1], [aft, -1]] as const) {
+      g.a.copy(core.b).setY(0.35);
+      g.b.copy(g.a).add(new THREE.Vector3(5 * sign, 0, 0));
+      g.r0 = core.r1 * 0.6; g.r1 = 0.9;
+      g.strength = hot * Math.max(0, 1 - drop / 18) * 0.8;
+    }
+  } else {
+    core.b.copy(core.a).addScaledVector(jetDir, 14);
+    core.r1 = r0 + 1.6;
+  }
+  return streams;
+}
 const clock = new THREE.Clock();
 let exit = 0;
 
@@ -137,7 +180,19 @@ controls = {
   view: 'outside',
   bays: pick('bays', ['closed', 'open'] as const, 'closed'),
 };
-const ui = buildUi(controls, applyControls);
+/** Vertical landing clock, s, or null when the jet is parked. */
+let landing: number | null = null;
+// A spot on a tower beside the pad, above the hover, so the apron is behind the jet; the camera keeps turning to follow the jet.
+const LAND_CAM = new THREE.Vector3(4, 19, 40);
+function startLanding() {
+  if (landing !== null) { landing = Math.max(landing, LANDING_TIMES.touchdown); return; }
+  ui.set({ mode: 'wing', power: 'military', view: 'outside', bays: 'closed' });
+  landing = 0;
+  stage.controls.maxDistance = 200;
+  const p = landingPose(0);
+  camTween = { p0: stage.camera.position.clone(), t0: stage.controls.target.clone(), p1: LAND_CAM.clone(), t1: PIVOT.clone().add(new THREE.Vector3(p.x, p.y, 0)), u: reduced ? 1 : 0 };
+}
+const ui = buildUi(controls, applyControls, startLanding);
 applyControls(controls);
 conv = convTarget - 1e-6; // a linked hover starts converted
 const startView = pick('view', ['outside', 'engine', 'cockpit', 'sensors', 'materials', 'makers'] as const, 'outside');
@@ -174,7 +229,9 @@ stage.render();
 // Exposed for checks from the browser console; the view never writes model state through it.
 Object.assign(window, {
   lightning: {
-    stage, air, power, state, setXray, setMap, ui,
+    stage, air, power, state, setXray, setMap, ui, startLanding, shimmer, heatStreams,
+    /** Jump the landing clock, s (dev checks). */
+    landAt(t: number) { landing = t; tick(0); stage.render(); },
     /** Advance the animation by hand (the loop pauses while the page is hidden). */
     /** Dev only: render and save the canvas to .shots/<name>.png. */
     async save(name: string) {
@@ -195,6 +252,30 @@ Object.assign(window, {
 });
 
 function tick(dt: number) {
+  if (landing !== null) {
+    landing += dt;
+    const p = landingPose(landing);
+    craft.position.set(PIVOT.x + p.x, PIVOT.y + p.y, 0);
+    craft.rotation.z = p.pitch;
+    conv = convTarget = p.conv;
+    const pose = conversionPose(conv);
+    air.setConversion(pose.doors);
+    air.setNozzle(pose.nozzle);
+    state.liftFan = pose.liftFan;
+    state.throttle = p.throttle;
+    state.afterburner = 0;
+    stage.shadowAt(craft.position);
+    if (!camTween) stage.controls.target.copy(craft.position);
+    else camTween.t1.copy(craft.position);
+    ui.setLanding(p.phase);
+    if (landing >= LANDING_TIMES.end) {
+      landing = null;
+      ui.setLanding(null);
+      stage.controls.maxDistance = 60;
+      // On the pad in STOVL mode, at idle: what the dock now shows.
+      ui.set({ mode: 'hover', power: 'idle' });
+    }
+  }
   // Conversion clock runs forward to hover and backward to wing-borne flight.
   if (conv !== convTarget) {
     conv = convTarget > conv ? Math.min(convTarget, conv + dt) : Math.max(convTarget, conv - dt);
@@ -225,6 +306,8 @@ function tick(dt: number) {
   exit += (state.afterburner - exit) * Math.min(1, dt * 4);
   air.setExit(exit);
   plume.update(dt, { ...state, exit });
+  stage.renderer.getDrawingBufferSize(bufSize);
+  shimmer.update(dt, stage.camera, bufSize, heatStreams());
 }
 stage.renderer.setAnimationLoop(() => {
   tick(Math.min(clock.getDelta(), 0.05));

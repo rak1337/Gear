@@ -5,6 +5,7 @@
 import { CLAIMS, claim, type Claim } from '../spec/f35b';
 import { SOURCES, sourceById, type Grade } from '../spec/sources';
 import { KEY, css, type KeyId } from './maps';
+import type { LandingPhase } from '../model/landing';
 
 export type Mode = 'wing' | 'hover';
 export type Power = 'idle' | 'military' | 'afterburner';
@@ -15,7 +16,7 @@ export interface Controls { mode: Mode; power: Power; view: View; bays: Bays }
 const GRADE_NAME: Record<Grade, string> = { official: 'Official', analyst: 'Analyst', approx: 'Approx.' };
 const GROUPS: [Claim['group'], string][] = [
   ['airframe', 'Airframe'], ['cockpit', 'Cockpit'], ['weapons', 'Weapons'], ['engine', 'Engine'], ['lift', 'Lift system'],
-  ['materials', 'Materials'], ['paint', 'Paint'], ['systems', 'Systems'],
+  ['flight', 'Flight'], ['materials', 'Materials'], ['paint', 'Paint'], ['systems', 'Systems'],
 ];
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, string> = {}, ...kids: (Node | string)[]) => {
@@ -80,16 +81,25 @@ function segmented<T extends string>(name: string, legend: string, options: [T, 
   return { fs, inputs };
 }
 
+const LANDING_LEAD: Record<LandingPhase, string> = {
+  converting: 'Converting: the doors open, the lift fan clutches in and the swivel nozzle swings down.',
+  decelerating: 'Slowing to a hover over the pad, nose a little up.',
+  hover: 'Hover over the pad, on the fan, the swivel nozzle and two roll posts.',
+  descending: 'Sinking onto the pad. The hot nozzle exhaust shimmers; the fan’s cold column does not.',
+  down: 'Down. The engine spools back to idle.',
+};
+
 /** What the readout says for each state: claim ids, so the numbers come from the spec. */
-function readoutClaims(c: Controls): { lead: string; ids: string[]; key?: KeyId[] } {
+function readoutClaims(c: Controls, landing: LandingPhase | null): { lead: string; ids: string[]; key?: KeyId[] } {
+  if (landing) return { lead: LANDING_LEAD[landing], ids: ['landingProfile', 'liftTotal', 'bayDoors', 'heatShimmer'] };
   if (c.view === 'materials') return { lead: 'Materials, as far as they are published: composite skins over machined metal frames.', ids: ['composites', 'resin', 'bulkheads', 'coating'], key: ['composite', 'metal', 'acrylic', 'unknown'] };
   if (c.view === 'makers') return { lead: 'Who builds it: three fuselage sections from three companies, joined in Fort Worth.', ids: ['workshare', 'splices'], key: ['lockheed', 'northrop', 'bae'] };
   if (c.view === 'cockpit') return { lead: 'Cockpit, canopy open. One display, no head-up display: the helmet does that job.', ids: ['display', 'seat', 'inceptors'] };
   if (c.view === 'sensors') return { lead: 'Sensors, seen through the skin: the radar array behind the radome, the targeting window under the nose and the six infrared camera windows.', ids: ['radarModules', 'radarArray', 'das', 'dasLayout'] };
   if (c.bays === 'open') return { lead: 'Weapons bays open. Each holds one AIM-120 inboard and one 1,000 lb GBU-32 outboard.', ids: ['internalLoad', 'aim120', 'gbu32', 'bayLength'] };
   if (c.mode === 'hover') return { lead: 'Hover. Lift comes from the fan, the swivel nozzle and two roll posts.', ids: ['fanThrust', 'nozzleLift', 'rollPost', 'liftTotal'] };
-  if (c.power === 'afterburner') return { lead: 'Full afterburner. The petals open and the plume shows shock diamonds.', ids: ['thrust'] };
-  if (c.power === 'military') return { lead: 'Military power, no afterburner. Dry thrust is not in the official sources used here.', ids: ['bypass'] };
+  if (c.power === 'afterburner') return { lead: 'Full afterburner. The petals open and the plume shows shock diamonds.', ids: ['thrust', 'speed', 'gLimit', 'envelope'] };
+  if (c.power === 'military') return { lead: 'Military power, no afterburner. Dry thrust is not in the official sources used here.', ids: ['bypass', 'radius', 'range'] };
   return { lead: 'Idle. Part-power figures are not published.', ids: ['engine'] };
 }
 
@@ -97,9 +107,11 @@ export interface Ui {
   set(c: Partial<Controls>): void;
   /** Called while a conversion runs, so the afterburner stays unavailable until it is done. */
   setConverting(on: boolean): void;
+  /** The phase of a running vertical landing, or null when none runs. Locks the other controls. */
+  setLanding(phase: LandingPhase | null): void;
 }
 
-export function buildUi(initial: Controls, onChange: (c: Controls) => void): Ui {
+export function buildUi(initial: Controls, onChange: (c: Controls) => void, onLand: () => void): Ui {
   const state = { ...initial };
   const sh = sheet();
   const readout = el('div', { class: 'readout', 'aria-live': 'polite' });
@@ -112,11 +124,17 @@ export function buildUi(initial: Controls, onChange: (c: Controls) => void): Ui 
     const open = document.body.classList.toggle('sheet-open');
     toggle.setAttribute('aria-expanded', String(open));
   });
-  const dock = el('div', { class: 'dock' }, mode.fs, power.fs, view.fs, bays.fs, readout, toggle);
+  const land = el('button', { class: 'land', type: 'button' }, 'Fly a vertical landing');
+  land.addEventListener('click', onLand);
+  const dock = el('div', { class: 'dock' }, mode.fs, power.fs, view.fs, bays.fs, land, readout, toggle);
   document.body.append(sh, dock);
 
   let converting = false;
+  let landing: LandingPhase | null = null;
   function render() {
+    for (const g of [mode, power, view, bays]) g.fs.disabled = landing !== null;
+    land.textContent = landing && landing !== 'down' ? 'Skip to touchdown' : 'Fly a vertical landing';
+    land.disabled = landing === 'down';
     for (const [k, i] of mode.inputs) i.checked = k === state.mode;
     for (const [k, i] of power.inputs) i.checked = k === state.power;
     for (const [k, i] of view.inputs) i.checked = k === state.view;
@@ -125,7 +143,7 @@ export function buildUi(initial: Controls, onChange: (c: Controls) => void): Ui 
     const ab = power.inputs.get('afterburner')!;
     ab.disabled = state.mode === 'hover' || converting;
     ab.parentElement!.title = ab.disabled ? 'Not available in hover: the swivel nozzle runs dry' : '';
-    const r = readoutClaims(state);
+    const r = readoutClaims(state, landing);
     const key = r.key ? [el('ul', { class: 'key' }, ...r.key.map((k) =>
       el('li', {}, el('span', { class: 'swatch', style: `background:${css(k)}` }), KEY[k].label)))] : [];
     readout.replaceChildren(el('p', { class: 'lead' }, r.lead), ...key, ...r.ids.map((id) => {
@@ -152,5 +170,6 @@ export function buildUi(initial: Controls, onChange: (c: Controls) => void): Ui 
   return {
     set: apply,
     setConverting(on) { if (on !== converting) { converting = on; render(); } },
+    setLanding(phase) { if (phase !== landing) { landing = phase; render(); } },
   };
 }

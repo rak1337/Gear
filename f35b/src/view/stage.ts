@@ -8,6 +8,7 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import type { Pass } from 'three/examples/jsm/postprocessing/Pass.js';
 
 export interface Stage {
   renderer: THREE.WebGLRenderer;
@@ -19,6 +20,10 @@ export interface Stage {
   resize(): void;
   /** Pixels of the canvas covered by panels on the right and along the bottom. */
   setInset(right: number, bottom?: number): void;
+  /** Adds a pass between the scene render and the bloom; it can read the scene depth. */
+  addEffect(pass: Pass): void;
+  /** Keeps the sun's shadow box centred on a point, so the aircraft keeps its shadow in flight. */
+  shadowAt(p: THREE.Vector3): void;
 }
 
 /** Concrete apron: slabs with expansion joints, tyre marks and stains, drawn once on a canvas. */
@@ -164,6 +169,7 @@ export function createStage(canvas: HTMLCanvasElement): Stage {
   controls.update();
 
   const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
+  target.depthTexture = new THREE.DepthTexture(1, 1);
   const composer = new EffectComposer(renderer, target);
   composer.addPass(new RenderPass(scene, camera));
   // Threshold above 1 so only the hot exhaust and specular glints bloom.
@@ -188,6 +194,11 @@ export function createStage(canvas: HTMLCanvasElement): Stage {
   return {
     renderer, scene, camera, controls, sun, resize,
     setInset(right: number, bottom = 0) { inset = right; insetB = bottom; resize(); },
+    addEffect(pass) { composer.insertPass(pass, 1); },
+    shadowAt(p) {
+      sun.target.position.copy(p);
+      sun.position.copy(sunDir).multiplyScalar(40).add(p);
+    },
     render() {
       controls.update();
       if (camera.position.y < 0.25) camera.position.y = 0.25;
