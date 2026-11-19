@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <title>GX-4 flight manual</title>
+  </head>
+  <body>
+    <div class="manual">
+      <nav class="tabs" aria-label="Manual chapters">
+        <a class="tab" href="#flight" data-chapter="flight" aria-current="page"><span class="tab-n">1</span>Flight</a>
+        <a class="tab" href="#anatomy" data-chapter="anatomy"><span class="tab-n">2</span>Anatomy</a>
+        <button class="tab" disabled title="Issued in a later change"><span class="tab-n">3</span>Environment</button>
+        <button class="tab" disabled title="Issued in a later change"><span class="tab-n">4</span>Faults</button>
+        <button class="tab" disabled title="Issued in a later change"><span class="tab-n">5</span>Test cards</button>
+      </nav>
+
+      <main class="sheet" id="sheet" data-chapter="flight">
+        <header class="titleblock">
+          <div class="title">
+            <h1>GX-4 multirotor</h1>
+            <p>Operator and maintenance manual</p>
+          </div>
+          <dl class="cells">
+            <div><dt>Document</dt><dd>TM-GX4-10</dd></div>
+            <div><dt>Chapter</dt><dd id="chapter-cell">1 Flight</dd></div>
+            <div><dt>Sheet</dt><dd id="sheet-cell">1-1</dd></div>
+            <div data-ch="flight"><dt>Flight time</dt><dd id="clock">0:00.0</dd></div>
+            <div data-ch="anatomy"><dt>All-up mass</dt><dd id="auw"></dd></div>
+          </dl>
+        </header>
+
+        <section class="figure">
+          <div class="viewport" id="viewport">
+            <svg class="callouts" id="callouts" aria-hidden="true" data-ch="flight"></svg>
+            <svg class="balloons" id="balloons" data-ch="anatomy" aria-label="Item numbers"></svg>
+            <p class="status" id="status" role="status" aria-live="polite" data-ch="flight"></p>
+            <div class="viewbar" role="toolbar" aria-label="View">
+              <div class="seg" id="views">
+                <button data-view="iso" aria-pressed="true">Iso <kbd>1</kbd></button>
+                <button data-view="front">Front <kbd>2</kbd></button>
+                <button data-view="side">Side <kbd>3</kbd></button>
+                <button data-view="top">Top <kbd>4</kbd></button>
+                <button data-view="chase" data-ch="flight">Chase <kbd>5</kbd></button>
+              </div>
+              <div class="seg" id="modes">
+                <button data-mode="line" aria-pressed="true">Line</button>
+                <button data-mode="shaded">Shaded <kbd>V</kbd></button>
+                <button data-mode="xray" data-ch="anatomy">X-ray <kbd>X</kbd></button>
+              </div>
+              <button class="solo" id="callout-toggle" aria-pressed="true" data-ch="flight">Callouts <kbd>K</kbd></button>
+              <button class="solo" id="explode-toggle" aria-pressed="true" data-ch="anatomy">Exploded <kbd>E</kbd></button>
+              <button class="solo" id="balloon-toggle" aria-pressed="true" data-ch="anatomy">Item numbers <kbd>K</kbd></button>
+            </div>
+            <p class="caption" id="caption">Figure 1-1. GX-4 at rest, isometric view</p>
+            <p class="scale" id="scale"></p>
+          </div>
+
+          <aside class="side" data-ch="flight">
+            <section class="plate" aria-labelledby="plate-h">
+              <h2 id="plate-h">Data plate</h2>
+              <dl id="plate"></dl>
+            </section>
+            <section aria-labelledby="flight-h">
+              <h2 id="flight-h">Flight</h2>
+              <dl class="readouts" id="flight"></dl>
+            </section>
+            <section aria-labelledby="motors-h">
+              <h2 id="motors-h">Motors</h2>
+              <table class="motors" id="motors">
+                <thead>
+                  <tr><th scope="col">Motor</th><th scope="col">rpm</th><th scope="col">N</th><th scope="col">A</th><th scope="col">Duty</th></tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </section>
+            <section aria-labelledby="keys-h">
+              <h2 id="keys-h">Controls</h2>
+              <dl class="keys">
+                <div><dt><kbd>T</kbd></dt><dd>Take off to 5 m</dd></div>
+                <div><dt><kbd>L</kbd></dt><dd>Land here</dd></div>
+                <div><dt><kbd>W</kbd><kbd>S</kbd></dt><dd>North, south</dd></div>
+                <div><dt><kbd>A</kbd><kbd>D</kbd></dt><dd>West, east</dd></div>
+                <div><dt><kbd>R</kbd><kbd>F</kbd></dt><dd>Climb, descend</dd></div>
+                <div><dt><kbd>Q</kbd><kbd>E</kbd></dt><dd>Turn left, right</dd></div>
+                <div><dt><kbd>Space</kbd></dt><dd>Hold position</dd></div>
+              </dl>
+            </section>
+          </aside>
+
+          <aside class="side anatomy-side" data-ch="anatomy">
+            <section class="card" id="card" aria-live="polite"></section>
+            <section class="list" aria-labelledby="list-h">
+              <h2 id="list-h">Parts list <span>click a row to select</span></h2>
+              <table class="parts" id="parts">
+                <thead>
+                  <tr><th scope="col">Item</th><th scope="col">Description</th><th scope="col">Qty</th><th scope="col">Mass</th></tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </section>
+          </aside>
+        </section>
+
+        <section class="budgets" id="budgets" data-ch="anatomy" aria-label="Budgets"></section>
+
+        <section class="recorder" aria-labelledby="rec-h" data-ch="flight">
+          <h2 id="rec-h">Flight recorder <span>last 30 s</span></h2>
+          <div class="plots" id="plots"></div>
+        </section>
+
+        <footer class="foot">
+          <span id="rates">Simulation 500 Hz, flight controller 250 Hz, seed 1</span>
+          <span>For training. Not for operational use.</span>
+        </footer>
+      </main>
+    </div>
+    <script type="module" src="/src/view/main.ts"></script>
+  </body>
+</html>

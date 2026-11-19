@@ -1,0 +1,102 @@
+// The F-35B as the public record describes it. Each claim has a value in SI units, the value as
+// published, a grade and its sources. Geometry code reads these values; nothing is typed twice.
+
+import type { Grade } from './sources';
+
+export interface Claim {
+  id: string;
+  label: string;
+  /** SI value used by the model (m, m², kg, N, W, s, rad), when it is a number. */
+  si?: number;
+  /** As shown to the reader, in the published unit. */
+  shown: string;
+  grade: Grade;
+  sources: string[];
+  note?: string;
+  group: 'airframe' | 'engine' | 'lift' | 'materials' | 'paint' | 'systems' | 'cockpit';
+}
+
+const FT = 0.3048, IN = 0.0254, LB = 0.45359237, LBF = 4.4482216, HP = 745.7, DEG = Math.PI / 180;
+
+export const CLAIMS: Claim[] = [
+  // Airframe
+  { id: 'length', group: 'airframe', label: 'Length', si: 15.6, shown: '15.6 m (51.2 ft)', grade: 'official', sources: ['lm-fastfacts'] },
+  { id: 'span', group: 'airframe', label: 'Wingspan', si: 10.7, shown: '10.7 m (35 ft)', grade: 'official', sources: ['lm-fastfacts', 'lm-bcard'] },
+  { id: 'height', group: 'airframe', label: 'Height', si: 4.36, shown: '4.36 m (14.3 ft)', grade: 'official', sources: ['lm-fastfacts'] },
+  { id: 'wingArea', group: 'airframe', label: 'Wing area', si: 42.7, shown: '42.7 m² (460 ft²)', grade: 'official', sources: ['lm-fastfacts', 'codeone'] },
+  { id: 'emptyMass', group: 'airframe', label: 'Empty weight', si: 32300 * LB, shown: '14,651 kg (32,300 lb)', grade: 'official', sources: ['lm-fastfacts'] },
+  {
+    id: 'fuel', group: 'airframe', label: 'Internal fuel', si: 13500 * LB, shown: '6,125 kg (13,500 lb)', grade: 'official', sources: ['lm-fastfacts', 'lm-bcard'],
+    note: 'Lockheed’s own documents differ: the product card gives 13,100 lb. The lift fan takes space the F-35A uses for fuel; the A carries 18,250 lb.',
+  },
+  {
+    id: 'leSweep', group: 'airframe', label: 'Wing leading-edge sweep', si: 34 * DEG, shown: 'about 34°', grade: 'analyst', sources: ['apa-2002', 'fitted'],
+    note: 'Lockheed does not publish sweep angles. Kopp puts the wing in the 35° class; 34° matches published three-views.',
+  },
+  {
+    id: 'teSweep', group: 'airframe', label: 'Wing trailing-edge sweep', si: -14 * DEG, shown: 'about 14° forward', grade: 'approx', sources: ['fitted'],
+    note: 'Measured from public plan-view photographs. With the span, area and leading-edge sweep it fixes the root and tip chords.',
+  },
+  { id: 'tailCant', group: 'airframe', label: 'Vertical tail cant', si: 25 * DEG, shown: 'about 25° outward', grade: 'approx', sources: ['fitted', 'codeone'], note: 'Code One says production tails are more upright than the X-35’s; no angle is published.' },
+  { id: 'inlet', group: 'airframe', label: 'Engine inlets', shown: 'Diverterless: a fixed bump pushes the boundary layer aside, no moving parts', grade: 'official', sources: ['jpo-dsi', 'codeone'], note: 'Works to Mach 2 per the JPO. Production cowls are three-sided; the X-35’s were four-sided.' },
+  { id: 'nozzleB', group: 'airframe', label: 'Aft nozzle', shown: 'Shorter than the A and C nozzle, with serrated flaps', grade: 'official', sources: ['codeone'] },
+
+  // Engine
+  { id: 'engine', group: 'engine', label: 'Engine', shown: 'Pratt & Whitney F135-PW-600, two-spool afterburning turbofan', grade: 'official', sources: ['codeone', 'raf'] },
+  { id: 'thrust', group: 'engine', label: 'Maximum thrust', si: 40000 * LBF, shown: 'more than 40,000 lbf (178 kN), with afterburner', grade: 'official', sources: ['codeone'], note: 'Uninstalled, sea-level static. Secondary sources give 41,000 lbf for the -600 and 43,000 lbf for the A’s -100.' },
+  { id: 'stages', group: 'engine', label: 'Stages', shown: '3-stage fan, 6-stage compressor, annular combustor, 1-stage HP turbine, 2-stage LP turbine', grade: 'analyst', sources: ['aft-f135', 'wiki-f135'] },
+  { id: 'engLength', group: 'engine', label: 'Engine length', si: 220 * IN, shown: '5.59 m (220 in)', grade: 'analyst', sources: ['wiki-f135'] },
+  { id: 'engInlet', group: 'engine', label: 'Fan inlet diameter', si: 46 * IN, shown: '1.17 m (46 in)', grade: 'analyst', sources: ['wiki-f135'] },
+  { id: 'engMax', group: 'engine', label: 'Maximum diameter', si: 51 * IN, shown: '1.30 m (51 in)', grade: 'analyst', sources: ['wiki-f135'] },
+  { id: 'bypass', group: 'engine', label: 'Bypass ratio', si: 0.56, shown: '0.56 in wing-borne flight, 0.51 in powered lift', grade: 'analyst', sources: ['wiki-f135'] },
+  { id: 'cooling', group: 'engine', label: 'Heat exchangers', shown: 'In the fan duct, using bypass air as the heat sink', grade: 'official', sources: ['codeone'] },
+
+  // Lift system
+  { id: 'liftTotal', group: 'lift', label: 'Total vertical thrust', si: 40000 * LBF, shown: 'about 40,000 lbf (178 kN)', grade: 'official', sources: ['rr-lift'] },
+  { id: 'fanThrust', group: 'lift', label: 'Lift fan thrust', si: 20000 * LBF, shown: '20,000 lbf (89 kN), cold air', grade: 'official', sources: ['rr-lift'] },
+  { id: 'fanDia', group: 'lift', label: 'Lift fan diameter', si: 50 * IN, shown: '1.27 m (50 in), 2 stages, counter-rotating', grade: 'official', sources: ['rr-lift'] },
+  { id: 'shaftPower', group: 'lift', label: 'Driveshaft power', si: 29000 * HP, shown: '29,000 shp (21.6 MW)', grade: 'official', sources: ['rr-lift'], note: 'Ingenia (2004) gives 28,000 shp, probably an earlier figure.' },
+  { id: 'swivel', group: 'lift', label: 'Swivel nozzle (3BSM)', si: 95 * DEG, shown: '95° in 2.5 s', grade: 'official', sources: ['rr-lift'] },
+  { id: 'swivelTime', group: 'lift', label: 'Swivel time', si: 2.5, shown: '2.5 s', grade: 'official', sources: ['rr-lift'] },
+  { id: 'nozzleLift', group: 'lift', label: 'Swivel nozzle thrust in hover', si: 18000 * LBF, shown: 'about 18,000 lbf (80 kN), dry', grade: 'analyst', sources: ['aft-f135'] },
+  { id: 'rollPost', group: 'lift', label: 'Roll posts', si: 1950 * LBF, shown: 'about 1,950 lbf (8.7 kN) each, bypass air', grade: 'analyst', sources: ['rr-lift', 'aft-f135'], note: 'Rolls-Royce gives 1,950 lbf without saying whether it is per post or for both. Trade press says each.' },
+  { id: 'auxInlet', group: 'lift', label: 'Auxiliary inlet', shown: 'About 60% of the air at the engine face in hover. Two doors, hinged outboard.', grade: 'official', sources: ['codeone'] },
+  { id: 'bayDoors', group: 'lift', label: 'Weapons bay doors in hover', shown: 'Open about 45° to trap the fountain of rising air, adding about 10% lift', grade: 'official', sources: ['codeone'] },
+  { id: 'vaneBox', group: 'lift', label: 'Lift fan nozzle', shown: 'Variable-area vane box under the fan', grade: 'official', sources: ['codeone'] },
+
+  // Materials
+  { id: 'composites', group: 'materials', label: 'Composites', shown: 'About 35% of airframe weight, almost all of it in the skins', grade: 'analyst', sources: ['cw-skin'], note: 'Some trade press says 40%. Composite substructure was studied and rejected on cost.' },
+  { id: 'resin', group: 'materials', label: 'Skin resin', shown: 'Mostly bismaleimide (BMI, e.g. CYCOM 5250-4) for heat resistance, plus epoxy', grade: 'analyst', sources: ['cw-skin'] },
+  { id: 'metal', group: 'materials', label: 'Structure', shown: 'Machined aluminium and titanium forgings and plate', grade: 'analyst', sources: ['cw-skin'] },
+  { id: 'coating', group: 'materials', label: 'Low-observable coating', shown: 'Not public', grade: 'official', sources: ['codeone'], note: 'Its composition and thickness are classified. Code One only calls it “signature treatments”.' },
+
+  // Paint
+  { id: 'paint', group: 'paint', label: 'Overall colour', shown: 'Close to FS 36170, a mid grey with a slight metallic sheen', grade: 'approx', sources: ['scalemates-36170', 'finescale-italeri'], note: 'No official colour standard is published. Modellers agree on FS 36170 and note the grey looks faintly brown in photos.' },
+  { id: 'panels', group: 'paint', label: 'Lighter panels', shown: 'Saw-tooth edge treatments, a shade lighter than the base', grade: 'approx', sources: ['finescale-italeri'], note: 'FS 36375 is often suggested, but modellers find it too light.' },
+
+  // Systems shown in this phase
+  { id: 'display', group: 'cockpit', label: 'Panoramic display', shown: 'One 20 × 8 in touch screen, split into two 10 × 8 in halves; no head-up display', grade: 'official', sources: ['codeone', 'ma-pcd', 'fg-pcd'], note: 'Made by L3Harris, with Elbit as a second source. The formats drawn on it here are illustrative: real page layouts are not reproduced.' },
+  { id: 'hmds', group: 'cockpit', label: 'Helmet display', shown: 'Gen III helmet: flight and target data and night vision on the visor', grade: 'official', sources: ['collins-hmds'], note: 'Collins Elbit Vision Systems. The helmet replaces the head-up display; it is not modelled here.' },
+  { id: 'seat', group: 'cockpit', label: 'Ejection seat', shown: 'Martin-Baker US16E, common to all three variants', grade: 'official', sources: ['mb-us16e', 'mb-us16e-sheet'], note: 'Shape built from rounded blocks in its photographed proportions; seat drawings are not public.' },
+  { id: 'seatEnvelope', group: 'cockpit', label: 'Ejection envelope', shown: 'Up to 600 KEAS and 50,000 ft', grade: 'official', sources: ['mb-us16e-sheet'] },
+  { id: 'autoEject', group: 'cockpit', label: 'Auto-eject', shown: 'F-35B only: fires the seat if the lift fan fails', grade: 'official', sources: ['mb-us16e'] },
+  { id: 'inceptors', group: 'cockpit', label: 'Stick and throttle', shown: 'Active side stick on the right, active throttle on the left, with force feedback', grade: 'official', sources: ['bae-inceptors'], note: 'BAE Systems active inceptor system. Sides read from public cockpit photographs.' },
+  { id: 'canopy', group: 'cockpit', label: 'Canopy', shown: 'One piece of acrylic with an integrated bow frame, hinged at the front', grade: 'official', sources: ['codeone', 'gkn-canopy'], note: 'Made by GKN Aerospace, with low-observable coatings whose make-up is not public.' },
+  { id: 'canopyOpen', group: 'cockpit', label: 'Canopy opening', shown: 'About 50°', grade: 'approx', sources: ['fitted'] },
+  { id: 'cockpitLayout', group: 'cockpit', label: 'Cockpit layout', shown: 'Seat, panel, consoles and pedals placed from photographs', grade: 'approx', sources: ['fitted'], note: 'Switch panels, console controls and the standby instrument are left out rather than guessed.' },
+  { id: 'das', group: 'systems', label: 'Distributed aperture system', shown: 'Six dual-band cameras with spherical coverage', grade: 'official', sources: ['codeone'] },
+  { id: 'eots', group: 'systems', label: 'Electro-optical targeting', shown: 'Faceted window under the nose, between radome and nose gear', grade: 'official', sources: ['codeone'] },
+];
+
+export const claim = (id: string): Claim => {
+  const c = CLAIMS.find((x) => x.id === id);
+  if (!c) throw new Error(`Unknown claim ${id}`);
+  return c;
+};
+export const si = (id: string): number => {
+  const v = claim(id).si;
+  if (v === undefined) throw new Error(`Claim ${id} has no number`);
+  return v;
+};
+
+export const UNITS = { FT, IN, LB, LBF, HP, DEG };

@@ -1,0 +1,460 @@
+// The F-35B outer mould line, built from the published dimensions and the fitted sections. Every
+// size comes from src/spec; this file only turns them into meshes and hinges.
+//
+// Axes: x forward, y up, z starboard; the ground is y = 0 and the nose tip x = 0. Station s is metres
+// aft of the nose, so x = -s.
+
+import * as THREE from 'three';
+import { si } from '../spec/f35b';
+import { WING, HTAIL, VTAIL, LAYOUT, DETAIL, sectionAt, type Section } from '../spec/geometry';
+import { loft, mirrorZ, liftingSurface, cutTube } from './mesh';
+import { defaultMaterials, type AirframeMaterials } from './materials';
+import { buildCockpit, canopyHalfWidth, insideOpening } from './cockpit';
+import { swivelAngles, swivelQuaternions, N2, N3 } from './swivel';
+
+const V = (s: number, y: number, z: number) => new THREE.Vector3(-s, y, z);
+const sgnPow = (v: number, p: number) => Math.sign(v) * Math.abs(v) ** p;
+
+/**
+ * A point on a fuselage section at angle t (0 = starboard chine, pi/2 = top). Top and bottom are
+ * each y = c ± h·(1 − |z/w|^n): rounded or boxy across the middle, but meeting at a sharp edge at
+ * the chine, which the F-35 carries from the nose to the tail.
+ */
+/** Half-width of the body at station s and height y (0 above or below the body). */
+export function bodyHalfWidth(s: number, y: number, sec = sectionAt(s)): number {
+  const up = y >= sec.c;
+  const f = up ? (y - sec.c) / sec.ht : (sec.c - y) / sec.hb;
+  if (!(f < 1)) return 0;
+  return (up ? sec.w : sec.wb) * (1 - Math.max(0, f)) ** (1 / (up ? sec.nt : sec.nb));
+}
+
+/**
+ * A point on a fuselage section at angle t (0 = starboard chine, pi/2 = top). Top and bottom are
+ * each y = c ± h·(1 − |z/w|^n): rounded or boxy across the middle, but meeting at a sharp edge at
+ * the chine, which the F-35 carries from the nose to the tail.
+ */
+function sectionPoint(sec: Section, t: number): THREE.Vector3 {
+  const z = sec.w * Math.cos(t), up = Math.sin(t) >= 0;
+  return V(sec.s, up ? bodyTop(sec.s, z, sec) : bodyBottom(sec.s, z, sec), z);
+}
+
+/** Height of the top of the body at station s and lateral offset z. */
+export function bodyTop(s: number, z: number, sec = sectionAt(s)): number {
+  if (sec.w <= 0) return sec.c;
+  const u = Math.min(1, Math.abs(z) / sec.w);
+  return sec.c + sec.ht * (1 - u ** sec.nt);
+}
+/** Underside. Outboard of the lower body (under the chine overhang) it is a thin shelf. */
+export function bodyBottom(s: number, z: number, sec = sectionAt(s)): number {
+  if (sec.w <= 0) return sec.c;
+  const az = Math.abs(z);
+  if (az > sec.wb) {
+    // Shelf: rises from the lower body wall to the chine edge.
+    const k = (az - sec.wb) / Math.max(1e-6, sec.w - sec.wb);
+    return sec.c - 0.03 * (1 - k);
+  }
+  const u = Math.min(1, az / sec.wb);
+  return sec.c - 0.03 - (sec.hb - 0.03) * (1 - u ** sec.nb);
+}
+
+function fuselage(): THREE.BufferGeometry {
+  const around = 128, last = sectionAt(99).s;
+  const rings: THREE.Vector3[][] = [];
+  // Dense near the nose where curvature is high.
+  const N = 150;
+  for (let i = 0; i <= N; i++) {
+    const u = i / N;
+    const s = last * (u < 0.12 ? (u / 0.12) ** 1.6 * 0.12 : u);
+    const sec = sectionAt(s);
+    rings.push(Array.from({ length: around }, (_, j) => sectionPoint(sec, (j / around) * Math.PI * 2)));
+  }
+  // Close the tail onto the swivel duct: blend the last section into a circle around the engine axis.
+  const r = DETAIL.nozzle.r + 0.03, y0 = LAYOUT.nozzle.y;
+  for (const [ds, k] of [[0.12, 0.55], [0.22, 1]] as const) {
+    const sec = sectionAt(last);
+    rings.push(Array.from({ length: around }, (_, j) => {
+      const t = (j / around) * Math.PI * 2;
+      const a = sectionPoint(sec, t);
+      const b = V(last + ds, y0 + r * Math.sin(t), r * Math.cos(t));
+      return a.lerp(b, k).setX(-(last + ds));
+    }));
+  }
+  // Cockpit opening: drop the spine triangles inside it, a little beyond its edge so the coaming
+  // covers the cut.
+  const g = loft(rings, true);
+  const p = g.getAttribute('position'), idx = g.getIndex()!.array;
+  const keep: number[] = [];
+  const v = new THREE.Vector3(), cen = new THREE.Vector3();
+  for (let i = 0; i < idx.length; i += 3) {
+    cen.set(0, 0, 0);
+    for (let k = 0; k < 3; k++) cen.add(v.fromBufferAttribute(p, idx[i + k]));
+    cen.divideScalar(3);
+    const st = -cen.x;
+    if (cen.y > sectionAt(st).c && insideOpening(st, cen.z, 0.03, 0.02)) continue;
+    keep.push(idx[i], idx[i + 1], idx[i + 2]);
+  }
+  g.setIndex(keep);
+  return g;
+}
+
+/**
+ * Inlet mouth ring: a tall, nearly rectangular opening under the chine. Its inner side is buried in
+ * the body wall, so only the three-sided cowl shows (production jets have three-sided cowls). The
+ * outer wall leans inward at the top, and the top lip sits ahead of the bottom.
+ */
+function inletRing(s: number, zIn: number, yc: number, hw: number, hh: number, rake: number, lean: number, n = 48) {
+  return Array.from({ length: n }, (_, j) => {
+    const t = (j / n) * Math.PI * 2;
+    const ry = sgnPow(Math.sin(t), 0.22);
+    const y = yc + hh * ry;
+    const z = zIn + hw * (1 + sgnPow(Math.cos(t), 0.22)) - lean * ry * (Math.cos(t) > 0 ? 1 : 0);
+    return V(s - rake * 0.5 * ry, y, z);
+  });
+}
+
+/**
+ * Diverterless supersonic inlet bump: a height field raised off the body wall. It rises slowly
+ * from flush, peaks just inside the cowl lip and falls away into the duct, and it is narrow at the
+ * front and full height at the lip, so from above it reads as a teardrop. Its edges meet the wall
+ * at zero height, so it fairs in with no seam.
+ */
+export function dsiBump(): THREE.BufferGeometry {
+  const b = DETAIL.dsi, fall = 0.28;
+  const rows: THREE.Vector3[][] = [];
+  const NS = 40, NY = 28;
+  for (let i = 0; i <= NS; i++) {
+    const s = b.s0 + (i / NS) * (b.peak + fall - b.s0);
+    const u = Math.min(1, (s - b.s0) / (b.peak - b.s0));
+    const f = s <= b.peak ? Math.sin((Math.PI / 2) * u) ** 2 : Math.cos((Math.PI / 2) * ((s - b.peak) / fall)) ** 2;
+    const half = b.ry * (0.25 + 0.75 * Math.sqrt(u));
+    rows.push(Array.from({ length: NY + 1 }, (_, j) => {
+      const v = (j / NY) * 2 - 1;
+      const y = b.y + v * half;
+      const gy = Math.cos((Math.PI / 2) * v) ** 1.6;
+      return V(s, y, bodyHalfWidth(s, y) + 0.004 + b.h * f * gy);
+    }));
+  }
+  return loft(rows, false);
+}
+
+function inlet(m: AirframeMaterials): THREE.Group {
+  const g = new THREE.Group();
+  g.name = 'inlet';
+  const d = DETAIL.inlet, s0 = LAYOUT.inlet.s;
+  // Inner edge of the mouth: just inside the body wall at the mouth station.
+  const zIn = bodyHalfWidth(s0, d.y) - 0.05;
+  const ring = (ds: number, grow: number, rake: number, inward = 0) =>
+    inletRing(s0 + ds, zIn - inward, d.y + grow * 0.15, d.hw + grow, d.hh + grow * 0.6, rake, d.lean);
+  // Cowl skin: the thin lip, then aft, fairing inboard into the body and the wing root.
+  const nac = [ring(0, 0, d.rake), ring(0.02, 0.014, d.rake), ring(0.3, 0.06, d.rake * 0.7), ring(1.0, 0.1, d.rake * 0.25, 0.05), ring(2.1, 0.11, 0, 0.2), ring(3.0, 0.08, 0, 0.35)];
+  const skin = new THREE.Mesh(loft(nac), m.paint);
+  // Duct: from the lip inward and upward toward the engine face, narrowing.
+  const duct: THREE.Vector3[][] = [];
+  for (let k = 0; k <= 8; k++) {
+    const u = k / 8;
+    duct.push(inletRing(s0 + u * d.depth, zIn - u * 0.55, d.y + u * 0.15, d.hw * (1 - 0.1 * u), d.hh * (1 - 0.12 * u), d.rake * (1 - u), d.lean * (1 - u)));
+  }
+  const ductMesh = new THREE.Mesh(loft(duct), m.duct);
+  // A dark plug closes the duct so the body behind never shows through.
+  const end = duct[duct.length - 1];
+  const centre = end.reduce((a, p) => a.add(p), new THREE.Vector3()).multiplyScalar(1 / end.length);
+  const plug = new THREE.BufferGeometry().setFromPoints([centre, ...end]);
+  plug.setIndex(end.flatMap((_, j) => [0, 1 + j, 1 + ((j + 1) % end.length)]));
+  plug.computeVertexNormals();
+  const plugMesh = new THREE.Mesh(plug, m.duct);
+  const bump = new THREE.Mesh(dsiBump(), m.paint);
+  bump.name = 'dsi';
+  g.add(skin, ductMesh, plugMesh, bump);
+  return g;
+}
+
+/** Canopy, hinged at its front edge so it opens forward; the bow frame runs round its base. */
+function canopy(m: AirframeMaterials): THREE.Group {
+  const { s0, s1 } = LAYOUT.canopy, c = DETAIL.canopy;
+  const N = 40, A = 36;
+  const point = (u: number, th: number) => {
+    const s = s0 + u * (s1 - s0);
+    const f = u < c.peakAt ? Math.sin((Math.PI / 2) * (u / c.peakAt)) ** 0.75 : Math.cos((Math.PI / 2) * ((u - c.peakAt) / (1 - c.peakAt))) ** 0.9;
+    const z = canopyHalfWidth(s) * Math.cos(th);
+    return V(s, bodyTop(s, z) - 0.015 + c.peak * f * Math.sin(th) ** 0.85, z);
+  };
+  const rows = Array.from({ length: N + 1 }, (_, i) => Array.from({ length: A + 1 }, (_, j) => point(i / N, (j / A) * Math.PI)));
+  const hinge = V(s0, bodyTop(s0, 0), 0);
+  const group = new THREE.Group();
+  group.name = 'canopy';
+  group.position.copy(hinge);
+  const glass = new THREE.Mesh(about(loft(rows, false), hinge), m.glass);
+  glass.name = 'canopyGlass';
+  glass.renderOrder = 2;
+  // Frame: a band up the base of the bubble on each side, slightly proud of the glass.
+  const band = (side: number) => Array.from({ length: N + 1 }, (_, i) =>
+    [0, 0.09].map((th) => { const q = point(i / N, side > 0 ? th : Math.PI - th); return q.setY(q.y + 0.004); }));
+  const frameRows = (side: number) => band(side)[0].map((_, k) => band(side).map((r) => r[k]));
+  for (const side of [1, -1]) group.add(new THREE.Mesh(about(loft(frameRows(side), false), hinge), m.panel));
+  group.add(glass);
+  return group;
+}
+
+/** Panel on the spine following the body top between two stations and lateral limits. */
+function spinePanel(s0: number, s1: number, z0: number, z1: number, lift = 0.008): THREE.BufferGeometry {
+  const rows: THREE.Vector3[][] = [];
+  for (let i = 0; i <= 10; i++) {
+    const s = s0 + ((s1 - s0) * i) / 10;
+    rows.push(Array.from({ length: 13 }, (_, j) => {
+      const z = z0 + ((z1 - z0) * j) / 12;
+      return V(s, bodyTop(s, z) + lift, z);
+    }));
+  }
+  return loft(rows, false);
+}
+
+/** Geometry made relative to a hinge point, so a group at the hinge can rotate it. */
+function about(g: THREE.BufferGeometry, hinge: THREE.Vector3) {
+  return g.translate(-hinge.x, -hinge.y, -hinge.z);
+}
+
+function wing(m: AirframeMaterials): THREE.Mesh {
+  const half = WING.span / 2;
+  const chordAt = (z: number) => WING.rootChord + (WING.tipChord - WING.rootChord) * (z / half);
+  const leAt = (z: number) => WING.apexS + z * Math.tan(si('leSweep'));
+  const g = liftingSurface({
+    root: V(leAt(WING.rootZ), WING.y, WING.rootZ), rootChord: chordAt(WING.rootZ),
+    tip: V(leAt(half), WING.y, half), tipChord: WING.tipChord,
+    tcRoot: WING.tcRoot, tcTip: WING.tcTip, normal: new THREE.Vector3(0, 1, 0), spanSteps: 16, chordSteps: 36,
+  });
+  return new THREE.Mesh(g, m.paint);
+}
+
+function htail(m: AirframeMaterials): THREE.Mesh {
+  const h = HTAIL;
+  return new THREE.Mesh(liftingSurface({
+    root: V(h.rootLE, h.y, h.rootZ), rootChord: h.rootChord,
+    tip: V(h.tipLE, h.y, h.tipZ), tipChord: h.tipChord,
+    tcRoot: h.tc, tcTip: h.tc * 0.8, normal: new THREE.Vector3(0, 1, 0),
+  }), m.paint);
+}
+
+function vtail(m: AirframeMaterials): THREE.Mesh {
+  const t = VTAIL;
+  const dir = new THREE.Vector3(0, Math.cos(t.cant), Math.sin(t.cant));
+  const root = V(t.rootLE, t.rootY, t.rootZ);
+  const tip = root.clone().addScaledVector(dir, t.span).add(new THREE.Vector3(-t.span * Math.tan(t.leSweep), 0, 0));
+  // Fair the root down into the body.
+  root.y -= 0.12; root.z -= 0.12 * Math.tan(t.cant);
+  return new THREE.Mesh(liftingSurface({
+    root, rootChord: t.rootChord, tip, tipChord: t.tipChord,
+    tcRoot: t.tc, tcTip: t.tc * 0.8, normal: new THREE.Vector3(0, -Math.sin(t.cant), Math.cos(t.cant)),
+  }), m.paint);
+}
+
+function wheel(r: number, w: number, m: AirframeMaterials): THREE.Group {
+  const g = new THREE.Group();
+  const tyre = new THREE.Mesh(new THREE.TorusGeometry(r - w * 0.32, w * 0.32, 18, 48), m.tyre);
+  tyre.scale.set(1, 1, 1.45);
+  const hub = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.55, r * 0.55, w * 0.8, 32), m.gear);
+  hub.rotation.x = Math.PI / 2;
+  g.add(tyre, hub);
+  return g;
+}
+
+function strut(from: THREE.Vector3, to: THREE.Vector3, r: number, mat: THREE.Material) {
+  const len = from.distanceTo(to);
+  const mesh = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 1.1, len, 20), mat);
+  mesh.position.copy(from).add(to).multiplyScalar(0.5);
+  mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), to.clone().sub(from).normalize());
+  return mesh;
+}
+
+function gear(m: AirframeMaterials): THREE.Group {
+  const g = new THREE.Group();
+  g.name = 'gear';
+  const nw = DETAIL.noseWheel, mw = DETAIL.mainWheel;
+  const sN = LAYOUT.noseGear.s;
+  for (const dz of [-1, 1]) {
+    const w = wheel(nw.r, nw.w, m);
+    w.position.set(-sN, nw.r, dz * nw.w * 0.6);
+    g.add(w);
+  }
+  g.add(strut(V(sN, nw.r, 0), V(sN - 0.05, bodyBottom(sN, 0) + 0.05, 0), 0.06, m.gear));
+  for (const side of [-1, 1]) {
+    const z = side * LAYOUT.mainGear.z, sM = LAYOUT.mainGear.s;
+    const w = wheel(mw.r, mw.w, m);
+    w.position.set(-sM, mw.r, z);
+    g.add(w);
+    g.add(strut(V(sM, mw.r, z - side * mw.w * 0.6), V(sM - 0.25, bodyBottom(sM, z) + 0.1, z - side * 0.25), 0.075, m.gear));
+    // Main gear door, standing open alongside the leg.
+    const door = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.7, 0.015), m.gear);
+    door.position.set(-sM + 0.1, bodyBottom(sM, z) - 0.3, z + side * 0.3);
+    g.add(door);
+  }
+  return g;
+}
+
+function eots(m: AirframeMaterials): THREE.Mesh {
+  const e = DETAIL.eots;
+  // The window is faceted (seven flat panes) rather than a dome, for low observability.
+  const mesh = new THREE.Mesh(new THREE.SphereGeometry(e.r, 7, 3, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), m.sensor);
+  mesh.position.set(-e.s, bodyBottom(e.s, 0) + 0.04, 0);
+  mesh.scale.set(1.6, 0.8, 1);
+  mesh.name = 'eots';
+  return mesh;
+}
+
+export interface Swivel {
+  front: THREE.Group;
+  mid: THREE.Group;
+  rear: THREE.Group;
+  petals: THREE.Mesh;
+}
+
+/** Three-bearing swivel duct and the variable exit nozzle, hinged as nested groups. */
+function swivel(m: AirframeMaterials): { group: THREE.Group; parts: Swivel } {
+  const n = DETAIL.nozzle, y = LAYOUT.nozzle.y;
+  const group = new THREE.Group();
+  group.name = 'swivel';
+  // Fixed stub ahead of the front bearing, hidden mostly inside the tail.
+  const stub = new THREE.Mesh(cutTube({ r0: n.r, r1: n.r, len: 0.45 }), m.exhaust);
+  stub.position.set(-(n.j1 - 0.45), y, 0);
+  const front = new THREE.Group();
+  front.position.set(-n.j1, y, 0);
+  const segA = new THREE.Mesh(cutTube({ r0: n.r, r1: n.r, len: n.j2 - n.j1, backNormal: N2 }), m.exhaust);
+  const mid = new THREE.Group();
+  mid.position.set(-(n.j2 - n.j1), 0, 0);
+  const segB = new THREE.Mesh(cutTube({ r0: n.r, r1: n.r * 0.98, len: n.j3 - n.j2, frontNormal: N2, backNormal: N3 }), m.exhaust);
+  const rear = new THREE.Group();
+  rear.position.set(-(n.j3 - n.j2), 0, 0);
+  const segC = new THREE.Mesh(cutTube({ r0: n.r * 0.98, r1: n.r * 0.95, len: 0.18, frontNormal: N3 }), m.exhaust);
+  // Convergent petals, serrated at the trailing edge. Scaled radially by throttle.
+  const exitLen = LAYOUT.nozzle.s - n.j3 - 0.18;
+  const petals = new THREE.Mesh(cutTube({
+    r0: n.r * 0.95, r1: n.exitDry, len: exitLen, around: n.petals * 8,
+    backExtra: (phi) => 0.07 * Math.abs(((phi / (Math.PI * 2)) * n.petals) % 1 - 0.5) * 2,
+  }), m.exhaust);
+  petals.position.set(-0.18, 0, 0);
+  petals.name = 'petals';
+  rear.add(segC, petals);
+  mid.add(segB, rear);
+  front.add(segA, mid);
+  // Seam rings at each bearing read as the separate segments.
+  for (const [parent, normal] of [[front, null], [mid, N2], [rear, N3]] as const) {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(n.r + 0.006, 0.012, 8, 64), m.duct);
+    ring.rotation.y = Math.PI / 2;
+    if (normal) ring.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), normal);
+    parent.add(ring);
+  }
+  group.add(stub, front);
+  return { group, parts: { front, mid, rear, petals } };
+}
+
+export interface Airframe {
+  root: THREE.Group;
+  materials: AirframeMaterials;
+  /** 0 = conventional flight, 1 = all STOVL doors open and the nozzle down. */
+  setConversion(t: number): void;
+  /** Nozzle deflection in radians, 0 aft to 95° down, independent of the doors. */
+  setNozzle(defl: number): void;
+  /** 0 = dry (narrow exit) to 1 = afterburner (wide exit). */
+  setExit(t: number): void;
+  /** 0 = canopy closed, 1 = fully open. */
+  setCanopy(t: number): void;
+  swivel: Swivel;
+  cockpit: THREE.Group;
+}
+
+export function buildAirframe(materials: AirframeMaterials = defaultMaterials()): Airframe {
+  const m = materials;
+  const root = new THREE.Group();
+  root.name = 'F-35B';
+
+  const body = new THREE.Mesh(fuselage(), m.paint);
+  body.name = 'fuselage';
+  const can = canopy(m);
+  const cockpit = buildCockpit(m);
+  root.add(body, can, cockpit, eots(m), gear(m));
+
+  // Port and starboard pairs: build the starboard side, mirror its geometry for port.
+  const pair = (obj: THREE.Object3D, name: string) => {
+    obj.name = `${name}-stbd`;
+    const port = obj.clone(true);
+    port.name = `${name}-port`;
+    port.traverse((o) => { if (o instanceof THREE.Mesh) o.geometry = mirrorZ(o.geometry); });
+    // Mesh positions (e.g. the DSI bump) also need mirroring.
+    port.traverse((o) => { if (o !== port) { o.position.z *= -1; } });
+    root.add(obj, port);
+  };
+  pair(wing(m), 'wing');
+  pair(htail(m), 'stabilator');
+  pair(vtail(m), 'fin');
+  pair(inlet(m), 'inlet');
+
+  // Lift fan door: one panel on the spine, hinged at the aft edge.
+  const ld = DETAIL.liftDoor;
+  const ldHinge = V(ld.s1, bodyTop(ld.s1, 0), 0);
+  const liftDoor = new THREE.Group();
+  liftDoor.position.copy(ldHinge);
+  liftDoor.add(new THREE.Mesh(about(spinePanel(ld.s0, ld.s1, -ld.halfWidth, ld.halfWidth), ldHinge), m.panel));
+  liftDoor.name = 'liftFanDoor';
+  root.add(liftDoor);
+
+  // Auxiliary inlet doors: two panels behind it, each hinged on its outboard edge.
+  const ad = DETAIL.auxDoor, a = LAYOUT.auxInlet;
+  const auxDoors: THREE.Group[] = [];
+  for (const side of [1, -1]) {
+    const zo = side * ad.halfWidth, zi = side * ad.gap;
+    const hinge = V((a.s0 + a.s1) / 2, bodyTop((a.s0 + a.s1) / 2, zo), zo);
+    const door = new THREE.Group();
+    door.position.copy(hinge);
+    door.add(new THREE.Mesh(about(spinePanel(a.s0, a.s1, Math.min(zi, zo), Math.max(zi, zo)), hinge), m.panel));
+    door.userData.side = side;
+    door.name = side > 0 ? 'auxDoor-stbd' : 'auxDoor-port';
+    auxDoors.push(door);
+    root.add(door);
+  }
+
+  const sw = swivel(m);
+  root.add(sw.group);
+
+  const air: Airframe = {
+    root, materials: m, swivel: sw.parts, cockpit,
+    setCanopy(t) { can.rotation.z = -DETAIL.cockpit.canopyOpen * Math.max(0, Math.min(1, t)); },
+    setConversion(t) {
+      const k = Math.max(0, Math.min(1, t));
+      liftDoor.rotation.z = ld.open * k;
+      for (const d of auxDoors) d.rotation.x = d.userData.side * ad.open * k;
+    },
+    setNozzle(defl) {
+      const q = swivelQuaternions(swivelAngles(defl));
+      sw.parts.front.quaternion.copy(q.front);
+      sw.parts.mid.quaternion.copy(q.mid);
+      sw.parts.rear.quaternion.copy(q.rear);
+    },
+    setExit(t) {
+      // The morph target is the afterburner shape; the base ring stays fixed.
+      sw.parts.petals.morphTargetInfluences![0] = Math.max(0, Math.min(1, t));
+    },
+  };
+  addPetalMorph(sw.parts.petals);
+  air.setNozzle(0);
+  air.setExit(0);
+  root.updateMatrixWorld(true);
+  return air;
+}
+
+/** A morph target that opens the exit to its afterburner radius while keeping the base ring fixed. */
+function addPetalMorph(mesh: THREE.Mesh) {
+  const n = DETAIL.nozzle;
+  const g = mesh.geometry;
+  const p = g.getAttribute('position');
+  const out = new Float32Array(p.count * 3);
+  const r0 = n.r * 0.95;
+  for (let i = 0; i < p.count; i++) {
+    const y = p.getY(i), z = p.getZ(i);
+    const r = Math.hypot(y, z) || 1;
+    // How far along the petal this vertex sits, from its radius (r0 at the base, exitDry at the lip).
+    const u = Math.max(0, Math.min(1, (r0 - r) / (r0 - n.exitDry)));
+    const target = r0 + (n.exitWet - r0) * u;
+    out.set([p.getX(i), (y / r) * target, (z / r) * target], i * 3);
+  }
+  g.morphAttributes.position = [new THREE.BufferAttribute(out, 3)];
+  mesh.updateMorphTargets();
+}

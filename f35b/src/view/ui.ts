@@ -1,0 +1,146 @@
+// The spec sheet and the control dock. The sheet lists every claim from src/spec with its grade and
+// sources; the dock drives the view state. Neither writes to the model directly: the dock calls back
+// into main, which owns the state.
+
+import { CLAIMS, claim, type Claim } from '../spec/f35b';
+import { SOURCES, sourceById, type Grade } from '../spec/sources';
+
+export type Mode = 'wing' | 'hover';
+export type Power = 'idle' | 'military' | 'afterburner';
+export type View = 'outside' | 'engine' | 'cockpit';
+export interface Controls { mode: Mode; power: Power; view: View }
+
+const GRADE_NAME: Record<Grade, string> = { official: 'Official', analyst: 'Analyst', approx: 'Approx.' };
+const GROUPS: [Claim['group'], string][] = [
+  ['airframe', 'Airframe'], ['cockpit', 'Cockpit'], ['engine', 'Engine'], ['lift', 'Lift system'],
+  ['materials', 'Materials'], ['paint', 'Paint'], ['systems', 'Systems'],
+];
+
+const el = <K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, string> = {}, ...kids: (Node | string)[]) => {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  e.append(...kids);
+  return e;
+};
+
+const chip = (g: Grade) => el('span', { class: `chip chip-${g}` }, GRADE_NAME[g]);
+
+function row(c: Claim): HTMLElement {
+  const body = el('div', { class: 'claim-body' });
+  if (c.note) body.append(el('p', {}, c.note));
+  const refs = el('p', { class: 'refs' }, 'Source: ');
+  c.sources.forEach((id, i) => {
+    const s = sourceById(id);
+    if (i) refs.append(', ');
+    refs.append(s.url ? el('a', { href: s.url, target: '_blank', rel: 'noopener' }, s.title) : s.title);
+  });
+  body.append(refs);
+  return el('details', { class: 'claim', id: `claim-${c.id}` },
+    el('summary', {}, el('span', { class: 'label' }, c.label), el('span', { class: 'value' }, c.shown), chip(c.grade)),
+    body);
+}
+
+function sheet(): HTMLElement {
+  const aside = el('aside', { class: 'sheet', id: 'sheet', 'aria-label': 'Specification and sources' });
+  aside.append(el('header', {},
+    el('h1', {}, 'F-35B Lightning II'),
+    el('p', { class: 'lede' }, 'The short take-off and vertical landing variant, built from the public record. Every figure says where it comes from and how far to trust it.'),
+    el('ul', { class: 'legend' },
+      el('li', {}, chip('official'), ' from the maker or a government'),
+      el('li', {}, chip('analyst'), ' from analysts and the trade press'),
+      el('li', {}, chip('approx'), ' fitted by this model to figures and photographs')),
+  ));
+  for (const [g, title] of GROUPS) {
+    const list = CLAIMS.filter((c) => c.group === g);
+    if (list.length) aside.append(el('section', {}, el('h2', {}, title), ...list.map(row)));
+  }
+  aside.append(el('section', { class: 'not-public' }, el('h2', {}, 'Not shown, because it is not public'),
+    el('p', {}, 'The stealth coating’s make-up, radar and electronic-warfare internals, engine internals beyond the published layout, flight-control laws and signature data. Blade counts, stage spacing and spool speeds in the engine view are drawn for illustration. No leaked restricted documents are used.')));
+  const ol = el('ol', { class: 'sources' });
+  for (const s of SOURCES) {
+    ol.append(el('li', {}, s.url ? el('a', { href: s.url, target: '_blank', rel: 'noopener' }, s.title) : s.title,
+      el('span', { class: 'pub' }, `. ${s.publisher}`), ' ', chip(s.grade)));
+  }
+  aside.append(el('section', {}, el('h2', {}, 'Sources'), ol));
+  return aside;
+}
+
+function segmented<T extends string>(name: string, legend: string, options: [T, string][], value: T, onChange: (v: T) => void) {
+  const fs = el('fieldset', { class: 'seg' }, el('legend', {}, legend));
+  const inputs = new Map<T, HTMLInputElement>();
+  for (const [v, text] of options) {
+    const input = el('input', { type: 'radio', name, value: v });
+    input.checked = v === value;
+    input.addEventListener('change', () => input.checked && onChange(v));
+    inputs.set(v, input);
+    fs.append(el('label', {}, input, el('span', {}, text)));
+  }
+  return { fs, inputs };
+}
+
+/** What the readout says for each state: claim ids, so the numbers come from the spec. */
+function readoutClaims(c: Controls): { lead: string; ids: string[] } {
+  if (c.view === 'cockpit') return { lead: 'Cockpit, canopy open. One display, no head-up display: the helmet does that job.', ids: ['display', 'seat', 'inceptors'] };
+  if (c.mode === 'hover') return { lead: 'Hover. Lift comes from the fan, the swivel nozzle and two roll posts.', ids: ['fanThrust', 'nozzleLift', 'rollPost', 'liftTotal'] };
+  if (c.power === 'afterburner') return { lead: 'Full afterburner. The petals open and the plume shows shock diamonds.', ids: ['thrust'] };
+  if (c.power === 'military') return { lead: 'Military power, no afterburner. Dry thrust is not in the official sources used here.', ids: ['bypass'] };
+  return { lead: 'Idle. Part-power figures are not published.', ids: ['engine'] };
+}
+
+export interface Ui {
+  set(c: Partial<Controls>): void;
+  /** Called while a conversion runs, so the afterburner stays unavailable until it is done. */
+  setConverting(on: boolean): void;
+}
+
+export function buildUi(initial: Controls, onChange: (c: Controls) => void): Ui {
+  const state = { ...initial };
+  const sh = sheet();
+  const readout = el('div', { class: 'readout', 'aria-live': 'polite' });
+  const mode = segmented<Mode>('mode', 'Flight mode', [['wing', 'Wing-borne'], ['hover', 'Hover']], state.mode, (v) => apply({ mode: v }));
+  const power = segmented<Power>('power', 'Engine', [['idle', 'Idle'], ['military', 'Military'], ['afterburner', 'Afterburner']], state.power, (v) => apply({ power: v }));
+  const view = segmented<View>('view', 'View', [['outside', 'Outside'], ['cockpit', 'Cockpit'], ['engine', 'Engine']], state.view, (v) => apply({ view: v }));
+  const toggle = el('button', { class: 'sheet-toggle', type: 'button', 'aria-controls': 'sheet', 'aria-expanded': 'false' }, 'Specs and sources');
+  toggle.addEventListener('click', () => {
+    const open = document.body.classList.toggle('sheet-open');
+    toggle.setAttribute('aria-expanded', String(open));
+  });
+  const dock = el('div', { class: 'dock' }, mode.fs, power.fs, view.fs, readout, toggle);
+  document.body.append(sh, dock);
+
+  let converting = false;
+  function render() {
+    for (const [k, i] of mode.inputs) i.checked = k === state.mode;
+    for (const [k, i] of power.inputs) i.checked = k === state.power;
+    for (const [k, i] of view.inputs) i.checked = k === state.view;
+    // The swivel nozzle runs dry in hover.
+    const ab = power.inputs.get('afterburner')!;
+    ab.disabled = state.mode === 'hover' || converting;
+    ab.parentElement!.title = ab.disabled ? 'Not available in hover: the swivel nozzle runs dry' : '';
+    const r = readoutClaims(state);
+    readout.replaceChildren(el('p', { class: 'lead' }, r.lead), ...r.ids.map((id) => {
+      const c = claim(id);
+      const a = el('a', { href: `#claim-${id}` }, el('span', { class: 'label' }, c.label), el('span', { class: 'value' }, c.shown));
+      a.addEventListener('click', (e) => {
+        e.preventDefault();
+        const d = document.getElementById(`claim-${id}`) as HTMLDetailsElement;
+        document.body.classList.add('sheet-open');
+        toggle.setAttribute('aria-expanded', 'true');
+        d.open = true;
+        d.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      });
+      return el('p', { class: 'fig' }, a, chip(c.grade));
+    }));
+  }
+  function apply(p: Partial<Controls>) {
+    Object.assign(state, p);
+    if (state.mode === 'hover' && state.power === 'afterburner') state.power = 'military';
+    render();
+    onChange({ ...state });
+  }
+  render();
+  return {
+    set: apply,
+    setConverting(on) { if (on !== converting) { converting = on; render(); } },
+  };
+}

@@ -1,0 +1,6 @@
+node_modules/
+dist/
+.shots/
+.claude/
+.agent-skills/
+.DS_Store

@@ -1,0 +1,172 @@
+// Every source the app cites. Claims point here by id; the spec panel shows the title and links out.
+
+export type Grade = 'official' | 'analyst' | 'approx';
+
+export interface Source {
+  id: string;
+  title: string;
+  publisher: string;
+  url: string;
+  /** Default grade of a claim taken from this source. */
+  grade: Grade;
+  note?: string;
+}
+
+export const SOURCES: Source[] = [
+  {
+    id: 'lm-fastfacts',
+    title: 'F-35 Fast Facts, January 2021',
+    publisher: 'Lockheed Martin',
+    url: 'https://www.f35.com/content/dam/lockheed-martin/aero/f35/documents/F-35%20Fast%20Facts%20-%20January%202021.pdf',
+    grade: 'official',
+  },
+  {
+    id: 'lm-bcard',
+    title: 'F-35B product card',
+    publisher: 'Lockheed Martin',
+    url: 'https://www.f35.com/content/dam/lockheed-martin/aero/f35/documents/FG19-00608_002%20Product%20Card%20F-35B%20media.pdf',
+    grade: 'official',
+  },
+  {
+    id: 'codeone',
+    title: 'X to F: F-35 Lightning II and its X-35 predecessors',
+    publisher: 'Code One (Lockheed Martin), May 2008',
+    url: 'https://www.codeonemagazine.com/f35_article.html?item_id=28',
+    grade: 'official',
+    note: 'Written in 2008, when early production jets were being built. Later changes are not covered.',
+  },
+  {
+    id: 'rr-lift',
+    title: 'Rolls-Royce LiftSystem',
+    publisher: 'Rolls-Royce',
+    url: 'https://www.rolls-royce.com/products-and-services/defence/aerospace/combat-jets/rolls-royce-liftsystem.aspx',
+    grade: 'official',
+  },
+  {
+    id: 'jpo-dsi',
+    title: 'Diverterless supersonic inlet',
+    publisher: 'F-35 Joint Program Office',
+    url: 'https://www.jsf.mil/diverterless_inlet',
+    grade: 'official',
+  },
+  {
+    id: 'raf',
+    title: 'About the F-35B Lightning',
+    publisher: 'Royal Air Force',
+    url: 'https://www.raf.mod.uk/aircraft/lightning/',
+    grade: 'official',
+  },
+  {
+    id: 'apa-2002',
+    title: 'Lockheed-Martin F-35 Joint Strike Fighter analysis',
+    publisher: 'Air Power Australia (C. Kopp), 2002',
+    url: 'https://www.ausairpower.net/jsf-analysis-2002.html',
+    grade: 'analyst',
+  },
+  {
+    id: 'aft-f135',
+    title: 'F-35 Pratt & Whitney engine analysis',
+    publisher: 'Airforce Technology',
+    url: 'https://www.airforce-technology.com/features/featurelockheed-martin-f35-pratt-whitney-engine-analysis/',
+    grade: 'analyst',
+  },
+  {
+    id: 'wiki-f135',
+    title: 'Pratt & Whitney F135',
+    publisher: 'Wikipedia (secondary, cites P&W and Jane’s)',
+    url: 'https://en.wikipedia.org/wiki/Pratt_%26_Whitney_F135',
+    grade: 'analyst',
+    note: 'An encyclopedia summary. Used only where no primary figure is public, and marked as such.',
+  },
+  {
+    id: 'ingenia',
+    title: 'A flexible jet fighter',
+    publisher: 'Ingenia (Royal Academy of Engineering), 2004',
+    url: 'https://ingenia.org.uk/articles/a-flexible-jet-fighter/',
+    grade: 'analyst',
+  },
+  {
+    id: 'cw-skin',
+    title: 'Skinning the F-35 fighter',
+    publisher: 'CompositesWorld',
+    url: 'https://www.compositesworld.com/articles/skinning-the-f-35-fighter',
+    grade: 'analyst',
+  },
+  {
+    id: 'scalemates-36170',
+    title: 'Camouflage Grey FS 36170 (F-16, F-35)',
+    publisher: 'Scalemates paint reference',
+    url: 'https://www.scalemates.com/colors/color.php?id=12675',
+    grade: 'approx',
+    note: 'Scale modellers’ consensus, not a Lockheed specification.',
+  },
+  {
+    id: 'finescale-italeri',
+    title: 'Workbench review: Italeri 1/72 F-35C',
+    publisher: 'FineScale Modeler, 2024',
+    url: 'https://finescale.com/product-info/kit-reviews/2024/11/workbench-review-italeri-172-scale-f-35c-lightning-ii-plastic-model-kit',
+    grade: 'approx',
+  },
+  {
+    id: 'mb-us16e',
+    title: 'US16E ejection seat',
+    publisher: 'Martin-Baker',
+    url: 'https://martin-baker.com/ejection-seats/us16e/',
+    grade: 'official',
+  },
+  {
+    id: 'mb-us16e-sheet',
+    title: 'US16E data sheet',
+    publisher: 'Martin-Baker, 2023',
+    url: 'https://martin-baker.com/wp-content/uploads/2023/11/MB-US16E-Seat-Data-Sheet-2023-QR.pdf',
+    grade: 'official',
+  },
+  {
+    id: 'ma-pcd',
+    title: 'F-35 fighter jet will use cockpit display from L-3 Communications',
+    publisher: 'Military & Aerospace Electronics',
+    url: 'https://www.militaryaerospace.com/power/article/16712789/f-35-fighter-jet-will-use-cockpit-display-from-l-3-communications',
+    grade: 'analyst',
+  },
+  {
+    id: 'fg-pcd',
+    title: 'Elbit, Harris to replace panoramic display in F-35',
+    publisher: 'FlightGlobal, 2017',
+    url: 'https://www.flightglobal.com/news/articles/elbit-harris-to-replace-panoramic-display-in-f-35-c-438871',
+    grade: 'analyst',
+  },
+  {
+    id: 'collins-hmds',
+    title: 'F-35 Gen III Helmet Mounted Display System',
+    publisher: 'Collins Aerospace',
+    url: 'https://rtx.com/collinsaerospace/what-we-do/industries/military-and-defense/displays-and-controls/airborne/helmet-mounted-displays/f-35-gen-iii-helmet-mounted-display-system',
+    grade: 'official',
+  },
+  {
+    id: 'bae-inceptors',
+    title: 'Active inceptor systems',
+    publisher: 'BAE Systems',
+    url: 'https://www.baesystems.com/en/product/active-inceptors',
+    grade: 'official',
+  },
+  {
+    id: 'gkn-canopy',
+    title: 'GKN Aerospace to double F-35 canopy production capacity',
+    publisher: 'GKN Aerospace, via Aviation Pros',
+    url: 'https://www.aviationpros.com/engines-components/press-release/55056661/gkn-aerospace-gkn-aerospace-to-double-f-35-canopy-production-capacity-as-demand-ramps-up',
+    grade: 'official',
+  },
+  {
+    id: 'fitted',
+    title: 'Fitted to the published figures in this panel and to public photographs',
+    publisher: 'This app',
+    url: '',
+    grade: 'approx',
+  },
+];
+
+export const sourceById = (id: string): Source => {
+  const s = SOURCES.find((x) => x.id === id);
+  if (!s) throw new Error(`Unknown source ${id}`);
+  return s;
+};
