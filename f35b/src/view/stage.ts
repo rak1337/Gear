@@ -157,9 +157,10 @@ export function createStage(canvas: HTMLCanvasElement): Stage {
   controls.target.set(-7.8, 1.8, 0);
   controls.enableDamping = true;
   controls.dampingFactor = 0.07;
-  controls.minDistance = 4;
+  controls.minDistance = 1.8; // close enough to look up into the weapons bays
   controls.maxDistance = 60;
-  controls.maxPolarAngle = THREE.MathUtils.degToRad(88);
+  // The camera may look up at the belly from under the aircraft, but never sinks into the apron.
+  controls.maxPolarAngle = THREE.MathUtils.degToRad(115);
   controls.update();
 
   const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
@@ -187,6 +188,10 @@ export function createStage(canvas: HTMLCanvasElement): Stage {
   return {
     renderer, scene, camera, controls, sun, resize,
     setInset(right: number, bottom = 0) { inset = right; insetB = bottom; resize(); },
-    render() { controls.update(); composer.render(); },
+    render() {
+      controls.update();
+      if (camera.position.y < 0.25) camera.position.y = 0.25;
+      composer.render();
+    },
   };
 }

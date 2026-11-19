@@ -8,6 +8,7 @@ import { skinMaterial } from './view/skin';
 import { buildPowerplant } from './model/engine';
 import { buildPlume } from './fx/plume';
 import { conversionPose, SEQUENCE } from './model/conversion';
+import { DETAIL } from './spec/geometry';
 import { buildUi, type Controls } from './view/ui';
 import { displayTexture } from './view/display';
 
@@ -42,6 +43,7 @@ function setXray(on: boolean) {
   air.root.traverse((o) => { if (o instanceof THREE.Mesh) o.castShadow = !on; });
   power.setCutaway(on);
   air.cockpit.visible = !on;
+  air.bays.visible = !on;
   outline.visible = on;
 }
 // Airframe outline for the engine view: crease edges only, like a technical drawing.
@@ -70,6 +72,8 @@ const VIEWS = {
   engine: { p: new THREE.Vector3(-2.5, 6.2, 10), t: new THREE.Vector3(-9.6, 1.9, 0) },
   // Over the right shoulder, looking down into the open cockpit.
   cockpit: { p: new THREE.Vector3(-6.1, 4.3, 1.7), t: new THREE.Vector3(-3.6, 2.05, 0) },
+  // Low on the starboard front quarter, looking up and aft at the open doors.
+  bays: { p: new THREE.Vector3(-3.5, 0.3, 3.2), t: new THREE.Vector3(-8.3, 1.4, 0.4) },
 };
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 /** The framings were set for a 1.6:1 open area; a taller area backs the camera off so the whole
@@ -78,9 +82,9 @@ let openAspect = 1.6;
 const fitted = (v: { p: THREE.Vector3; t: THREE.Vector3 }) =>
   v.p.clone().sub(v.t).multiplyScalar(Math.min(2.6, Math.max(1, (1.6 / openAspect) ** 0.85))).add(v.t);
 let conv = 0, convTarget = 0;
-let canopy = 0;
+let canopy = 0, bayDoors = 0;
 let camTween: { p0: THREE.Vector3; t0: THREE.Vector3; p1: THREE.Vector3; t1: THREE.Vector3; u: number } | null = null;
-let controls: Controls = { mode: 'wing', power: 'idle', view: 'outside' };
+let controls: Controls = { mode: 'wing', power: 'idle', view: 'outside', bays: 'closed' };
 function applyControls(c: Controls) {
   const prev = controls;
   controls = c;
@@ -90,6 +94,10 @@ function applyControls(c: Controls) {
     setXray(c.view === 'engine');
     const v = VIEWS[c.view];
     camTween = { p0: stage.camera.position.clone(), t0: stage.controls.target.clone(), p1: fitted(v), t1: v.t, u: reduced ? 1 : 0 };
+  } else if (c.view === 'outside' && c.bays !== prev.bays) {
+    // Opening the bays from the outside view moves the camera under the aircraft; closing goes back.
+    const v = VIEWS[c.bays === 'open' ? 'bays' : 'outside'];
+    camTween = { p0: stage.camera.position.clone(), t0: stage.controls.target.clone(), p1: c.bays === 'open' ? v.p.clone() : fitted(v), t1: v.t, u: reduced ? 1 : 0 };
   }
 }
 // A view can be linked: ?mode=hover&power=military&view=engine, and cam=px,py,pz,tx,ty,tz.
@@ -99,6 +107,7 @@ controls = {
   mode: pick('mode', ['wing', 'hover'] as const, 'wing'),
   power: pick('power', ['idle', 'military', 'afterburner'] as const, 'idle'),
   view: 'outside',
+  bays: pick('bays', ['closed', 'open'] as const, 'closed'),
 };
 const ui = buildUi(controls, applyControls);
 applyControls(controls);
@@ -178,6 +187,11 @@ function tick(dt: number) {
   const want = controls.view === 'cockpit' ? 1 : 0;
   if (canopy !== want) canopy = reduced ? want : want > canopy ? Math.min(1, canopy + dt / 2) : Math.max(0, canopy - dt / 2);
   air.setCanopy(canopy * canopy * (3 - 2 * canopy));
+  // Bay doors: fully open on request; in hover they also crack open to trap the rising fountain.
+  const hoverDoors = (DETAIL.bay.hover / DETAIL.bay.open) * Math.min(1, conv / SEQUENCE.total);
+  const bayWant = Math.max(controls.bays === 'open' ? 1 : 0, hoverDoors);
+  if (bayDoors !== bayWant) bayDoors = reduced ? bayWant : bayWant > bayDoors ? Math.min(bayWant, bayDoors + dt / 1.5) : Math.max(bayWant, bayDoors - dt / 1.5);
+  air.setBays(bayDoors); // linear, so the hover angle lands on the published 45°
   power.update(dt, state);
   // Petals open with the afterburner and close as it lights down.
   exit += (state.afterburner - exit) * Math.min(1, dt * 4);

@@ -23,6 +23,10 @@ export interface AirframeMaterials {
   handle: THREE.MeshStandardMaterial;
   black: THREE.MeshStandardMaterial;
   screen: THREE.MeshStandardMaterial;
+  /** Weapons bay walls (white in photographs), missile body, bomb body. */
+  bay: THREE.MeshStandardMaterial;
+  missile: THREE.MeshStandardMaterial;
+  bomb: THREE.MeshStandardMaterial;
 }
 
 export function defaultMaterials(): AirframeMaterials {
@@ -50,5 +54,9 @@ export function defaultMaterials(): AirframeMaterials {
     black: new THREE.MeshStandardMaterial({ color: 0x111213, metalness: 0.1, roughness: 0.55 }),
     // The view sets an emissive map with the display formats.
     screen: new THREE.MeshStandardMaterial({ color: 0x020304, metalness: 0, roughness: 0.25, emissive: 0x0b1210 }),
+    // Bays are painted white inside; AIM-120s are light grey; live JDAMs olive drab with a yellow band.
+    bay: new THREE.MeshStandardMaterial({ color: 0xc9c9c4, metalness: 0.05, roughness: 0.7, side }),
+    missile: new THREE.MeshStandardMaterial({ color: 0xb9bab6, metalness: 0.1, roughness: 0.5 }),
+    bomb: new THREE.MeshStandardMaterial({ color: 0x4a4c3c, metalness: 0.15, roughness: 0.6 }),
   };
 }

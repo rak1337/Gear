@@ -13,7 +13,7 @@ export interface Claim {
   grade: Grade;
   sources: string[];
   note?: string;
-  group: 'airframe' | 'engine' | 'lift' | 'materials' | 'paint' | 'systems' | 'cockpit';
+  group: 'airframe' | 'engine' | 'lift' | 'materials' | 'paint' | 'systems' | 'cockpit' | 'weapons';
 }
 
 const FT = 0.3048, IN = 0.0254, LB = 0.45359237, LBF = 4.4482216, HP = 745.7, DEG = Math.PI / 180;
@@ -75,6 +75,14 @@ export const CLAIMS: Claim[] = [
   { id: 'panels', group: 'paint', label: 'Lighter panels', shown: 'Saw-tooth edge treatments, a shade lighter than the base', grade: 'approx', sources: ['finescale-italeri'], note: 'FS 36375 is often suggested, but modellers find it too light.' },
 
   // Systems shown in this phase
+  // Weapons
+  { id: 'bays', group: 'weapons', label: 'Internal bays', shown: 'Two bays, either side of the keel, two stations each', grade: 'analyst', sources: ['aerospaceweb-bays'], note: 'Air-to-ground stores go on the outboard station. Lockheed has shown the AIM-120 on the inboard station, beside the door.' },
+  { id: 'bayLength', group: 'weapons', label: 'Bay length', shown: 'About 14 in shorter than the F-35A bay', grade: 'analyst', sources: ['aerospaceweb-bays'], note: 'Shortened in the 2004 weight-saving redesign, to make room for the lift fan. Bay dimensions themselves are not published; the bay here is fitted to the stores and photographs.' },
+  { id: 'internalLoad', group: 'weapons', label: 'Stealth load', shown: '2 × AIM-120 and 2 × GBU-32 (1,000 lb JDAM)', grade: 'analyst', sources: ['milcom-f35b', 'aerospaceweb-bays'], note: 'The 2,000 lb GBU-31 that the F-35A carries does not fit. Other cleared internal stores, such as the GBU-12 laser-guided bomb, are not drawn.' },
+  { id: 'sidekick', group: 'weapons', label: 'Six-missile rack', shown: 'Sidekick adapter: F-35A and F-35C only', grade: 'official', sources: ['twz-sidekick'], note: 'Lockheed says it adds an AIM-120-sized missile at stations 4 and 8. The F-35B bay is too small for it.' },
+  { id: 'aim120', group: 'weapons', label: 'AIM-120 AMRAAM', si: 12 * FT, shown: '12 ft long, 7 in diameter, 19 in fin span (C/D)', grade: 'official', sources: ['navair-amraam'] },
+  { id: 'gbu32', group: 'weapons', label: 'GBU-32 JDAM', si: 119.5 * IN, shown: '119.5 in long, 19.6 in fin span, about 1,013 lb', grade: 'official', sources: ['af-jdam'], note: 'Body diameter about 14 in (356 mm), from Valka.cz; the Air Force sheet does not give it.' },
+  { id: 'bayDoorLayout', group: 'weapons', label: 'Bay doors', shown: 'Two per bay, hinged at the keel and the outer edge, open to about vertical', grade: 'approx', sources: ['fitted'] },
   { id: 'display', group: 'cockpit', label: 'Panoramic display', shown: 'One 20 × 8 in touch screen, split into two 10 × 8 in halves; no head-up display', grade: 'official', sources: ['codeone', 'ma-pcd', 'fg-pcd'], note: 'Made by L3Harris, with Elbit as a second source. The formats drawn on it here are illustrative: real page layouts are not reproduced.' },
   { id: 'hmds', group: 'cockpit', label: 'Helmet display', shown: 'Gen III helmet: flight and target data and night vision on the visor', grade: 'official', sources: ['collins-hmds'], note: 'Collins Elbit Vision Systems. The helmet replaces the head-up display; it is not modelled here.' },
   { id: 'seat', group: 'cockpit', label: 'Ejection seat', shown: 'Martin-Baker US16E, common to all three variants', grade: 'official', sources: ['mb-us16e', 'mb-us16e-sheet'], note: 'Shape built from rounded blocks in its photographed proportions; seat drawings are not public.' },
@@ -100,3 +108,9 @@ export const si = (id: string): number => {
 };
 
 export const UNITS = { FT, IN, LB, LBF, HP, DEG };
+
+/** Store sizes, m, as given in the 'aim120' and 'gbu32' claims (diameter of the GBU-32 from Valka.cz). */
+export const STORES = {
+  aim120: { length: 12 * FT, dia: 7 * IN, finSpan: 19 * IN },
+  gbu32: { length: 119.5 * IN, dia: 14 * IN, finSpan: 19.6 * IN },
+};

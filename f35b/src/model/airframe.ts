@@ -10,6 +10,7 @@ import { WING, HTAIL, VTAIL, LAYOUT, DETAIL, sectionAt, type Section } from '../
 import { loft, mirrorZ, liftingSurface, cutTube } from './mesh';
 import { defaultMaterials, type AirframeMaterials } from './materials';
 import { buildCockpit, canopyHalfWidth, insideOpening } from './cockpit';
+import { buildBays, insideBay } from './bays';
 import { swivelAngles, swivelQuaternions, N2, N3 } from './swivel';
 
 const V = (s: number, y: number, z: number) => new THREE.Vector3(-s, y, z);
@@ -62,11 +63,26 @@ function fuselage(): THREE.BufferGeometry {
   const rings: THREE.Vector3[][] = [];
   // Dense near the nose where curvature is high.
   const N = 150;
-  for (let i = 0; i <= N; i++) {
-    const u = i / N;
-    const s = last * (u < 0.12 ? (u / 0.12) ** 1.6 * 0.12 : u);
+  const stations = Array.from({ length: N + 1 }, (_, i) => { const u = i / N; return last * (u < 0.12 ? (u / 0.12) ** 1.6 * 0.12 : u); });
+  // Weapons bays: put a ring exactly on each end of the bay, and on every ring along it move the
+  // nearest belly vertex onto each bay edge, so the cut below follows the outline instead of the mesh.
+  const bay = DETAIL.bay;
+  for (const e of [bay.s0, bay.s1]) {
+    let k = 1;
+    for (let i = 1; i < N; i++) if (Math.abs(stations[i] - e) < Math.abs(stations[k] - e)) k = i;
+    stations[k] = e;
+  }
+  for (const s of stations) {
     const sec = sectionAt(s);
-    rings.push(Array.from({ length: around }, (_, j) => sectionPoint(sec, (j / around) * Math.PI * 2)));
+    const ring = Array.from({ length: around }, (_, j) => sectionPoint(sec, (j / around) * Math.PI * 2));
+    if (s >= bay.s0 - 1e-9 && s <= bay.s1 + 1e-9) {
+      for (const z of [bay.z0, bay.z1, -bay.z0, -bay.z1]) {
+        let k = -1;
+        ring.forEach((p, j) => { if (p.y < sec.c && (k < 0 || Math.abs(p.z - z) < Math.abs(ring[k].z - z))) k = j; });
+        ring[k] = V(s, bodyBottom(s, z, sec), z);
+      }
+    }
+    rings.push(ring);
   }
   // Close the tail onto the swivel duct: blend the last section into a circle around the engine axis.
   const r = DETAIL.nozzle.r + 0.03, y0 = LAYOUT.nozzle.y;
@@ -91,6 +107,7 @@ function fuselage(): THREE.BufferGeometry {
     cen.divideScalar(3);
     const st = -cen.x;
     if (cen.y > sectionAt(st).c && insideOpening(st, cen.z, 0.03, 0.02)) continue;
+    if (cen.y < sectionAt(st).c && insideBay(st, cen.z)) continue;
     keep.push(idx[i], idx[i + 1], idx[i + 2]);
   }
   g.setIndex(keep);
@@ -383,8 +400,11 @@ export interface Airframe {
   setExit(t: number): void;
   /** 0 = canopy closed, 1 = fully open. */
   setCanopy(t: number): void;
+  /** 0 = weapons bay doors closed, 1 = fully open. */
+  setBays(t: number): void;
   swivel: Swivel;
   cockpit: THREE.Group;
+  bays: THREE.Group;
 }
 
 export function buildAirframe(materials: AirframeMaterials = defaultMaterials()): Airframe {
@@ -396,7 +416,8 @@ export function buildAirframe(materials: AirframeMaterials = defaultMaterials())
   body.name = 'fuselage';
   const can = canopy(m);
   const cockpit = buildCockpit(m);
-  root.add(body, can, cockpit, eots(m), gear(m));
+  const bays = buildBays(m);
+  root.add(body, can, cockpit, bays.group, eots(m), gear(m));
 
   // Port and starboard pairs: build the starboard side, mirror its geometry for port.
   const pair = (obj: THREE.Object3D, name: string) => {
@@ -441,7 +462,8 @@ export function buildAirframe(materials: AirframeMaterials = defaultMaterials())
   root.add(sw.group);
 
   const air: Airframe = {
-    root, materials: m, swivel: sw.parts, cockpit,
+    root, materials: m, swivel: sw.parts, cockpit, bays: bays.group,
+    setBays: bays.set,
     setCanopy(t) { can.rotation.z = -DETAIL.cockpit.canopyOpen * Math.max(0, Math.min(1, t)); },
     setConversion(t) {
       const k = Math.max(0, Math.min(1, t));

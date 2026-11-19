@@ -57,6 +57,9 @@ export const VTAIL = {
 };
 VTAIL.span = (si('height') - VTAIL.rootY) / Math.cos(VTAIL.cant);
 
+/** Lateral position of the seam between a bay's inboard and outboard doors, m. */
+export const bayDoorSplit = () => (DETAIL.bay.z0 + DETAIL.bay.z1) / 2;
+
 /** Fitted stations for the parts placed along the fuselage. */
 export const LAYOUT = {
   canopy: { s0: 2.75, s1: 5.55 },
@@ -100,6 +103,16 @@ export const DETAIL = {
   /** Wheels: radius and width. Nose about 22 in, mains about 30 in in photographs. */
   noseWheel: { r: 0.28, w: 0.18 },
   mainWheel: { r: 0.39, w: 0.24 },
+  /** Internal weapons bays, one each side of the keel, from under the aft canopy to just ahead of
+   *  the main gear. Each has an inboard door hinged at the keel and an outboard door hinged at its
+   *  outer edge, both opening to about vertical, as in photographs. Long enough for the AIM-120
+   *  (12 ft); the F-35B bay is published as about 14 in shorter than the F-35A's. The ceiling height
+   *  is fitted so the stores sit clear of the closed doors. Approximation. In hover the doors open
+   *  about 45° to trap the rising fountain of air (Code One, official: claim bayDoors). */
+  bay: { s0: 6.25, s1: 10.3, z0: 0.17, z1: 0.98, ceiling: 1.98, open: 88 * (Math.PI / 180), hover: 45 * (Math.PI / 180), teeth: 0.1 },
+  /** Store positions in the bay: AIM-120 on the inboard station, GBU-32 on the outboard one, both
+   *  centred on the bay's length, as in photographs and Lockheed renderings. */
+  stores: { aim120z: 0.36, gbu32z: 0.78, gap: 0.03 },
   /** Main gear door, one per side: spans the belly panel at s 9.3 to 10.6, hinged on the lower
    *  body wall and standing open about 15° out from vertical, with chevron (sawtooth) ends, as in
    *  photographs of the jet on the ground. Approximation. */
@@ -178,9 +191,11 @@ export const PANELS: SkinPanel[] = [
   { s0: 8.6, s1: 9.6, a0: -2.3, a1: -1.6, face: 1 },
   { s0: 9.9, s1: 10.6, a0: 2.6, a1: 3.4, face: 1 },
   { s0: 9.9, s1: 10.6, a0: -3.4, a1: -2.6, face: 1 },
-  // Belly: weapons bay doors, nose gear doors, main gear doors.
-  { s0: 6.7, s1: 10.2, a0: 0.28, a1: 1.0, face: -1 },
-  { s0: 6.7, s1: 10.2, a0: -1.0, a1: -0.28, face: -1 },
+  // Belly: weapons bay doors (inboard and outboard, each side), nose gear doors, main gear doors.
+  ...[1, -1].flatMap((k): SkinPanel[] => {
+    const b = DETAIL.bay, zm = bayDoorSplit();
+    return [[b.z0, zm], [zm, b.z1]].map(([a, c]) => ({ s0: b.s0, s1: b.s1, a0: Math.min(k * a, k * c), a1: Math.max(k * a, k * c), face: -1 }));
+  }),
   { s0: 2.9, s1: 4.3, a0: -0.22, a1: 0.22, face: -1 },
   { s0: 9.3, s1: 10.6, a0: 1.05, a1: 1.5, face: -1 },
   { s0: 9.3, s1: 10.6, a0: -1.5, a1: -1.05, face: -1 },
