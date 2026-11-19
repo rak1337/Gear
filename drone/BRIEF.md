@@ -1,4 +1,4 @@
-# GEAR — Multirotor Field Manual
+# Drone — Multirotor Field Manual
 
 A browser-based, physically grounded simulator of a quadcopter that you can take apart, fly, and
 break. The goal is understanding, not a game: every behaviour on screen comes from a model you can

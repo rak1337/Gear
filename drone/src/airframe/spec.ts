@@ -1,4 +1,4 @@
-// GEAR airframe GX-4: a 5 kg-class X-configuration survey/inspection quadcopter.
+// Drone airframe GX-4: a 5 kg-class X-configuration survey/inspection quadcopter.
 //
 // Every constant the simulation runs on lives here, with its unit and where the number came from.
 // Body frame is FLU (x forward, y left, z up). Origin is the centre of the frame's top plate.

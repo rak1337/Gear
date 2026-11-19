@@ -1,4 +1,4 @@
-# Gear
+# Drone
 
 Read `BRIEF.md` before any work. It is the source of truth for concept, scope, and quality bar.
 
