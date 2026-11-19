@@ -199,6 +199,28 @@ export const SOURCES: Source[] = [
     grade: 'analyst',
   },
   {
+    id: 'jpo-aesa',
+    title: 'AN/APG-81 AESA',
+    publisher: 'F-35 Lightning II Joint Program Office',
+    url: 'https://www.jsf.mil/aesa',
+    grade: 'official',
+  },
+  {
+    id: 'ng-apg81',
+    title: 'AN/APG-81 Active Electronically Scanned Array (AESA) Fire Control Radar',
+    publisher: 'Northrop Grumman',
+    url: 'https://www.northropgrumman.com/what-we-do/air/an-apg-81-active-electronically-scanned-array-aesa-fire-control-radar',
+    grade: 'official',
+  },
+  {
+    id: 'wiki-das',
+    title: 'AN/AAQ-37 Distributed Aperture System',
+    publisher: 'Wikipedia',
+    url: 'https://en.wikipedia.org/wiki/AN/AAQ-37_Distributed_Aperture_System',
+    grade: 'analyst',
+    note: 'Cites Northrop Grumman and Defense News for the maker and the 2018 switch to Raytheon.',
+  },
+  {
     id: 'fitted',
     title: 'Fitted to the published figures in this panel and to public photographs',
     publisher: 'This app',

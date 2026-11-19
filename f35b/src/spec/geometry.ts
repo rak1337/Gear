@@ -121,7 +121,30 @@ export const DETAIL = {
   nozzle: { j1: 13.95, j2: 14.3, j3: 14.65, r: 0.58, exitDry: 0.42, exitWet: 0.52, petals: 15 },
   /** Electro-optical targeting window under the nose. */
   eots: { s: 1.75, r: 0.16 },
+  /** AN/APG-81 array behind the radome. Its size, station and tilt are not published: the face is
+   *  sized to fit the radome section at its station and tilted back, as fixed fighter arrays usually
+   *  are so their reflection goes away from the threat. Approximation (claim radarArray). The module
+   *  count is official (claim radarModules); their layout on the face is drawn for illustration. */
+  radar: { s: 1.45, r: 0.33, tilt: 15 * (Math.PI / 180), module: 0.011 },
+  /** DAS windows: six flat infrared windows set into the skin, placed from public photographs
+   *  (claim dasLayout). `on` says which surface: top and bottom at lateral offset z, side at height
+   *  y above the chine. Window size is not published; about 13 cm across in photographs. */
+  das: {
+    r: 0.065,
+    windows: [
+      { name: 'das-top-fwd', on: 'top', s: 2.45, z: 0 },
+      { name: 'das-top-aft', on: 'top', s: 5.95, z: 0.82 },
+      { name: 'das-side-stbd', on: 'side', s: 3.05, y: 0.14, side: 1 },
+      { name: 'das-side-port', on: 'side', s: 3.05, y: 0.14, side: -1 },
+      { name: 'das-bottom-fwd', on: 'bottom', s: 2.3, z: 0 },
+      { name: 'das-bottom-aft', on: 'bottom', s: 11.2, z: 0 },
+    ] as DasWindow[],
+  },
 };
+
+export type DasWindow =
+  | { name: string; on: 'top' | 'bottom'; s: number; z: number }
+  | { name: string; on: 'side'; s: number; y: number; side: 1 | -1 };
 
 /**
  * Cross-section keyframes for the main body: half-width w, chine height c, top and bottom extents

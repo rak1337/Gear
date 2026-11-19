@@ -7,7 +7,7 @@ import { SOURCES, sourceById, type Grade } from '../spec/sources';
 
 export type Mode = 'wing' | 'hover';
 export type Power = 'idle' | 'military' | 'afterburner';
-export type View = 'outside' | 'engine' | 'cockpit';
+export type View = 'outside' | 'engine' | 'cockpit' | 'sensors';
 export type Bays = 'closed' | 'open';
 export interface Controls { mode: Mode; power: Power; view: View; bays: Bays }
 
@@ -82,6 +82,7 @@ function segmented<T extends string>(name: string, legend: string, options: [T, 
 /** What the readout says for each state: claim ids, so the numbers come from the spec. */
 function readoutClaims(c: Controls): { lead: string; ids: string[] } {
   if (c.view === 'cockpit') return { lead: 'Cockpit, canopy open. One display, no head-up display: the helmet does that job.', ids: ['display', 'seat', 'inceptors'] };
+  if (c.view === 'sensors') return { lead: 'Sensors, seen through the skin: the radar array behind the radome, the targeting window under the nose and the six infrared camera windows.', ids: ['radarModules', 'radarArray', 'das', 'dasLayout'] };
   if (c.bays === 'open') return { lead: 'Weapons bays open. Each holds one AIM-120 inboard and one 1,000 lb GBU-32 outboard.', ids: ['internalLoad', 'aim120', 'gbu32', 'bayLength'] };
   if (c.mode === 'hover') return { lead: 'Hover. Lift comes from the fan, the swivel nozzle and two roll posts.', ids: ['fanThrust', 'nozzleLift', 'rollPost', 'liftTotal'] };
   if (c.power === 'afterburner') return { lead: 'Full afterburner. The petals open and the plume shows shock diamonds.', ids: ['thrust'] };
@@ -101,7 +102,7 @@ export function buildUi(initial: Controls, onChange: (c: Controls) => void): Ui 
   const readout = el('div', { class: 'readout', 'aria-live': 'polite' });
   const mode = segmented<Mode>('mode', 'Flight mode', [['wing', 'Wing-borne'], ['hover', 'Hover']], state.mode, (v) => apply({ mode: v }));
   const power = segmented<Power>('power', 'Engine', [['idle', 'Idle'], ['military', 'Military'], ['afterburner', 'Afterburner']], state.power, (v) => apply({ power: v }));
-  const view = segmented<View>('view', 'View', [['outside', 'Outside'], ['cockpit', 'Cockpit'], ['engine', 'Engine']], state.view, (v) => apply({ view: v }));
+  const view = segmented<View>('view', 'View', [['outside', 'Outside'], ['cockpit', 'Cockpit'], ['engine', 'Engine'], ['sensors', 'Sensors']], state.view, (v) => apply({ view: v }));
   const bays = segmented<Bays>('bays', 'Weapons bays', [['closed', 'Closed'], ['open', 'Open']], state.bays, (v) => apply({ bays: v }));
   const toggle = el('button', { class: 'sheet-toggle', type: 'button', 'aria-controls': 'sheet', 'aria-expanded': 'false' }, 'Specs and sources');
   toggle.addEventListener('click', () => {

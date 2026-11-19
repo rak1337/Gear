@@ -11,6 +11,7 @@ import { loft, mirrorZ, liftingSurface, cutTube } from './mesh';
 import { defaultMaterials, type AirframeMaterials } from './materials';
 import { buildCockpit, canopyHalfWidth, insideOpening } from './cockpit';
 import { buildBays, insideBay } from './bays';
+import { buildSensors } from './sensors';
 import { swivelAngles, swivelQuaternions, N2, N3 } from './swivel';
 
 const V = (s: number, y: number, z: number) => new THREE.Vector3(-s, y, z);
@@ -417,7 +418,7 @@ export function buildAirframe(materials: AirframeMaterials = defaultMaterials())
   const can = canopy(m);
   const cockpit = buildCockpit(m);
   const bays = buildBays(m);
-  root.add(body, can, cockpit, bays.group, eots(m), gear(m));
+  root.add(body, can, cockpit, bays.group, eots(m), buildSensors(m), gear(m));
 
   // Port and starboard pairs: build the starboard side, mirror its geometry for port.
   const pair = (obj: THREE.Object3D, name: string) => {

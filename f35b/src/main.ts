@@ -72,6 +72,8 @@ const VIEWS = {
   engine: { p: new THREE.Vector3(-2.5, 6.2, 10), t: new THREE.Vector3(-9.6, 1.9, 0) },
   // Over the right shoulder, looking down into the open cockpit.
   cockpit: { p: new THREE.Vector3(-6.1, 4.3, 1.7), t: new THREE.Vector3(-3.6, 2.05, 0) },
+  // Starboard front quarter, close to the nose.
+  sensors: { p: new THREE.Vector3(1.8, 3.1, 3.9), t: new THREE.Vector3(-2.0, 1.35, 0) },
   // Low on the starboard front quarter, looking up and aft at the open doors.
   bays: { p: new THREE.Vector3(-3.5, 0.3, 3.2), t: new THREE.Vector3(-8.3, 1.4, 0.4) },
 };
@@ -91,7 +93,7 @@ function applyControls(c: Controls) {
   [state.throttle, state.afterburner] = POWER[c.power];
   convTarget = c.mode === 'hover' ? SEQUENCE.total : 0;
   if (c.view !== prev.view) {
-    setXray(c.view === 'engine');
+    setXray(c.view === 'engine' || c.view === 'sensors');
     const v = VIEWS[c.view];
     camTween = { p0: stage.camera.position.clone(), t0: stage.controls.target.clone(), p1: fitted(v), t1: v.t, u: reduced ? 1 : 0 };
   } else if (c.view === 'outside' && c.bays !== prev.bays) {
@@ -112,7 +114,7 @@ controls = {
 const ui = buildUi(controls, applyControls);
 applyControls(controls);
 conv = convTarget - 1e-6; // a linked hover starts converted
-const startView = pick('view', ['outside', 'engine', 'cockpit'] as const, 'outside');
+const startView = pick('view', ['outside', 'engine', 'cockpit', 'sensors'] as const, 'outside');
 
 // On wide screens the spec sheet sits on the right; frame the aircraft in the space left of it.
 const sheetEl = document.getElementById('sheet')!;
