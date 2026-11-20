@@ -1,0 +1,133 @@
+/* Engine lab: the same manual-sheet language as the viewer, on a lighter studio backdrop so the
+   metal and the heat colours read. */
+body.lab { background: radial-gradient(120% 90% at 50% 40%, #d9dddf 0%, #b6bdc1 70%, #a3abb0 100%); }
+.stage { position: fixed; inset: 0; }
+#lab { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+#lab:active { cursor: grabbing; }
+
+.panel {
+  position: fixed; top: 16px; bottom: 16px; overflow-y: auto; overscroll-behavior: contain;
+  background: var(--sheet); backdrop-filter: blur(14px) saturate(1.1); -webkit-backdrop-filter: blur(14px) saturate(1.1);
+  border: 1px solid var(--rule); border-radius: 4px; padding: 18px 18px 24px;
+}
+.panel-left { left: 16px; width: 330px; }
+.panel-right { right: 16px; width: 380px; padding-top: 0; }
+.lab-head h1 { margin: 2px 0 0; font-size: 40px; line-height: 0.95; font-weight: 760; font-variation-settings: 'wdth' 62; }
+.lab-head .lede { margin: 8px 0 14px; color: var(--ink-2); font-size: 14px; }
+.crumbs { margin: 0; font-size: 13px; color: var(--ink-2); }
+.panel h2 { margin: 0 0 6px; font-size: 19px; font-weight: 700; font-variation-settings: 'wdth' 80; padding-bottom: 4px; border-bottom: 2px solid var(--ink); }
+.panel h3 { margin: 18px 0 6px; font-size: 15px; font-weight: 700; font-variation-settings: 'wdth' 85; }
+.hint { font-size: 12.5px; color: var(--ink-2); margin: 6px 0; }
+
+/* Tabs */
+.tabs { position: sticky; top: 0; z-index: 1; display: flex; gap: 2px; margin: 0 -18px 12px; padding: 12px 18px 0; background: var(--sheet-solid); border-bottom: 1px solid var(--rule); }
+.tabs button {
+  font: inherit; font-size: 14px; font-weight: 600; color: var(--ink-2); background: none; border: 0;
+  padding: 7px 10px 8px; border-bottom: 2px solid transparent; margin-bottom: -1px; cursor: pointer;
+}
+.tabs button[aria-selected='true'] { color: var(--ink); border-bottom-color: var(--ink); }
+.tabs button:hover { color: var(--ink); }
+.tabs [data-tab='inputs'] { display: none; }
+.pane-results, .pane-stations, .pane-notes { display: none; }
+.pane.shown { display: block; }
+
+/* Inputs */
+.inputs .seg { margin: 0 0 10px; }
+.inputs .seg span { padding: 6px 9px; font-size: 13px; }
+.seg-row { display: flex; flex-wrap: wrap; gap: 0 14px; }
+.inputs .seg:disabled { opacity: 0.5; }
+.group { border-top: 1px solid var(--rule); }
+.group summary { padding: 9px 0; font-weight: 700; font-size: 14.5px; cursor: pointer; font-variation-settings: 'wdth' 85; }
+.slider { display: grid; grid-template-columns: 1fr auto auto; align-items: baseline; column-gap: 8px; padding: 3px 0 7px; }
+.slider label { font-size: 13px; color: var(--ink-2); }
+.slider output { font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.slider .chip { font-size: 10.5px; }
+.slider input[type='range'] { grid-column: 1 / -1; width: 100%; margin: 3px 0 0; accent-color: var(--ink); }
+.slider .note { grid-column: 1 / -1; margin: 1px 0 0; font-size: 11.5px; color: var(--approx); line-height: 1.35; }
+.slider.off { opacity: 0.4; }
+
+/* Results */
+.headline { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; padding: 4px 0 10px; border-bottom: 1px solid var(--rule); }
+.fig { display: flex; flex-direction: column; }
+.fig .label { font-size: 12px; color: var(--ink-2); min-height: 1em; }
+.fig .value { font-weight: 600; font-variant-numeric: tabular-nums; font-size: 15px; }
+.fig .value small { font-size: 12px; font-weight: 500; color: var(--ink-2); }
+.fig.big .value { font-size: 30px; line-height: 1.05; font-weight: 720; font-variation-settings: 'wdth' 75; }
+.warnings .warn { margin: 10px 0 4px; font-size: 13.5px; }
+.warn.ok { color: #2d6a3e; }
+.warn.bad { color: #a3341c; }
+.warnings ul { margin: 0; padding-left: 18px; font-size: 13px; color: var(--ink-2); }
+.ts-wrap { width: 100%; }
+.ts { width: 100%; display: block; }
+.calib table, .stations table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.calib th, .calib td, .stations th, .stations td { text-align: right; padding: 4px 4px; border-bottom: 1px solid var(--rule); white-space: nowrap; }
+.calib th:first-child, .stations th { text-align: left; font-weight: 500; }
+.calib thead th, .stations thead th { font-weight: 600; color: var(--ink-2); font-size: 12px; }
+.calib p { font-size: 12.5px; color: var(--ink-2); }
+.calib .chip { font-size: 10px; }
+.stations th b { display: inline-block; min-width: 2.2em; }
+.stations th { white-space: normal; }
+.stations .sw span { display: inline-block; width: 10px; height: 10px; border-radius: 2px; }
+.table-wrap { overflow-x: auto; }
+.design-point { border-top: 1px solid var(--rule); padding-top: 8px; }
+
+/* Part card */
+.part-card { border: 1px solid var(--ink); border-radius: 3px; padding: 10px 12px; margin: 4px 0 8px; background: rgba(255, 255, 255, 0.35); }
+.part-card h3 { margin: 0 0 6px; }
+.part-card dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 0; font-size: 13px; }
+.part-card dt { color: var(--ink-2); }
+.part-card dd { margin: 0; font-variant-numeric: tabular-nums; text-align: right; }
+
+/* Station tags over the engine */
+.tags { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.tags.hidden { display: none; }
+.tag {
+  position: absolute; left: 0; top: 0; display: flex; gap: 5px; align-items: baseline; white-space: nowrap;
+  font-size: 11px; line-height: 1; padding: 3px 5px; margin: -9px 0 0 6px; color: var(--ink);
+  background: rgba(232, 235, 236, 0.86); border: 1px solid var(--rule); border-radius: 2px;
+  font-variant-numeric: tabular-nums;
+}
+.tag::before { content: ''; position: absolute; left: -6px; top: calc(50% + var(--lift, 0px)); width: 5px; height: 5px; margin-top: -2.5px; border-radius: 50%; background: var(--ink); }
+.tag::after { content: ''; position: absolute; left: -4px; top: 50%; width: 1px; height: var(--lift, 0px); background: var(--ink-2); }
+.tag b { font-weight: 700; }
+.tag span { color: var(--ink-2); }
+
+/* Toolbar under the engine */
+.toolbar {
+  position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%);
+  display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; justify-content: center;
+  background: var(--sheet); border: 1px solid var(--rule); border-radius: 4px; padding: 7px 12px; font-size: 13px;
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+}
+.tool { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.tool input[type='range'] { width: 120px; accent-color: var(--ink); }
+.tool input[type='checkbox'] { accent-color: var(--ink); }
+
+@media (min-width: 761px) {
+  /* Centre the toolbar between the panels. */
+  .toolbar { left: calc(16px + 330px + (100vw - 16px - 330px - 16px - 380px) / 2); }
+}
+@media (min-width: 761px) and (max-width: 1180px) {
+  .panel-left { width: 290px; }
+  .panel-right { width: 330px; }
+  .toolbar { left: calc(16px + 290px + (100vw - 16px - 290px - 16px - 330px) / 2); gap: 6px 10px; }
+  .tool input[type='range'] { width: 80px; }
+}
+
+@media (max-width: 760px) {
+  html:has(body.lab), body.lab { overflow: auto; height: auto; }
+  body.lab { display: flex; flex-direction: column; }
+  .stage { position: sticky; top: 0; height: 46vh; z-index: 0; flex: none; }
+  .toolbar { bottom: 6px; left: 8px; right: 8px; transform: none; padding: 5px 8px; gap: 4px 12px; font-size: 12.5px; }
+  .tool input[type='range'] { width: 90px; }
+  .panel { position: static; width: auto; overflow: visible; border-radius: 0; border-left: 0; border-right: 0; backdrop-filter: none; background: var(--sheet-solid); z-index: 1; }
+  .panel-left, .panel-right { display: contents; }
+  .lab-head { order: 1; background: var(--sheet-solid); padding: 12px 16px 0; position: relative; z-index: 1; }
+  .lab-head h1 { font-size: 30px; }
+  .lab-head .lede { margin-bottom: 4px; }
+  .tabs { order: 2; margin: 0; padding: 6px 12px 0; top: 46vh; }
+  .tabs [data-tab='inputs'] { display: inline-block; }
+  .pane { order: 3; display: none; background: var(--sheet-solid); padding: 12px 16px 32px; position: relative; z-index: 1; min-height: 54vh; }
+  .pane.shown { display: block; }
+  .tag span { display: none; }
+}

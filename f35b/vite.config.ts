@@ -1,5 +1,6 @@
 import { defineConfig, type Plugin } from 'vite';
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 
 /** Dev only: POST a PNG data URL to /__shot?name=x and it is saved to .shots/x.png, so canvas
  *  captures can be checked when the browser window is in the background. */
@@ -20,4 +21,7 @@ const shots = (): Plugin => ({
   },
 });
 
-export default defineConfig({ plugins: [shots()] });
+export default defineConfig({
+  plugins: [shots()],
+  build: { rollupOptions: { input: { main: resolve(import.meta.dirname, 'index.html'), lab: resolve(import.meta.dirname, 'lab.html') } } },
+});

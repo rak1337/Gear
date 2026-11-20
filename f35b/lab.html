@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Engine lab, F135 from textbook physics</title>
+  </head>
+  <body class="lab">
+    <div class="stage">
+      <canvas id="lab" aria-label="Sectioned engine. Drag to turn, scroll to zoom, click a part for its numbers."></canvas>
+      <div class="tags" aria-hidden="true"></div>
+      <div class="toolbar">
+        <label class="tool">Take apart <input id="explode" type="range" min="0" max="1" step="0.01" value="0" /></label>
+        <label class="tool"><input id="section" type="checkbox" checked /> Cut open</label>
+        <label class="tool"><input id="spin" type="checkbox" checked /> Spin</label>
+        <label class="tool"><input id="tags" type="checkbox" checked /> Stations</label>
+      </div>
+    </div>
+    <aside class="panel panel-left">
+      <header class="lab-head">
+        <p class="crumbs"><a href="./">← F-35B viewer</a></p>
+        <h1>Engine lab</h1>
+        <p class="lede">A two-spool, mixed-flow, afterburning turbofan from textbook physics, set to the F135’s public figures. Change it, run it, or build your own.</p>
+      </header>
+      <section id="pane-inputs" class="pane pane-inputs" role="tabpanel" data-pane="inputs" aria-label="Inputs"></section>
+    </aside>
+    <aside class="panel panel-right">
+      <nav class="tabs" role="tablist" aria-label="Lab panels">
+        <button role="tab" data-tab="inputs" aria-controls="pane-inputs">Inputs</button>
+        <button role="tab" data-tab="results" aria-controls="pane-results">Results</button>
+        <button role="tab" data-tab="stations" aria-controls="pane-stations">Stations</button>
+        <button role="tab" data-tab="notes" aria-controls="pane-notes">Notebook</button>
+      </nav>
+      <section id="pane-results" class="pane pane-results" role="tabpanel" data-pane="results" aria-label="Results"></section>
+      <section id="pane-stations" class="pane pane-stations" role="tabpanel" data-pane="stations" aria-label="Stations"></section>
+      <section id="pane-notes" class="pane pane-notes" role="tabpanel" data-pane="notes" aria-label="Notebook"></section>
+    </aside>
+    <script type="module" src="/src/lab/main.ts"></script>
+  </body>
+</html>

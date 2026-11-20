@@ -1,0 +1,55 @@
+/* Theory notebook, shared by the viewer and the engine lab. */
+
+/* Buttons */
+.btn {
+  font: inherit; font-size: 13px; font-weight: 600; color: var(--ink); background: transparent; text-decoration: none;
+  border: 1px solid var(--ink); border-radius: 3px; padding: 5px 10px; cursor: pointer; display: inline-block;
+}
+.btn:hover { background: rgba(29, 35, 41, 0.08); }
+.btn-primary { background: var(--ink); color: var(--sheet-solid); }
+.btn-primary:hover { background: #343d45; }
+
+/* Notebook */
+.notebook h2 { margin-top: 0; }
+.nb-lede { font-size: 12.5px; color: var(--ink-2); margin: 6px 0 10px; }
+.nb-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 0; }
+.nb-filter { font-size: 13px; color: var(--ink-2); margin-left: auto; }
+.nb-status { font-size: 12.5px; color: var(--ink-2); margin: 0; }
+.note { border-top: 1px solid var(--rule); padding: 10px 0 4px; }
+.note header { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--ink-2); }
+.note .pin { font: inherit; font-size: 12px; font-weight: 600; background: none; border: 0; padding: 0; color: var(--official); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.note h3 { margin: 4px 0; font-size: 15px; }
+.note .body { font-size: 13.5px; margin: 4px 0; white-space: pre-wrap; }
+.note .links { font-size: 12px; word-break: break-all; }
+.claim-line { font-size: 13px; font-style: italic; margin: 6px 0 2px; }
+.verdict { font-size: 13px; margin: 2px 0; padding: 5px 8px; border-left: 3px solid; font-variant-numeric: tabular-nums; }
+.verdict-held { border-color: #2d6a3e; background: rgba(45, 106, 62, 0.08); }
+.verdict-failed { border-color: #a3341c; background: rgba(163, 52, 28, 0.07); }
+.verdict-none { border-color: var(--ink-2); }
+.verdict .why { color: var(--ink-2); font-size: 12px; }
+.note.flash { animation: flash 1.6s ease-out; }
+@keyframes flash { from { background: rgba(31, 78, 140, 0.18); } to { background: transparent; } }
+.note-form { display: grid; gap: 8px; border-top: 1px solid var(--rule); padding: 10px 0; }
+.note-form label { display: grid; gap: 3px; font-size: 12.5px; color: var(--ink-2); }
+.note-form input[type='text'], .note-form textarea, .note-form select, .note-form input[type='number'] {
+  font: inherit; font-size: 14px; color: var(--ink); background: rgba(255, 255, 255, 0.7);
+  border: 1px solid var(--rule); border-radius: 3px; padding: 5px 7px;
+}
+.note-form input[type='number'] { width: 6em; }
+.pinned { margin: 0; font-size: 13px; }
+.hyp { border: 1px solid var(--rule); border-radius: 3px; padding: 6px 10px 8px; margin: 0; }
+.hyp legend { font-size: 13px; font-weight: 600; padding: 0 4px; }
+.hyp legend label { display: inline; color: var(--ink); }
+.hyp-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 13.5px; margin: 4px 0; }
+.hyp-row select { max-width: 100%; }
+.empty { font-size: 13px; color: var(--ink-2); }
+
+/* In the viewer the notebook sits at the foot of the spec sheet. */
+.notes-section { margin-top: 26px; border-top: 2px solid var(--ink); padding-top: 12px; }
+.notes-section .hint, .pick-line { font-size: 12.5px; color: var(--ink-2); margin: 6px 0; }
+.pick-line { font-weight: 600; color: var(--ink); }
+
+@media (prefers-reduced-motion: reduce) {
+  .note.flash { animation: none; }
+}
+.lab-link { text-decoration: none; display: inline-block; }

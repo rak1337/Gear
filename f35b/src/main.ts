@@ -15,6 +15,7 @@ import { mapMaterials } from './view/maps';
 import { makerOf } from './model/structure';
 import { landingPose, LANDING_TIMES } from './model/landing';
 import { buildShimmer, type HeatStream } from './fx/shimmer';
+import { mountNotes } from './view/notes';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#view')!;
 const stage = createStage(canvas);
@@ -193,6 +194,7 @@ function startLanding() {
   camTween = { p0: stage.camera.position.clone(), t0: stage.controls.target.clone(), p1: LAND_CAM.clone(), t1: PIVOT.clone().add(new THREE.Vector3(p.x, p.y, 0)), u: reduced ? 1 : 0 };
 }
 const ui = buildUi(controls, applyControls, startLanding);
+const notes = mountNotes({ canvas, camera: stage.camera, root: craft, onEngine: () => ui.set({ view: 'engine' }) });
 applyControls(controls);
 conv = convTarget - 1e-6; // a linked hover starts converted
 const startView = pick('view', ['outside', 'engine', 'cockpit', 'sensors', 'materials', 'makers'] as const, 'outside');
@@ -229,7 +231,7 @@ stage.render();
 // Exposed for checks from the browser console; the view never writes model state through it.
 Object.assign(window, {
   lightning: {
-    stage, air, power, state, setXray, setMap, ui, startLanding, shimmer, heatStreams,
+    stage, air, power, state, setXray, setMap, ui, startLanding, shimmer, heatStreams, notes,
     /** Jump the landing clock, s (dev checks). */
     landAt(t: number) { landing = t; tick(0); stage.render(); },
     /** Advance the animation by hand (the loop pauses while the page is hidden). */
