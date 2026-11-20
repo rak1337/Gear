@@ -6,7 +6,7 @@
 
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { DETAIL, LAYOUT, sectionAt } from '../spec/geometry';
+import { DETAIL, canopyHw, sectionAt } from '../spec/geometry';
 import { bodyTop } from './airframe';
 import { loft } from './mesh';
 import type { AirframeMaterials } from './materials';
@@ -19,10 +19,7 @@ const P = 0.3;
 
 /** Half-width of the canopy footprint at station s (0 outside it). */
 export function canopyHalfWidth(s: number): number {
-  const { s0, s1 } = LAYOUT.canopy;
-  const u = (s - s0) / (s1 - s0);
-  const k = Math.max(0, Math.min(1, u * 3.2, (1 - u) * 2.0));
-  return Math.min(DETAIL.canopy.halfWidth * Math.sqrt(k), sectionAt(s).w * 0.9);
+  return Math.min(canopyHw(s), sectionAt(s).w * 0.9);
 }
 
 const openW = (s: number) => Math.max(0, canopyHalfWidth(s) - ck.inset);

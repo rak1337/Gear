@@ -6,7 +6,8 @@
 
 import * as THREE from 'three';
 import { si } from '../spec/f35b';
-import { WING, HTAIL, VTAIL, LAYOUT, DETAIL, sectionAt, type Section } from '../spec/geometry';
+import { WING, HTAIL, VTAIL, BOOM, BOOM_P, LAYOUT, DETAIL, pchip, sectionAt, type Section } from '../spec/geometry';
+import { SIDE, BELLY, lookup } from '../spec/drawing';
 import { loft, mirrorZ, liftingSurface, cutTube } from './mesh';
 import { buildFrames } from './structure';
 import { defaultMaterials, type AirframeMaterials } from './materials';
@@ -18,50 +19,49 @@ import { swivelAngles, swivelQuaternions, N2, N3 } from './swivel';
 const V = (s: number, y: number, z: number) => new THREE.Vector3(-s, y, z);
 const sgnPow = (v: number, p: number) => Math.sign(v) * Math.abs(v) ** p;
 
-/**
- * A point on a fuselage section at angle t (0 = starboard chine, pi/2 = top). Top and bottom are
- * each y = c ± h·(1 − |z/w|^n): rounded or boxy across the middle, but meeting at a sharp edge at
- * the chine, which the F-35 carries from the nose to the tail.
- */
 /** Half-width of the body at station s and height y (0 above or below the body). */
 export function bodyHalfWidth(s: number, y: number, sec = sectionAt(s)): number {
-  const up = y >= sec.c;
-  const f = up ? (y - sec.c) / sec.ht : (sec.c - y) / sec.hb;
-  if (!(f < 1)) return 0;
-  return (up ? sec.w : sec.wb) * (1 - Math.max(0, f)) ** (1 / (up ? sec.nt : sec.nb));
+  if (sec.w <= 1e-6) return 0;
+  if (y >= sec.c) {
+    if (y >= sec.top) return 0;
+    // The top falls monotonically outboard: bisect for the width at this height.
+    let lo = 0, hi = sec.w;
+    for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (bodyTop(s, m, sec) > y) lo = m; else hi = m; }
+    return (lo + hi) / 2;
+  }
+  const k = sec.c - sec.sd;
+  if (y >= k) return sec.sd > 0 ? sec.wb + ((sec.w - sec.wb) * (y - k)) / sec.sd : sec.w;
+  if (y <= sec.bot) return 0;
+  return sec.wb * Math.max(0, 1 - (k - y) / (k - sec.bot)) ** (1 / sec.nb);
 }
 
-/**
- * A point on a fuselage section at angle t (0 = starboard chine, pi/2 = top). Top and bottom are
- * each y = c ± h·(1 − |z/w|^n): rounded or boxy across the middle, but meeting at a sharp edge at
- * the chine, which the F-35 carries from the nose to the tail.
- */
+/** A point on a fuselage section at angle t (0 = starboard chine, pi/2 = top). */
 function sectionPoint(sec: Section, t: number): THREE.Vector3 {
   const z = sec.w * Math.cos(t), up = Math.sin(t) >= 0;
   return V(sec.s, up ? bodyTop(sec.s, z, sec) : bodyBottom(sec.s, z, sec), z);
 }
 
-/** Height of the top of the body at station s and lateral offset z. */
+/** Height of the top of the body at station s and lateral offset z: an even crown out to the
+ *  chine plus the flat-topped spine shoulder (see Section). */
 export function bodyTop(s: number, z: number, sec = sectionAt(s)): number {
-  if (sec.w <= 0) return sec.c;
-  const u = Math.min(1, Math.abs(z) / sec.w);
-  return sec.c + sec.ht * (1 - u ** sec.nt);
+  if (sec.w <= 1e-6) return sec.c;
+  const az = Math.abs(z), u = Math.min(1, az / sec.w);
+  const d = sec.top - sec.c, sh = d * sec.sf;
+  return sec.c + (d - sh) * (1 - u ** sec.nt) + sh * Math.max(0, 1 - (az / sec.sw) ** sec.ns);
 }
-/** Underside. Outboard of the lower body (under the chine overhang) it is a thin shelf. */
+/** Underside: the lower body out to wb, then the shelf up to the chine. Outboard of the chine it
+ *  is the chine height. */
 export function bodyBottom(s: number, z: number, sec = sectionAt(s)): number {
-  if (sec.w <= 0) return sec.c;
+  if (sec.w <= 1e-6) return sec.c;
   const az = Math.abs(z);
-  if (az > sec.wb) {
-    // Shelf: rises from the lower body wall to the chine edge.
-    const k = Math.min(1, (az - sec.wb) / Math.max(1e-6, sec.w - sec.wb));
-    return sec.c - 0.03 * (1 - k);
-  }
-  const u = Math.min(1, az / sec.wb);
-  return sec.c - 0.03 - (sec.hb - 0.03) * (1 - u ** sec.nb);
+  if (az >= sec.w) return sec.c;
+  const k = sec.c - sec.sd;
+  if (az > sec.wb) return k + ((sec.c - k) * (az - sec.wb)) / Math.max(1e-6, sec.w - sec.wb);
+  return k - (k - sec.bot) * (1 - (az / sec.wb) ** sec.nb);
 }
 
 function fuselage(): THREE.BufferGeometry {
-  const around = 128, last = sectionAt(99).s;
+  const around = 160, last = LAYOUT.end;
   const rings: THREE.Vector3[][] = [];
   // Dense near the nose where curvature is high.
   const N = 150;
@@ -119,7 +119,7 @@ function fuselage(): THREE.BufferGeometry {
 /**
  * Inlet mouth ring: a tall, nearly rectangular opening under the chine. Its inner side is buried in
  * the body wall, so only the three-sided cowl shows (production jets have three-sided cowls). The
- * outer wall leans inward at the top, and the top lip sits ahead of the bottom.
+ * outer wall leans by `lean` at the top (negative: outward), and the top lip sits ahead of the bottom.
  */
 function inletRing(s: number, zIn: number, yc: number, hw: number, hh: number, rake: number, lean: number, n = 48) {
   return Array.from({ length: n }, (_, j) => {
@@ -161,9 +161,10 @@ function inlet(m: AirframeMaterials): THREE.Group {
   g.name = 'inlet';
   const d = DETAIL.inlet, s0 = LAYOUT.inlet.s;
   // Inner edge of the mouth: just inside the body wall at the mouth station.
-  const zIn = bodyHalfWidth(s0, d.y) - 0.05;
+  const zIn = d.zIn;
+  // Aft of the lip the cowl grows inboard and down, so its outer wall stays under the chine.
   const ring = (ds: number, grow: number, rake: number, inward = 0) =>
-    inletRing(s0 + ds, zIn - inward, d.y + grow * 0.15, d.hw + grow, d.hh + grow * 0.6, rake, d.lean);
+    inletRing(s0 + ds, zIn - inward - 2 * grow, d.y - grow * 0.45, d.hw + grow, d.hh + grow * 0.6, rake, d.lean);
   // Cowl skin: the thin lip, then aft, fairing inboard into the body and the wing root.
   const nac = [ring(0, 0, d.rake), ring(0.02, 0.014, d.rake), ring(0.3, 0.06, d.rake * 0.7), ring(1.0, 0.1, d.rake * 0.25, 0.05), ring(2.1, 0.11, 0, 0.2), ring(3.0, 0.08, 0, 0.35)];
   const skin = new THREE.Mesh(loft(nac), m.paint);
@@ -187,15 +188,20 @@ function inlet(m: AirframeMaterials): THREE.Group {
   return g;
 }
 
-/** Canopy, hinged at its front edge so it opens forward; the bow frame runs round its base. */
+/** Canopy, hinged at its front edge so it opens forward; the bow frame runs round its base. Its
+ *  crest follows the drawn side view and its footprint the fitted half-width; across, it rounds
+ *  over from the deck as (1 − u^n)^k. */
 function canopy(m: AirframeMaterials): THREE.Group {
-  const { s0, s1 } = LAYOUT.canopy, c = DETAIL.canopy;
-  const N = 40, A = 36;
+  const { s0, s1 } = LAYOUT.canopy, ac = DETAIL.canopy.across;
+  const N = 48, A = 40;
   const point = (u: number, th: number) => {
     const s = s0 + u * (s1 - s0);
-    const f = u < c.peakAt ? Math.sin((Math.PI / 2) * (u / c.peakAt)) ** 0.75 : Math.cos((Math.PI / 2) * ((u - c.peakAt) / (1 - c.peakAt))) ** 0.9;
     const z = canopyHalfWidth(s) * Math.cos(th);
-    return V(s, bodyTop(s, z) - 0.015 + c.peak * f * Math.sin(th) ** 0.85, z);
+    const sec = sectionAt(s);
+    // Height of the drawn crest above the deck on the centreline.
+    const crest = Math.max(0, BELLY + lookup(SIDE, s, 1) - sec.top);
+    const g = (1 - Math.abs(Math.cos(th)) ** ac.n) ** ac.k;
+    return V(s, bodyTop(s, z, sec) - 0.012 + crest * g, z);
   };
   const rows = Array.from({ length: N + 1 }, (_, i) => Array.from({ length: A + 1 }, (_, j) => point(i / N, (j / A) * Math.PI)));
   const hinge = V(s0, bodyTop(s0, 0), 0);
@@ -237,10 +243,17 @@ function wing(m: AirframeMaterials): THREE.Mesh {
   const chordAt = (z: number) => WING.rootChord + (WING.tipChord - WING.rootChord) * (z / half);
   const leAt = (z: number) => WING.apexS + z * Math.tan(si('leSweep'));
   const g = liftingSurface({
-    root: V(leAt(WING.rootZ), WING.y, WING.rootZ), rootChord: chordAt(WING.rootZ),
-    tip: V(leAt(half), WING.y, half), tipChord: WING.tipChord,
+    root: V(leAt(WING.rootZ), WING.yRoot, WING.rootZ), rootChord: chordAt(WING.rootZ),
+    tip: V(leAt(half), WING.yTip, half), tipChord: WING.tipChord,
     tcRoot: WING.tcRoot, tcTip: WING.tcTip, normal: new THREE.Vector3(0, 1, 0), spanSteps: 16, chordSteps: 36,
   });
+  // Incidence: tilt each section nose-up about its mid-chord (a shear, the same for small angles).
+  const p = g.getAttribute('position'), k = Math.tan(WING.incidence);
+  for (let i = 0; i < p.count; i++) {
+    const z = Math.abs(p.getZ(i)), mid = -(leAt(z) + chordAt(z) / 2);
+    p.setY(i, p.getY(i) + (p.getX(i) - mid) * k);
+  }
+  g.computeVertexNormals();
   return new THREE.Mesh(g, m.paint);
 }
 
@@ -248,7 +261,7 @@ function htail(m: AirframeMaterials): THREE.Mesh {
   const h = HTAIL;
   return new THREE.Mesh(liftingSurface({
     root: V(h.rootLE, h.y, h.rootZ), rootChord: h.rootChord,
-    tip: V(h.tipLE, h.y, h.tipZ), tipChord: h.tipChord,
+    tip: V(h.tipLE, h.tipY, h.tipZ), tipChord: h.tipChord,
     tcRoot: h.tc, tcTip: h.tc * 0.8, normal: new THREE.Vector3(0, 1, 0),
   }), m.paint);
 }
@@ -264,6 +277,21 @@ function vtail(m: AirframeMaterials): THREE.Mesh {
     root, rootChord: t.rootChord, tip, tipChord: t.tipChord,
     tcRoot: t.tc, tcTip: t.tc * 0.8, normal: new THREE.Vector3(0, -Math.sin(t.cant), Math.cos(t.cant)),
   }), m.paint);
+}
+
+/** Tail boom: a lofted superellipse fairing from the aft fuselage to the tail tip (BOOM). */
+function boom(m: AirframeMaterials): THREE.Mesh {
+  const keys = (f: (r: (typeof BOOM)[number]) => number) => pchip(BOOM.map((r) => [r.s, f(r)]));
+  const zc = keys((r) => r.zc), a = keys((r) => r.a), yc = keys((r) => r.yc), b = keys((r) => r.b);
+  const s0 = BOOM[0].s, s1 = BOOM[BOOM.length - 1].s, N = 60, A = 48, e = 2 / BOOM_P;
+  const rings = Array.from({ length: N + 1 }, (_, i) => {
+    const s = s0 + ((s1 - s0) * i) / N;
+    return Array.from({ length: A }, (_, j) => {
+      const t = (j / A) * Math.PI * 2;
+      return V(s, yc(s) + b(s) * sgnPow(Math.sin(t), e), zc(s) + a(s) * sgnPow(Math.cos(t), e));
+    });
+  });
+  return new THREE.Mesh(loft(rings, true), m.paint);
 }
 
 function wheel(r: number, w: number, m: AirframeMaterials): THREE.Group {
@@ -435,6 +463,7 @@ export function buildAirframe(materials: AirframeMaterials = defaultMaterials())
   pair(htail(m), 'stabilator');
   pair(vtail(m), 'fin');
   pair(inlet(m), 'inlet');
+  pair(boom(m), 'boom');
 
   // Lift fan door: one panel on the spine, hinged at the aft edge.
   const ld = DETAIL.liftDoor;

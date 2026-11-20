@@ -37,7 +37,7 @@ export const CLAIMS: Claim[] = [
     id: 'teSweep', group: 'airframe', label: 'Wing trailing-edge sweep', si: -14 * DEG, shown: 'about 14° forward', grade: 'approx', sources: ['fitted'],
     note: 'Measured from public plan-view photographs. With the span, area and leading-edge sweep it fixes the root and tip chords.',
   },
-  { id: 'tailCant', group: 'airframe', label: 'Vertical tail cant', si: 25 * DEG, shown: 'about 25° outward', grade: 'approx', sources: ['fitted', 'codeone'], note: 'Code One says production tails are more upright than the X-35’s; no angle is published.' },
+  { id: 'tailCant', group: 'airframe', label: 'Vertical tail cant', si: 21 * DEG, shown: 'about 21° outward', grade: 'approx', sources: ['jpo-views', 'fitted', 'codeone'], note: 'Measured from the fin in the JPO front view (0.7 m out over 1.75 m up). Code One says production tails are more upright than the X-35’s; no angle is published.' },
   { id: 'inlet', group: 'airframe', label: 'Engine inlets', shown: 'Diverterless: a fixed bump pushes the boundary layer aside, no moving parts', grade: 'official', sources: ['jpo-dsi', 'codeone'], note: 'Works to Mach 2 per the JPO. Production cowls are three-sided; the X-35’s were four-sided.' },
   { id: 'nozzleB', group: 'airframe', label: 'Aft nozzle', shown: 'Shorter than the A and C nozzle, with serrated flaps', grade: 'official', sources: ['codeone'] },
 
@@ -79,7 +79,7 @@ export const CLAIMS: Claim[] = [
   { id: 'metal', group: 'materials', label: 'Structure', shown: 'Machined aluminium and titanium forgings and plate', grade: 'analyst', sources: ['cw-skin'] },
   { id: 'bulkheads', group: 'materials', label: 'Bulkheads', shown: 'The largest are one-piece forgings, in titanium or aluminium', grade: 'analyst', sources: ['asd-alcoa', 'howmet-f35'], note: 'Which bulkhead is titanium and which aluminium is not public, so the map draws them all as one class of metal, at the panel seams.' },
   { id: 'workshare', group: 'materials', label: 'Who builds it', shown: 'Lockheed Martin: forward fuselage, wings and final assembly. Northrop Grumman: centre fuselage. BAE Systems: aft fuselage and tails', grade: 'official', sources: ['lm-2005-assembly', 'navair-f35', 'upi-ng-center'], note: 'In Fort Worth, Palmdale and Samlesbury. Other partners build parts of these, which the map does not split out.' },
-  { id: 'splices', group: 'materials', label: 'Section joins', shown: 'About 5.6 m and 10.9 m aft of the nose', grade: 'approx', sources: ['fitted'], note: 'Where the three fuselage sections meet is not published. The map puts them just behind the canopy and at the frame just ahead of the fins.' },
+  { id: 'splices', group: 'materials', label: 'Section joins', shown: 'About 4.75 m and 11.0 m aft of the nose', grade: 'approx', sources: ['fitted', 'jpo-views'], note: 'Where the three fuselage sections meet is not published. The map puts them just behind the canopy and at the frame just ahead of the fins, on the JPO three-view stations.' },
   { id: 'coating', group: 'materials', label: 'Low-observable coating', shown: 'Not public', grade: 'official', sources: ['codeone'], note: 'Its composition and thickness are classified. Code One only calls it “signature treatments”.' },
 
   // Paint

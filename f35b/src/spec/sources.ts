@@ -311,6 +311,14 @@ export const SOURCES: Source[] = [
     note: 'Sets the minimum net heat of combustion of JP-8 at 42.8 MJ/kg.',
   },
   {
+    id: 'jpo-views',
+    title: 'F-35B front, side and top views (orthographic CAD renders)',
+    publisher: 'F-35 Joint Program Office (www.jsf.mil), via Wikimedia Commons, public domain',
+    url: 'https://commons.wikimedia.org/wiki/File:F-35B_Side.jpg',
+    grade: 'official',
+    note: 'Also File:F-35B_Front.jpg and File:F-35B_Top.jpg. Drawn to scale; the app reads its silhouettes off them (src/spec/drawing.ts).',
+  },
+  {
     id: 'fitted',
     title: 'Fitted to the published figures in this panel and to public photographs',
     publisher: 'This app',
