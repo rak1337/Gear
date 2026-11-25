@@ -1,0 +1,48 @@
+/* Blueprints: the drawing on its paper in the middle of a dark drafting table, the sheet list on
+   the left and the figure trail on the right. */
+body.bp { background: #22292f; overflow: hidden; }
+.bp-rail, .bp-figs {
+  position: fixed; top: 0; bottom: 0; overflow-y: auto; background: var(--sheet-solid);
+  padding: 18px 18px 24px; border-color: var(--rule); border-style: solid; border-width: 0;
+}
+.bp-rail { left: 0; width: 280px; border-right-width: 1px; }
+.bp-figs { right: 0; width: 340px; border-left-width: 1px; }
+.bp-stage { position: fixed; top: 0; bottom: 0; left: 280px; right: 340px; overflow: hidden; cursor: grab; touch-action: none; }
+.bp-stage.dragging { cursor: grabbing; }
+.bp-paper { position: absolute; left: 0; top: 0; transform-origin: 0 0; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.45); }
+.bp-paper svg { display: block; }
+.bp h1 { margin: 4px 0 6px; font-size: 34px; line-height: 0.95; font-weight: 760; font-variation-settings: 'wdth' 62; }
+.bp h2 { margin: 0 0 8px; font-size: 18px; font-weight: 700; font-variation-settings: 'wdth' 80; padding-bottom: 4px; border-bottom: 2px solid var(--ink); }
+.crumbs { margin: 0; font-size: 13px; color: var(--ink-2); }
+.bp-warn { margin: 0 0 14px; font-size: 12.5px; font-weight: 600; color: #7a3b12; border-left: 3px solid #c2662a; padding: 2px 0 2px 8px; }
+.bp-list { display: flex; flex-direction: column; border-top: 1px solid var(--rule); }
+.bp-item { all: unset; display: grid; grid-template-columns: 62px 1fr; gap: 0 8px; padding: 9px 6px; border-bottom: 1px solid var(--rule); cursor: pointer; }
+.bp-item:hover { background: rgba(0, 0, 0, 0.04); }
+.bp-item:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+.bp-item[aria-current='true'] { background: var(--ink); color: var(--sheet-solid); }
+.bp-item[aria-current='true'] .bp-sub { color: inherit; opacity: 0.75; }
+.bp-id { grid-row: span 2; font-weight: 700; font-size: 13px; font-variant-numeric: tabular-nums; padding-top: 1px; }
+.bp-title { font-weight: 600; font-size: 14px; line-height: 1.2; }
+.bp-sub { font-size: 11.5px; color: var(--ink-2); }
+.bp-actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 8px; }
+.bp-actions button { font: inherit; font-size: 13px; font-weight: 600; padding: 6px 10px; border: 1px solid var(--ink); background: none; color: var(--ink); border-radius: 2px; cursor: pointer; }
+.bp-actions button:hover { background: var(--ink); color: var(--sheet-solid); }
+.hint { font-size: 12.5px; color: var(--ink-2); }
+.bp-grades { display: flex; gap: 6px; margin: 0 0 10px; }
+.grade { font-size: 11px; font-weight: 600; padding: 1px 6px; border-radius: 2px; white-space: nowrap; }
+.g-official { background: #1f5d3a; color: #fff; }
+.g-analyst { background: #2f5d8a; color: #fff; }
+.g-approx { background: #d9c9a3; color: #3d3014; }
+#fig-filter { width: 100%; box-sizing: border-box; font: inherit; font-size: 13px; padding: 6px 8px; border: 1px solid var(--rule); background: #fff; margin-bottom: 8px; }
+.bp-figlist { list-style: none; margin: 0; padding: 0; }
+.bp-fig { border-bottom: 1px solid var(--rule); }
+.bp-fig summary { display: grid; grid-template-columns: 1fr auto auto; gap: 6px; align-items: baseline; padding: 6px 0; cursor: pointer; font-size: 13px; list-style: none; }
+.bp-fig summary::-webkit-details-marker { display: none; }
+.bp-fig .fv { font-variant-numeric: tabular-nums; font-weight: 600; }
+.bp-fig .how { margin: 0 0 4px; font-size: 12.5px; }
+.bp-fig .meta { margin: 0 0 8px; font-size: 11px; color: var(--ink-2); word-break: break-word; }
+@media (max-width: 900px) {
+  body.bp { overflow: auto; }
+  .bp-rail, .bp-figs, .bp-stage { position: static; width: auto; border-width: 0 0 1px; }
+  .bp-stage { height: 70vh; position: relative; }
+}

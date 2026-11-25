@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>F135 blueprints, a reconstruction</title>
+  </head>
+  <body class="bp">
+    <aside class="bp-rail">
+      <p class="crumbs"><a href="./">← F-35B viewer</a> · <a href="lab.html">Engine lab</a></p>
+      <h1>F135 blueprints</h1>
+      <p class="bp-warn">Reconstruction: estimate, not manufacturer data. Built from public figures, physics and typical practice.</p>
+      <nav class="bp-list" aria-label="Sheets"></nav>
+      <div class="bp-actions">
+        <button type="button" id="dl-svg">Download SVG</button>
+        <button type="button" id="dl-dxf">Download DXF</button>
+        <button type="button" id="fit">Fit sheet</button>
+      </div>
+      <p class="hint">Drag to pan, scroll to zoom. Click a figure on the right to see where it comes from.</p>
+    </aside>
+    <main class="bp-stage" aria-label="Drawing sheet. Drag to pan, scroll to zoom."><div class="bp-paper"></div></main>
+    <aside class="bp-figs">
+      <h2>Figures on this sheet</h2>
+      <div class="bp-grades"></div>
+      <input type="search" id="fig-filter" placeholder="Filter figures" aria-label="Filter figures" />
+      <ol class="bp-figlist"></ol>
+    </aside>
+    <script type="module" src="/src/blueprint/main.ts"></script>
+  </body>
+</html>

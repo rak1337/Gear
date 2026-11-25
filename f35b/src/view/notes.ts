@@ -71,6 +71,7 @@ export function mountNotes(o: { canvas: HTMLCanvasElement; camera: THREE.Camera;
   const after = dock.querySelector('.land')?.nextSibling ?? null;
   dock.insertBefore(btn, after);
   dock.insertBefore(labLink, after);
+  dock.insertBefore(Object.assign(document.createElement('a'), { href: 'blueprints.html', className: 'land lab-link', textContent: 'Blueprints' }), after);
   label();
 
   // Click to pick; a drag orbits the camera and picks nothing.
