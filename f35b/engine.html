@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>F135 fan, part by part</title>
+  </head>
+  <body class="engine look-showcase">
+    <canvas id="view" aria-label="The F135 fan module in 3D. Drag to turn, scroll to zoom, click a part to pick it, double-click to break it apart."></canvas>
+
+    <header class="mark">
+      <p class="nav mono"><a href="./">← F-35B viewer</a> <a href="lab.html">Engine lab</a> <a href="blueprints.html">Blueprints</a></p>
+      <h1>F135 <span>Fan</span></h1>
+      <p class="sub" id="sub"></p>
+      <nav class="crumbs mono" id="crumbs" aria-label="Where you are"></nav>
+    </header>
+
+    <dl class="specs" id="specs"></dl>
+
+    <div class="top">
+      <nav class="pill looks" aria-label="Look">
+        <button data-look="showcase" aria-pressed="true">Showcase</button>
+        <button data-look="xray" aria-pressed="false">X-ray</button>
+        <button data-look="blueprint" aria-pressed="false">Blueprint</button>
+        <button data-look="cutaway" aria-pressed="false">Cutaway</button>
+      </nav>
+    </div>
+
+    <div class="pill actions">
+      <button id="break" title="Break the picked part apart (B)">Break apart</button>
+      <button id="all" title="Break everything down to the last nut">Explode all</button>
+      <button id="assemble" title="Put it all back together (A)">Assemble</button>
+      <button id="isolate" aria-pressed="false" title="Show only the picked part (I)">Isolate</button>
+      <button id="run" aria-pressed="false" title="Turn the rotor (Space)">Run</button>
+      <label class="spread mono">Spread <input id="spread" type="range" min="0.4" max="2.5" step="0.01" value="1" /></label>
+    </div>
+
+    <aside class="card" id="card" hidden></aside>
+
+    <footer class="foot">
+      <p class="keys mono">Click pick · Double-click break apart · Esc step back · Drag turn · Scroll zoom</p>
+    </footer>
+
+    <nav class="pill systems" aria-label="Systems">
+      <button data-sys="" aria-pressed="true">All</button>
+      <button data-sys="rotor" aria-pressed="false">Rotor</button>
+      <button data-sys="stator" aria-pressed="false">Stators</button>
+      <button data-sys="case" aria-pressed="false">Case</button>
+      <button data-sys="shaft" aria-pressed="false">Shaft line</button>
+      <button data-sys="fastener" aria-pressed="false">Fasteners</button>
+    </nav>
+
+    <div class="tip mono" id="tip" hidden></div>
+    <script type="module" src="/src/engine3d/main.ts"></script>
+  </body>
+</html>

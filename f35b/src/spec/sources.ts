@@ -375,6 +375,22 @@ export const SOURCES: Source[] = [
     note: 'Basic dynamic load rating formulas and the f_c factor table.',
   },
   {
+    id: 'shigley',
+    title: 'Shigley’s Mechanical Engineering Design, 10th ed.',
+    publisher: 'R. G. Budynas and J. K. Nisbett, McGraw-Hill 2015',
+    url: '',
+    grade: 'analyst',
+    note: 'Textbook. Bolted joints: preload at 75 % of proof load, proof strength against yield, bolts in shear, edge distance and bolt spacing.',
+  },
+  {
+    id: 'iso-metric',
+    title: 'ISO 261 and ISO 898-1: ISO general-purpose metric screw threads; mechanical properties of bolts',
+    publisher: 'International Organization for Standardization',
+    url: 'https://www.iso.org/standard/4165.html',
+    grade: 'official',
+    note: 'Coarse thread pitches and the tensile stress area As = π/4 (d − 0.9382 P)²; hexagon widths across flats from ISO 4014 and ISO 4032.',
+  },
+  {
     id: 'fitted',
     title: 'Fitted to the published figures in this panel and to public photographs',
     publisher: 'This app',

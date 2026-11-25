@@ -247,7 +247,7 @@ export function fanStructure(f: FanDesign): Sheet {
   fv.line([0, -d1.ro - 0.03], [0, d1.ro + 0.03], 'center');
   fv.dimR([0, 0], d1.ro, 35, 'fan.D1.ro', { len: 10 });
   fv.dimR([0, 0], d1.boreIn, 200, 'fan.D1.boreIn', { len: 22 });
-  fv.label('View on disc 1', [110, 172], `Scale 1:6, ${f.rotors[0].Z} dovetail slots`);
+  fv.label('View on disc 1', [110, 172], `Scale 1:6, blisk, ${f.rotors[0].Z} blades`);
 
   // Rotor stack exploded.
   const ev = b.view('Rotor stack exploded', 'exploded', [205, 105], 8, [190, 40, 400, 170]);
