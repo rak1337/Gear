@@ -35,6 +35,8 @@ export function rules(): Figures {
   A('tcMid', 'Rotor thickness-to-chord at mid span', 0.05, '-', ['nasa-sp36', 'dixon'], 'Between hub and tip.');
   A('tcTip', 'Rotor thickness-to-chord at the tip', 0.03, '-', ['nasa-sp36', 'dixon'], 'Thin at a supersonic tip to keep the shock loss down.');
   A('tcStator', 'Stator thickness-to-chord', 0.07, '-', ['nasa-sp36'], 'Subsonic stators can be thicker.');
+  A('sigmaTipMin', 'Minimum rotor tip solidity', 1.3, '-', ['dixon', 'mattingly'], 'A transonic rotor tip needs a solidity of about 1.3 so the passage shock lands inside the blade row.');
+  A('sigmaStatorMin', 'Minimum stator solidity at mid span', 1.0, '-', ['dixon'], 'Below about 1 a stator stops guiding the flow and the deviation climbs.');
   A('incidence', 'Design incidence', 1 * DEG, 'rad', ['nasa-sp36'], 'Near minimum loss for double-circular-arc blades.');
   A('gap', 'Axial gap between rows, over the upstream axial chord', 0.25, '-', ['mattingly'], 'Typical 0.2–0.3: enough to settle wakes, short enough to keep the engine short.');
   A('tipClearance', 'Rotor tip clearance over tip radius', 0.0015, '-', ['saravanamuttoo'], 'About 1.5 parts per thousand, cold.');
@@ -46,6 +48,7 @@ export function rules(): Figures {
   F.add('burstRatio', 'Required burst speed over maximum speed', 1.2, '-', 'official', ['ecfr-33'], '33.27: no burst at 120 % of the maximum permissible speed.');
   A('maxSpeed', 'Maximum permissible speed over design speed', 1.05, '-', ['mattingly'], 'A few per cent of overspeed above the design point.');
   A('utilization', 'Average hoop stress at burst over UTS', 0.8, '-', ['dixon', 'walsh'], 'Material utilisation factor of a forged titanium disc.');
+  A('rimWidth', 'Disc rim width over the hub axial chord', 1.15, '-', ['saravanamuttoo'], 'A blisk rim runs a little past the blade root at each end.');
   A('rimDepth', 'Disc rim depth over rim width', 0.3, '-', ['saravanamuttoo'], 'Proportion of a blisk rim.');
   A('webRatio', 'Disc web thickness over rim width', 0.25, '-', ['saravanamuttoo'], 'Proportion of a fan disc web.');
   A('shaftSF', 'Shaft safety factor on shear yield', 1.5, '-', ['mattingly'], 'Static margin for the maximum torque; fatigue is not checked here.');
@@ -57,6 +60,15 @@ export function rules(): Figures {
   A('bearingSection', 'Bearing section height over bore', 0.15, '-', ['nasa-bearings'], 'Light, thin-section main-shaft bearings.');
   A('ballFrac', 'Ball diameter over bearing section height', 0.6, '-', ['nasa-bearings'], 'Typical of angular-contact main-shaft bearings.');
   A('ballPitch', 'Ball pitch over ball diameter', 1.25, '-', ['nasa-bearings'], 'Room for the cage bars between balls.');
+  A('bearingLife', 'Thrust bearing design life, adjusted L10', 5000, 'h', ['nasa-bearings'], 'Several thousand hours between overhauls is typical of military main-shaft bearings.');
+  F.add('lifeFactor', 'Life factor of VIM-VAR M50 bearings over the ISO 281 basic life', 6, '-', 'official', ['nasa-bearings'], 'Zaretsky’s life factor for vacuum-melted M50 steel against the catalogue rating.');
+  A('balanceShare', 'Share of the net spool thrust taken out by the balance piston', 0.5, '-', ['saravanamuttoo', 'walsh'], 'Cavity pressures behind the discs relieve the thrust bearing but keep it loaded in one direction.');
+  F.add('isoX', 'ISO 281 radial factor, angular contact 25°', 0.41, '-', 'official', ['iso281'], 'X for single-row angular-contact ball bearings with α = 25° when Fa/Fr > e.');
+  F.add('isoY', 'ISO 281 axial factor, angular contact 25°', 0.87, '-', 'official', ['iso281'], 'Y for single-row angular-contact ball bearings with α = 25°.');
+  F.add('isoE', 'ISO 281 limit e, angular contact 25°', 0.68, '-', 'official', ['iso281'], 'Below this Fa/Fr the equivalent load is the radial load alone.');
+  F.add('isoBm', 'ISO 281 rating factor b_m for ball bearings', 1.3, '-', 'official', ['iso281'], 'Factor for contemporary bearing steel in the basic dynamic load rating.');
+  A('caseGauge', 'Thinnest fan case wall', 0.002, 'm', ['saravanamuttoo'], 'Minimum gauge for handling and stiffness, where pressure alone would allow less.');
+  A('noseLength', 'Nose fairing length over its base radius', 1.5, '-', ['mattingly'], 'Elliptic fairing over the front bearing and the drive shaft coupling.');
   A('containFrac', 'Share of the released blade’s energy taken by the case', 0.5, '-', ['ecfr-33', 'dixon'], 'The rest goes into crushing the blade and into the trailing blade.');
   return F;
 }

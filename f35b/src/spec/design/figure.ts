@@ -4,7 +4,7 @@
 
 import { sourceById, type Grade } from '../sources';
 
-export type Unit = 'm' | 'm2' | 'kg' | 'kg/m3' | 'N' | 'N m' | 'Pa' | 'W' | 'J' | 'K' | 'rad' | 'rad/s' | 'm/s' | 's' | 'h' | '-' | 'count';
+export type Unit = 'm' | 'm2' | 'kg' | 'kg/m3' | 'N' | 'N m' | 'Pa' | 'W' | 'J' | 'J/kg' | 'K' | 'rad' | 'rad/s' | 'm/s' | 's' | 'h' | '-' | 'count';
 
 export interface Figure {
   id: string;
@@ -67,6 +67,7 @@ export function fmt(f: Figure, digits?: number): string {
     case 'Pa': return f.si >= 1e6 ? `${n(f.si / 1e6, digits ?? 0)} MPa` : `${n(f.si / 1000, digits ?? 1)} kPa`;
     case 'W': return `${n(f.si / 1e6, digits ?? 1)} MW`;
     case 'J': return `${n(f.si / 1000, digits ?? 0)} kJ`;
+    case 'J/kg': return `${n(f.si / 1000, digits ?? 1)} kJ/kg`;
     case 'K': return `${n(f.si, digits ?? 0)} K`;
     case 'm/s': return `${n(f.si, digits ?? 0)} m/s`;
     case 's': return `${n(f.si * 1000, digits ?? 1)} ms`;
