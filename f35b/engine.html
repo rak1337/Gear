@@ -3,14 +3,14 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>F135 fan, part by part</title>
+    <title>F135, part by part</title>
   </head>
   <body class="engine look-showcase">
-    <canvas id="view" aria-label="The F135 fan module in 3D. Drag to turn, scroll to zoom, click a part to pick it, double-click to break it apart."></canvas>
+    <canvas id="view" aria-label="The F135 engine in 3D. Drag to turn, scroll to zoom, click a part to pick it, double-click to break it apart."></canvas>
 
     <header class="mark">
       <p class="nav mono"><a href="./">← F-35B viewer</a> <a href="lab.html">Engine lab</a> <a href="blueprints.html">Blueprints</a></p>
-      <h1>F135 <span>Fan</span></h1>
+      <h1>F135 <span id="word">Engine</span></h1>
       <p class="sub" id="sub"></p>
       <nav class="crumbs mono" id="crumbs" aria-label="Where you are"></nav>
     </header>
@@ -31,7 +31,7 @@
       <button id="all" title="Break everything down to the last nut">Explode all</button>
       <button id="assemble" title="Put it all back together (A)">Assemble</button>
       <button id="isolate" aria-pressed="false" title="Show only the picked part (I)">Isolate</button>
-      <button id="run" aria-pressed="false" title="Turn the rotor (Space)">Run</button>
+      <button id="run" aria-pressed="false" title="Turn both spools (Space)">Run</button>
       <label class="spread mono">Spread <input id="spread" type="range" min="0.4" max="2.5" step="0.01" value="1" /></label>
     </div>
 
@@ -43,10 +43,11 @@
 
     <nav class="pill systems" aria-label="Systems">
       <button data-sys="" aria-pressed="true">All</button>
-      <button data-sys="rotor" aria-pressed="false">Rotor</button>
+      <button data-sys="rotor" aria-pressed="false">Rotors</button>
       <button data-sys="stator" aria-pressed="false">Stators</button>
       <button data-sys="case" aria-pressed="false">Case</button>
       <button data-sys="shaft" aria-pressed="false">Shaft line</button>
+      <button data-sys="hot" aria-pressed="false">Hot section</button>
       <button data-sys="fastener" aria-pressed="false">Fasteners</button>
     </nav>
 

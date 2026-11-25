@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { leaves, systemOf, walkParts, type Mat, type Part, type System } from './tree';
+import { leaves, spoolOf, systemOf, walkParts, type Mat, type Part, type System } from './tree';
 import { offsets, restBoxes, spreads } from './explode';
 
 export type Look = 'showcase' | 'xray' | 'blueprint' | 'cutaway';
@@ -45,6 +45,8 @@ function studio(): Record<Mat, THREE.Material> {
     cage: std(0xc08a48, 0.9, 0.35),
     shaft: std(0x7c8389, 1, 0.3),
     spinner: std(0x2a2f35, 0.4, 0.35),
+    tbc: std(0xe7e1d6, 0, 0.72),
+    hot: std(0xa07c5c, 1, 0.42),
   };
 }
 
@@ -113,7 +115,8 @@ export class EngineScene {
   private moves: Map<Part, THREE.Vector3>;
   private openNow = new Map<Part, number>();
   private openGoal = new Set<Part>();
-  private spinning = new Set<Part>();
+  /** Spinning parts and how fast each turns, as a multiple of the base rate. */
+  private spinning = new Map<Part, number>();
   private studio = studio();
   private blue = cutFaces(new THREE.MeshBasicMaterial({ color: 0xffffff }));
   private ghostMat = ghost();
@@ -138,7 +141,7 @@ export class EngineScene {
   private goal: { target: THREE.Vector3; dist: number } | null = null;
   private ray = new THREE.Raycaster();
 
-  constructor(readonly canvas: HTMLCanvasElement, readonly root: Part, geos: Map<string, THREE.BufferGeometry>) {
+  constructor(readonly canvas: HTMLCanvasElement, readonly root: Part, geos: Map<string, THREE.BufferGeometry>, rates: Record<'lp' | 'hp', number> = { lp: 1, hp: 1 }) {
     const r = (this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true }));
     r.setPixelRatio(Math.min(devicePixelRatio, 2));
     r.toneMapping = THREE.ACESFilmicToneMapping;
@@ -155,7 +158,7 @@ export class EngineScene {
     this.key.position.set(-1.2, 4, 2);
     this.key.castShadow = true;
     this.key.shadow.mapSize.set(2048, 2048);
-    Object.assign(this.key.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3, near: 0.5, far: 10 });
+    Object.assign(this.key.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6, near: 0.5, far: 16 });
     this.key.shadow.radius = 6;
     this.key.shadow.bias = -0.0004;
     this.scene.add(this.key, new THREE.HemisphereLight(0xffffff, 0xc9ced3, 0.6));
@@ -181,7 +184,7 @@ export class EngineScene {
     }
     for (const p of leaves(root)) {
       const s = systemOf(p);
-      if (s === 'rotor' || (s === 'fastener' && systemOf(p.parent!.parent) === 'rotor') || /\/shaft\/(lp|stub)$|\/inner$/.test(p.id)) this.spinning.add(p);
+      if (s === 'rotor' || (s === 'fastener' && systemOf(p.parent!.parent) === 'rotor') || p.spool || /^fan\/shaft\/(lp|stub)$|^fan\/shaft\/.*\/inner$/.test(p.id)) this.spinning.set(p, rates[spoolOf(p)]);
     }
     this.boxes = restBoxes(root, geos);
     this.moves = spreads(root, this.boxes);
@@ -195,7 +198,7 @@ export class EngineScene {
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.08;
     this.controls.minDistance = 0.05;
-    this.controls.maxDistance = 12;
+    this.controls.maxDistance = 16;
     this.controls.addEventListener('start', () => (this.goal = null));
     this.camera.position.set(-2.1, 0.9, 2.6);
     this.controls.target.set(0, 0, 0);
@@ -303,7 +306,7 @@ export class EngineScene {
   /** Puts every instance where it is now, solid or ghost, and colours the selection. */
   private layout() {
     this.dirty = false;
-    const off = this.offsetsNow(), R = new THREE.Matrix4().makeRotationX(this.phi), T = new THREE.Matrix4(), M = new THREE.Matrix4();
+    const off = this.offsetsNow(), R = new THREE.Matrix4(), T = new THREE.Matrix4(), M = new THREE.Matrix4();
     const xray = this.look === 'xray', bp = this.look === 'blueprint';
     const base = bp ? BP_FILL : WHITE, selC = bp ? BP_SEL : ORANGE, hovC = bp ? BP_HOVER : HOVER;
     const tint = new THREE.Color();
@@ -311,7 +314,7 @@ export class EngineScene {
     // the big parts around it do not crowd the view.
     let depth = 0;
     for (let q = this.sel; q?.parent; q = q.parent) depth++;
-    const focus = !xray && this.sel && this.openGoal.has(this.sel) && depth >= 2 ? this.sel : null;
+    const focus = !xray && this.sel && this.openGoal.has(this.sel) && depth >= 3 ? this.sel : null;
     let minY = Infinity;
     for (const g of this.groups) {
       g.solid.material = bp ? this.blue : this.studio[g.mat];
@@ -319,7 +322,8 @@ export class EngineScene {
         const o = off.get(p)!;
         T.makeTranslation(o.x, o.y, o.z);
         M.multiplyMatrices(T, p.leaf!.m);
-        if (this.spinning.has(p) && this.spin) M.premultiply(R);
+        const w = this.spinning.get(p);
+        if (w && this.spin) M.premultiply(R.makeRotationX(this.phi * w));
         const hidden = this.iso && !this.under(p, this.iso);
         const inSys = !this.sys || systemOf(p) === this.sys || (this.sys === 'fastener' && /\/bolt\d+\//.test(p.id));
         const solid = !hidden && inSys && (!xray || (this.sel !== null && this.under(p, this.sel))) && (!focus || this.under(p, focus));

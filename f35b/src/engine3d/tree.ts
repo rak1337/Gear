@@ -8,10 +8,10 @@ import type { FanDesign, FanRow } from '../spec/design/fan';
 import type { FanParts, Joint, BearingParts } from '../spec/design/fanParts';
 import { blade, bolt, hex, merge, rect, revolve, rod, type XR } from './geometry';
 
-export type Mat = 'titanium' | 'nickel' | 'case' | 'steel' | 'chrome' | 'cage' | 'shaft' | 'spinner';
+export type Mat = 'titanium' | 'nickel' | 'case' | 'steel' | 'chrome' | 'cage' | 'shaft' | 'spinner' | 'tbc' | 'hot';
 /** How a part's children move apart when it is broken open. */
 export type Spread = 'stack' | 'radial' | 'pull';
-export type System = 'rotor' | 'stator' | 'case' | 'shaft' | 'fastener';
+export type System = 'rotor' | 'stator' | 'case' | 'shaft' | 'fastener' | 'hot';
 
 export interface Part {
   /** Path from the root: 'fan/stage2/r2/blade17'. */
@@ -25,6 +25,8 @@ export interface Part {
   figs?: string[];
   sys?: System;
   spread: Spread;
+  /** The spool a rotating part turns with; the fan and LP turbine are 'lp'. */
+  spool?: 'lp' | 'hp';
   /** Leave the parent's stack in this direction instead, in units of the parent's size. */
   out?: [number, number, number];
   leaf?: { geo: string; mat: Mat; m: THREE.Matrix4 };
@@ -44,8 +46,13 @@ export function systemOf(p: Part | null): System | undefined {
   for (let q = p; q; q = q.parent) if (q.sys) return q.sys;
   return undefined;
 }
+/** The spool a part turns with: its own, or the nearest one above it, else the LP spool. */
+export function spoolOf(p: Part | null): 'lp' | 'hp' {
+  for (let q = p; q; q = q.parent) if (q.spool) return q.spool;
+  return 'lp';
+}
 
-type Opts = Partial<Pick<Part, 'about' | 'note' | 'figs' | 'sys' | 'spread' | 'out'>>;
+export type Opts = Partial<Pick<Part, 'about' | 'note' | 'figs' | 'sys' | 'spread' | 'out' | 'spool'>>;
 
 export function buildFan(fan: FanDesign, parts: FanParts): { root: Part; geos: Map<string, THREE.BufferGeometry> } {
   const geos = new Map<string, THREE.BufferGeometry>();

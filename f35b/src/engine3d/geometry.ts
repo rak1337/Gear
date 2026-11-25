@@ -137,3 +137,48 @@ export function bolt(d: number, s: number, k: number, L: number, pitch: number):
   head.translate(-k, 0, 0);
   return merge([shank, head]);
 }
+
+/** A thin wall along a path in (x, r), grown outward by t, ready for revolve. */
+export function wall(x: number[], r: number[], t: number): XR[] {
+  const a: XR[] = x.map((xi, i) => [xi, r[i]]);
+  return [...a, ...[...a].reverse().map(([xi, ri]) => [xi, ri + t] as XR)];
+}
+
+/**
+ * A flat flap on a cone, from (x0, r0) to (x1, r1), spanning the angle dth about +y at angle zero,
+ * t thick outward. Flat-shaded, like a stiffened sheet.
+ */
+export function plate(x0: number, r0: number, x1: number, r1: number, dth: number, t: number): THREE.BufferGeometry {
+  const P = (x: number, r: number, s: number) => new THREE.Vector3(x, r * Math.cos(s * dth / 2), r * Math.sin(s * dth / 2));
+  // Corners: inner face a-b-c-d, outer face e-f-g-h.
+  const v = [P(x0, r0, -1), P(x1, r1, -1), P(x1, r1, 1), P(x0, r0, 1), P(x0, r0 + t, -1), P(x1, r1 + t, -1), P(x1, r1 + t, 1), P(x0, r0 + t, 1)];
+  const quads = [[0, 3, 2, 1], [4, 5, 6, 7], [0, 1, 5, 4], [3, 7, 6, 2], [0, 4, 7, 3], [1, 2, 6, 5]];
+  const pos: number[] = [];
+  for (const [a, b, c, d] of quads) for (const i of [a, b, c, a, c, d]) pos.push(v[i].x, v[i].y, v[i].z);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.computeVertexNormals();
+  return g;
+}
+
+/** A box from r0 to r1 on +y at axial station x: w long along the axis and t wide round it. */
+export function radialBar(x: number, r0: number, r1: number, w: number, t: number): THREE.BufferGeometry {
+  const g = new THREE.BoxGeometry(w, r1 - r0, t);
+  g.translate(x, (r0 + r1) / 2, 0);
+  return g;
+}
+
+/** A round bar from r0 to r1 on +y at axial station x. */
+export function radialRod(x: number, r0: number, r1: number, d: number, seg = 16): THREE.BufferGeometry {
+  const g = new THREE.CylinderGeometry(d / 2, d / 2, r1 - r0, seg);
+  g.translate(x, (r0 + r1) / 2, 0);
+  return g;
+}
+
+/** A ring of round section about the axis at station x. */
+export function torus(x: number, r: number, d: number): THREE.BufferGeometry {
+  const g = new THREE.TorusGeometry(r, d / 2, 12, 128);
+  g.rotateY(Math.PI / 2);
+  g.translate(x, 0, 0);
+  return g;
+}

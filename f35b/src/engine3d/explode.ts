@@ -31,7 +31,7 @@ export function spreads(root: Part, boxes: Map<Part, THREE.Box3>): Map<Part, THR
   for (const p of walkParts(root)) {
     if (!p.children.length) continue;
     const pc = ctr(p), size = boxes.get(p)!.getSize(new THREE.Vector3());
-    const R = Math.max(size.y, size.z) / 2, big = Math.max(size.x, R * 2);
+    const R = Math.max(size.y, size.z) / 2;
     // A stack lays its children out front to back with a clear gap between each, centred where
     // the group was; children that leave the stack sideways keep their place along the axis.
     const stack = new Map<Part, number>();
@@ -54,7 +54,9 @@ export function spreads(root: Part, boxes: Map<Part, THREE.Box3>): Map<Part, THR
         if (rr > 0.15 * R) v.set(0, cc.y / rr, cc.z / rr).multiplyScalar(0.55 * R);
         else v.set(dx * 2.5, 0, 0);
       }
-      if (c.out) v.add(new THREE.Vector3(...c.out).multiplyScalar(0.8 * big));
+      // Parts that leave sideways go by a multiple of the parent's diameter, so a long engine does
+      // not throw its cases off the screen.
+      if (c.out) v.add(new THREE.Vector3(...c.out).multiplyScalar(0.8 * 2 * R));
       out.set(c, v);
     });
   }

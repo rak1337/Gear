@@ -3,27 +3,32 @@ import '../view/style.css';
 import './engine.css';
 import { designFan } from '../spec/design/fan';
 import { designFanParts } from '../spec/design/fanParts';
+import { designEngine } from '../spec/design/engine';
+import { designCore } from '../spec/design/core';
 import { fmt, type Figure } from '../spec/design/figure';
-import { buildFan, leaves, type Part, type System } from './tree';
+import { leaves, type Part, type System } from './tree';
+import { buildEngine } from './core';
 import { EngineScene, type Look } from './scene';
 
 const fan = designFan();
-const { root, geos } = buildFan(fan, designFanParts(fan));
+const eng = designEngine(fan), core = designCore(eng);
+const { root, geos } = buildEngine(fan, designFanParts(fan), eng, core);
 const F = fan.F;
 const canvas = document.querySelector<HTMLCanvasElement>('#view')!;
-const view = new EngineScene(canvas, root, geos);
+// The HP spool turns faster than the LP spool by the ratio of their design speeds.
+const view = new EngineScene(canvas, root, geos, { lp: 1, hp: core.hpOmega / fan.omega });
 const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
 const count = (p: Part) => [...leaves(p)].length;
 const GRADE = { official: 'official', analyst: 'analyst', approx: 'approx.' } as const;
 
 // Wordmark and spec stack: every number is a figure from the design.
-$('#sub').textContent = `A three-stage fan rebuilt from public figures and textbook design rules. ${count(root).toLocaleString('en-GB')} parts, every one of them its own piece.`;
+$('#sub').textContent = `The whole engine, fan to nozzle, rebuilt from public figures and textbook design rules. ${count(root).toLocaleString('en-GB')} parts, every one of them its own piece.`;
 const spec: [string, string][] = [
-  ['Design speed', fmt(F.get('fan.rpm'))],
-  ['Tip radius', fmt(F.get('lay.rTip'))],
-  ['Module mass', fmt(F.get('fan.mass'))],
-  ['Rotor blades', `${fan.rotors.map((r) => F.v(`fan.${r.id}.Z`)).join(' · ')}`],
-  ['Shaft torque', fmt(F.get('fan.shaft.torque'))],
+  ['Length', fmt(F.get('eng.length'))],
+  ['Diameter', fmt(F.get('eng.outerD'))],
+  ['LP spool', fmt(F.get('fan.rpm'))],
+  ['HP spool', fmt(F.get('core.hp.omega'))],
+  ['Turbine entry', fmt(F.get('core.burner.Tt4'))],
 ];
 $('#specs').innerHTML = spec.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
 
@@ -78,7 +83,13 @@ function figures(p: Part): Figure[] {
 }
 const kindOf = (p: Part) => (p.leaf ? 'Part' : view.isOpen(p) ? 'Assembly, apart' : 'Assembly');
 
+/** The module a part belongs to, for the wordmark. */
+const moduleOf = (p: Part | null) => { let q = p; while (q?.parent && q.parent !== root) q = q.parent; return q && q !== root ? q : null; };
+const SHORT: Record<string, string> = { fan: 'Fan', inter: 'Frame', hpc: 'Compressor', burner: 'Combustor', hpt: 'HP turbine', lpt: 'LP turbine', shafts: 'Shafts', aug: 'Augmentor', nozzle: 'Nozzle', bypass: 'Bypass' };
+
 function render() {
+  const m = moduleOf(sel);
+  $('#word').textContent = m ? SHORT[m.id.split('/').pop()!] ?? m.label : 'Engine';
   // Breadcrumbs.
   const crumbs = $('#crumbs');
   crumbs.innerHTML = '';
