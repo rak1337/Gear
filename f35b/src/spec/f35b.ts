@@ -46,9 +46,10 @@ export const CLAIMS: Claim[] = [
   { id: 'engine', group: 'engine', label: 'Engine', shown: 'Pratt & Whitney F135-PW-600, two-spool afterburning turbofan', grade: 'official', sources: ['codeone', 'raf'] },
   { id: 'thrust', group: 'engine', label: 'Maximum thrust', si: 40000 * LBF, shown: 'more than 40,000 lbf (178 kN), with afterburner', grade: 'official', sources: ['codeone'], note: 'Uninstalled, sea-level static. Secondary sources give 41,000 lbf for the -600 and 43,000 lbf for the A’s -100.' },
   { id: 'stages', group: 'engine', label: 'Stages', shown: '3-stage fan, 6-stage compressor, annular combustor, 1-stage HP turbine, 2-stage LP turbine', grade: 'analyst', sources: ['aft-f135', 'wiki-f135'] },
-  { id: 'engLength', group: 'engine', label: 'Engine length', si: 220 * IN, shown: '5.59 m (220 in)', grade: 'analyst', sources: ['wiki-f135'] },
-  { id: 'engInlet', group: 'engine', label: 'Fan inlet diameter', si: 46 * IN, shown: '1.17 m (46 in)', grade: 'analyst', sources: ['wiki-f135'] },
-  { id: 'engMax', group: 'engine', label: 'Maximum diameter', si: 51 * IN, shown: '1.30 m (51 in)', grade: 'analyst', sources: ['wiki-f135'] },
+  { id: 'engLength', group: 'engine', label: 'Engine length', si: 220 * IN, shown: '5.59 m (220 in)', grade: 'analyst', sources: ['wiki-f135'], note: 'The -100. Wikipedia gives 369 in for the -600 including its swivel duct.' },
+  { id: 'fanBlisk', group: 'engine', label: 'First fan stage', shown: 'Hollow titanium blisk: blades and disc in one piece', grade: 'analyst', sources: ['wiki-f135', 'wiki-f119'], note: 'Wikipedia reports a hollow first-stage fan blisk failing in a 2013 ground test; the F119 it derives from welds hollow titanium blades into integrally bladed rotors.' },
+  { id: 'engInlet', group: 'engine', label: 'Fan inlet diameter', si: 43 * IN, shown: '1.09 m (43 in)', grade: 'analyst', sources: ['wiki-f135'], note: 'Wikipedia gives 43 in at the fan inlet and 46 in maximum for both the -100 and the -600.' },
+  { id: 'engMax', group: 'engine', label: 'Maximum diameter', si: 46 * IN, shown: '1.17 m (46 in)', grade: 'analyst', sources: ['wiki-f135'] },
   { id: 'bypass', group: 'engine', label: 'Bypass ratio', si: 0.56, shown: '0.56 in wing-borne flight, 0.51 in powered lift', grade: 'analyst', sources: ['wiki-f135'] },
   { id: 'cooling', group: 'engine', label: 'Heat exchangers', shown: 'In the fan duct, using bypass air as the heat sink', grade: 'official', sources: ['codeone'] },
 

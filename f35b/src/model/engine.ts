@@ -36,11 +36,12 @@ export interface Stage {
 const st = (kind: Stage['kind'], x: number, hub: number, tip: number, chord: number, blades: number, stagger: number): Stage =>
   ({ kind, x, hub, tip, chord, blades, stagger });
 
-/** Fitted flow path. The first fan tip is the published 46 in inlet; the rest is illustrative. */
+/** Fitted flow path. The first fan tip is the published 43 in inlet; the rest is illustrative,
+ *  as fractions of it so the path follows the published diameters. */
 export const STAGES: Stage[] = [
   st('fan', 0.12, 0.2, ENGINE.fanR, 0.17, 22, 0.75),
-  st('fan', 0.4, 0.26, 0.56, 0.14, 30, 0.7),
-  st('fan', 0.64, 0.31, 0.535, 0.12, 36, 0.65),
+  st('fan', 0.4, 0.26, ENGINE.fanR * 0.96, 0.14, 30, 0.7),
+  st('fan', 0.64, 0.31, ENGINE.fanR * 0.915, 0.12, 36, 0.65),
   ...[0, 1, 2, 3, 4, 5].map((i) => st('hpc', 0.98 + i * 0.13, 0.25 + i * 0.008, 0.36 - i * 0.012, 0.075 - i * 0.004, 44 + i * 6, 0.6)),
   st('hpt', 2.32, 0.3, 0.4, 0.08, 58, -0.85),
   st('lpt', 2.5, 0.31, 0.45, 0.09, 66, 0.8),
@@ -53,11 +54,11 @@ export function stageId(i: number): string {
   return `${k}${STAGES.slice(0, i + 1).filter((s) => s.kind === k).length}`;
 }
 
-/** Outer casing radius against offset from the face. Peaks at the published 51 in. */
-const CASING: [number, number][] = [
-  [0, ENGINE.fanR + 0.02], [0.06, 0.615], [0.75, ENGINE.maxR - 0.003], [1.5, 0.638], [2.4, 0.62],
-  [2.9, 0.6], [ENGINE.end - ENGINE.face, 0.6],
-];
+/** Outer casing radius against offset from the face, as fractions of the published 46 in maximum. */
+const CASING: [number, number][] = ([
+  [0, (ENGINE.fanR + 0.02) / ENGINE.maxR], [0.06, 0.95], [0.75, 1 - 0.003 / ENGINE.maxR], [1.5, 0.985], [2.4, 0.957],
+  [2.9, 0.926], [ENGINE.end - ENGINE.face, 0.926],
+] as [number, number][]).map(([x, f]) => [x, f * ENGINE.maxR]);
 
 export interface PowerplantState {
   /** 0 idle to 1 full military power. */
