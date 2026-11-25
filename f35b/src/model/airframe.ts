@@ -205,6 +205,9 @@ function inlet(m: AirframeMaterials): THREE.Group {
   const plugMesh = new THREE.Mesh(plug, m.duct);
   const bump = new THREE.Mesh(dsiBump(), m.paint);
   bump.name = 'dsi';
+  skin.name = 'inletCowl';
+  ductMesh.name = 'inletDuct';
+  plugMesh.name = 'ductPlug';
   g.add(skin, ductMesh, plugMesh, bump);
   return g;
 }
@@ -236,7 +239,11 @@ function canopy(m: AirframeMaterials): THREE.Group {
   const band = (side: number) => Array.from({ length: N + 1 }, (_, i) =>
     [0, 0.09].map((th) => { const q = point(i / N, side > 0 ? th : Math.PI - th); return q.setY(q.y + 0.004); }));
   const frameRows = (side: number) => band(side)[0].map((_, k) => band(side).map((r) => r[k]));
-  for (const side of [1, -1]) group.add(new THREE.Mesh(about(loft(frameRows(side), false), hinge), m.panel));
+  for (const side of [1, -1]) {
+    const frame = new THREE.Mesh(about(loft(frameRows(side), false), hinge), m.panel);
+    frame.name = side > 0 ? 'canopyFrame-stbd' : 'canopyFrame-port';
+    group.add(frame);
+  }
   group.add(glass);
   return group;
 }
@@ -321,6 +328,8 @@ function wheel(r: number, w: number, m: AirframeMaterials): THREE.Group {
   tyre.scale.set(1, 1, 1.45);
   const hub = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.55, r * 0.55, w * 0.8, 32), m.gear);
   hub.rotation.x = Math.PI / 2;
+  tyre.name = 'tyre';
+  hub.name = 'wheelHub';
   g.add(tyre, hub);
   return g;
 }
@@ -357,6 +366,8 @@ function mainGearDoor(side: number, m: AirframeMaterials): THREE.Group {
   const zH = side * d.hingeZ;
   door.position.copy(V(d.s0, bodyBottom((d.s0 + d.s1) / 2, zH), zH));
   door.rotation.x = -side * d.splay;
+  outer.name = 'doorSkin';
+  inner.name = 'doorLining';
   door.add(outer, inner);
   return door;
 }
@@ -369,15 +380,20 @@ function gear(m: AirframeMaterials): THREE.Group {
   for (const dz of [-1, 1]) {
     const w = wheel(nw.r, nw.w, m);
     w.position.set(-sN, nw.r, dz * nw.w * 0.6);
+    w.name = dz > 0 ? 'noseWheel-stbd' : 'noseWheel-port';
     g.add(w);
   }
-  g.add(strut(V(sN, nw.r, 0), V(sN - 0.05, bodyBottom(sN, 0) + 0.05, 0), 0.06, m.gear));
+  const noseStrut = strut(V(sN, nw.r, 0), V(sN - 0.05, bodyBottom(sN, 0) + 0.05, 0), 0.06, m.gear);
+  noseStrut.name = 'noseStrut';
+  g.add(noseStrut);
   for (const side of [-1, 1]) {
     const z = side * LAYOUT.mainGear.z, sM = LAYOUT.mainGear.s;
     const w = wheel(mw.r, mw.w, m);
     w.position.set(-sM, mw.r, z);
     g.add(w);
-    g.add(strut(V(sM, mw.r, z - side * mw.w * 0.6), V(sM - 0.25, bodyBottom(sM, z) + 0.1, z - side * 0.25), 0.075, m.gear));
+    const mainStrut = strut(V(sM, mw.r, z - side * mw.w * 0.6), V(sM - 0.25, bodyBottom(sM, z) + 0.1, z - side * 0.25), 0.075, m.gear);
+    mainStrut.name = side > 0 ? 'mainStrut-stbd' : 'mainStrut-port';
+    g.add(mainStrut);
     w.name = side > 0 ? 'mainWheel-stbd' : 'mainWheel-port';
     g.add(mainGearDoor(side, m));
   }
@@ -426,12 +442,20 @@ function swivel(m: AirframeMaterials): { group: THREE.Group; parts: Swivel } {
   }), m.exhaust);
   petals.position.set(-0.18, 0, 0);
   petals.name = 'petals';
+  stub.name = 'nozzleStub';
+  front.name = 'swivelFront';
+  mid.name = 'swivelMid';
+  rear.name = 'swivelRear';
+  segA.name = 'swivelDuct-front';
+  segB.name = 'swivelDuct-mid';
+  segC.name = 'swivelDuct-rear';
   rear.add(segC, petals);
   mid.add(segB, rear);
   front.add(segA, mid);
   // Seam rings at each bearing read as the separate segments.
   for (const [parent, normal] of [[front, null], [mid, N2], [rear, N3]] as const) {
     const ring = new THREE.Mesh(new THREE.TorusGeometry(n.r + 0.006, 0.012, 8, 64), m.duct);
+    ring.name = 'bearingRing';
     ring.rotation.y = Math.PI / 2;
     if (normal) ring.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), normal);
     parent.add(ring);
@@ -491,7 +515,7 @@ export function buildAirframe(materials: AirframeMaterials = defaultMaterials())
   const ldHinge = V(ld.s1, bodyTop(ld.s1, 0), 0);
   const liftDoor = new THREE.Group();
   liftDoor.position.copy(ldHinge);
-  liftDoor.add(new THREE.Mesh(about(spinePanel(ld.s0, ld.s1, -ld.halfWidth, ld.halfWidth), ldHinge), m.panel));
+  liftDoor.add(Object.assign(new THREE.Mesh(about(spinePanel(ld.s0, ld.s1, -ld.halfWidth, ld.halfWidth), ldHinge), m.panel), { name: 'doorPanel' }));
   liftDoor.name = 'liftFanDoor';
   root.add(liftDoor);
 
@@ -503,7 +527,7 @@ export function buildAirframe(materials: AirframeMaterials = defaultMaterials())
     const hinge = V((a.s0 + a.s1) / 2, bodyTop((a.s0 + a.s1) / 2, zo), zo);
     const door = new THREE.Group();
     door.position.copy(hinge);
-    door.add(new THREE.Mesh(about(spinePanel(a.s0, a.s1, Math.min(zi, zo), Math.max(zi, zo)), hinge), m.panel));
+    door.add(Object.assign(new THREE.Mesh(about(spinePanel(a.s0, a.s1, Math.min(zi, zo), Math.max(zi, zo)), hinge), m.panel), { name: 'doorPanel' }));
     door.userData.side = side;
     door.name = side > 0 ? 'auxDoor-stbd' : 'auxDoor-port';
     auxDoors.push(door);

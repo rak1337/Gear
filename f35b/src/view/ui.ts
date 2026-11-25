@@ -9,7 +9,7 @@ import type { LandingPhase } from '../model/landing';
 
 export type Mode = 'wing' | 'hover';
 export type Power = 'idle' | 'military' | 'afterburner';
-export type View = 'outside' | 'engine' | 'cockpit' | 'sensors' | 'materials' | 'makers';
+export type View = 'outside' | 'engine' | 'cockpit' | 'sensors' | 'materials' | 'makers' | 'teardown';
 export type Bays = 'closed' | 'open';
 export interface Controls { mode: Mode; power: Power; view: View; bays: Bays }
 
@@ -92,6 +92,7 @@ const LANDING_LEAD: Record<LandingPhase, string> = {
 /** What the readout says for each state: claim ids, so the numbers come from the spec. */
 function readoutClaims(c: Controls, landing: LandingPhase | null): { lead: string; ids: string[]; key?: KeyId[] } {
   if (landing) return { lead: LANDING_LEAD[landing], ids: ['landingProfile', 'liftTotal', 'bayDoors', 'heatShimmer'] };
+  if (c.view === 'teardown') return { lead: 'Take apart: pick a part and break it, then break its parts, down to single blades and radar modules.', ids: ['stages', 'radarModules'] };
   if (c.view === 'materials') return { lead: 'Materials, as far as they are published: composite skins over machined metal frames.', ids: ['composites', 'resin', 'bulkheads', 'coating'], key: ['composite', 'metal', 'acrylic', 'unknown'] };
   if (c.view === 'makers') return { lead: 'Who builds it: three fuselage sections from three companies, joined in Fort Worth.', ids: ['workshare', 'splices'], key: ['lockheed', 'northrop', 'bae'] };
   if (c.view === 'cockpit') return { lead: 'Cockpit, canopy open. One display, no head-up display: the helmet does that job.', ids: ['display', 'seat', 'inceptors'] };
@@ -117,7 +118,7 @@ export function buildUi(initial: Controls, onChange: (c: Controls) => void, onLa
   const readout = el('div', { class: 'readout', 'aria-live': 'polite' });
   const mode = segmented<Mode>('mode', 'Flight mode', [['wing', 'Wing-borne'], ['hover', 'Hover']], state.mode, (v) => apply({ mode: v }));
   const power = segmented<Power>('power', 'Engine', [['idle', 'Idle'], ['military', 'Military'], ['afterburner', 'Afterburner']], state.power, (v) => apply({ power: v }));
-  const view = segmented<View>('view', 'View', [['outside', 'Outside'], ['cockpit', 'Cockpit'], ['engine', 'Engine'], ['sensors', 'Sensors'], ['materials', 'Materials'], ['makers', 'Makers']], state.view, (v) => apply({ view: v }));
+  const view = segmented<View>('view', 'View', [['outside', 'Outside'], ['cockpit', 'Cockpit'], ['engine', 'Engine'], ['sensors', 'Sensors'], ['materials', 'Materials'], ['makers', 'Makers'], ['teardown', 'Take apart']], state.view, (v) => apply({ view: v }));
   const bays = segmented<Bays>('bays', 'Weapons bays', [['closed', 'Closed'], ['open', 'Open']], state.bays, (v) => apply({ bays: v }));
   const toggle = el('button', { class: 'sheet-toggle', type: 'button', 'aria-controls': 'sheet', 'aria-expanded': 'false' }, 'Specs and sources');
   toggle.addEventListener('click', () => {

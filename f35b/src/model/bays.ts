@@ -65,6 +65,7 @@ function finsX(a: number, c: number, tip: number, rootR: number, span: number, m
   const geo = new THREE.ExtrudeGeometry(shape, { depth: 0.006, bevelEnabled: false }).translate(0, rootR, -0.003);
   for (let k = 0; k < 4; k++) {
     const f = new THREE.Mesh(geo, m);
+    f.name = 'finBlade';
     f.position.x = -a;
     f.rotation.x = Math.PI / 4 + (k * Math.PI) / 2;
     g.add(f);
@@ -79,9 +80,9 @@ function aim120(m: AirframeMaterials): THREE.Group {
   const prof: [number, number][] = [[0, 0]];
   for (let i = 1; i <= 10; i++) { const u = i / 10; prof.push([u * 0.42, r * Math.sqrt(1 - (1 - u) ** 2)]); }
   prof.push([L, r], [L, 0]);
-  g.add(body(prof, m.missile));
-  g.add(finsX(L * 0.42, 0.34, 0.06, r, finSpan * 0.8, m.missile));
-  g.add(finsX(L - 0.2, 0.2, 0.05, r, finSpan, m.missile));
+  g.add(Object.assign(body(prof, m.missile), { name: 'storeBody' }));
+  g.add(Object.assign(finsX(L * 0.42, 0.34, 0.06, r, finSpan * 0.8, m.missile), { name: 'midWings' }));
+  g.add(Object.assign(finsX(L - 0.2, 0.2, 0.05, r, finSpan, m.missile), { name: 'tailFins' }));
   return g;
 }
 
@@ -93,13 +94,14 @@ function gbu32(m: AirframeMaterials): THREE.Group {
   const prof: [number, number][] = [[0, 0.03]];
   for (let i = 1; i <= 12; i++) { const u = i / 12; prof.push([u * nose, 0.03 + (r - 0.03) * Math.sqrt(1 - (1 - u) ** 2)]); }
   prof.push([L - tail, r], [kit, r * 0.86], [L, r * 0.62], [L, 0]);
-  g.add(body(prof, m.bomb));
+  g.add(Object.assign(body(prof, m.bomb), { name: 'storeBody' }));
   // Yellow band behind the nose: live high explosive.
   const band = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.004, r * 1.004, 0.06, 28, 1, true).rotateZ(Math.PI / 2), m.handle);
   band.position.x = -(nose + 0.08);
+  band.name = 'fuzeBand';
   g.add(band);
-  g.add(finsX(L * 0.45, 0.5, 0.45, r, r * 2 + 0.07, m.gear));
-  g.add(finsX(L - 0.34, 0.3, 0.12, r * 0.65, finSpan, m.gear));
+  g.add(Object.assign(finsX(L * 0.45, 0.5, 0.45, r, r * 2 + 0.07, m.gear), { name: 'strakes' }));
+  g.add(Object.assign(finsX(L - 0.34, 0.3, 0.12, r * 0.65, finSpan, m.gear), { name: 'tailKit' }));
   return g;
 }
 
@@ -148,6 +150,8 @@ export function buildBays(m: AirframeMaterials): Bays {
       const gap = 0.006;
       const skin = new THREE.Mesh(bellyPanel(side, za + gap, zb - gap, 0.002).translate(-hinge.x, -hinge.y, -hinge.z), m.paint);
       const inner = new THREE.Mesh(bellyPanel(side, za + gap, zb - gap, -0.02).translate(-hinge.x, -hinge.y, -hinge.z), m.bay);
+      skin.name = 'doorSkin';
+      inner.name = 'doorLining';
       g.add(skin, inner);
       group.add(g);
       doors.push({ g, angle: side * dir * b.open });

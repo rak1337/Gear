@@ -16,6 +16,9 @@ import { makerOf } from './model/structure';
 import { landingPose, LANDING_TIMES } from './model/landing';
 import { buildShimmer, type HeatStream } from './fx/shimmer';
 import { mountNotes } from './view/notes';
+import { buildPartTree } from './model/teardown';
+import { createExplode } from './view/explode';
+import { mountTeardown } from './view/teardown';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#view')!;
 const stage = createStage(canvas);
@@ -144,6 +147,8 @@ const VIEWS = {
   // High on the starboard side, so the frames show through the skin and the three sections read.
   materials: { p: new THREE.Vector3(3.6, 9.0, 12.4), t: new THREE.Vector3(-7.8, 0.2, 0) },
   makers: { p: new THREE.Vector3(3.5, 6.4, 11.5), t: new THREE.Vector3(-7.8, 0.6, 0) },
+  // High three-quarter, with room round the jet for the parts to fly out.
+  teardown: { p: new THREE.Vector3(8.5, 10.5, 17), t: new THREE.Vector3(-7.8, 1.2, 0) },
 };
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 /** The framings were set for a 1.6:1 open area; a taller area backs the camera off so the whole
@@ -162,7 +167,9 @@ function applyControls(c: Controls) {
   convTarget = c.mode === 'hover' ? SEQUENCE.total : 0;
   if (c.view !== prev.view) {
     setMap('none');
+    if (prev.view === 'teardown') leaveTeardown();
     setXray(c.view === 'engine' || c.view === 'sensors');
+    if (c.view === 'teardown') enterTeardown();
     if (c.view === 'materials' || c.view === 'makers') setMap(c.view);
     const v = VIEWS[c.view];
     camTween = { p0: stage.camera.position.clone(), t0: stage.controls.target.clone(), p1: fitted(v), t1: v.t, u: reduced ? 1 : 0 };
@@ -193,11 +200,53 @@ function startLanding() {
   const p = landingPose(0);
   camTween = { p0: stage.camera.position.clone(), t0: stage.controls.target.clone(), p1: LAND_CAM.clone(), t1: PIVOT.clone().add(new THREE.Vector3(p.x, p.y, 0)), u: reduced ? 1 : 0 };
 }
+// Take apart: the jet as a tree of parts that break apart level by level. The jet is put in its
+// parked, wing-borne pose first, with everything shut, and nothing spins while it is apart.
+const parts = buildPartTree(air, power);
+const explode = createExplode(parts);
+const teardown = mountTeardown({
+  canvas, camera: stage.camera, scene: stage.scene, explode,
+  frame(box) {
+    if (box.isEmpty()) return;
+    const s = box.getBoundingSphere(new THREE.Sphere());
+    const cam = stage.camera;
+    const half = Math.min(cam.fov / 2, Math.atan(Math.tan((cam.fov * Math.PI) / 360) * Math.min(1, openAspect)) * (180 / Math.PI)) * (Math.PI / 180);
+    const dir = cam.position.clone().sub(stage.controls.target).normalize();
+    const dist = Math.min(stage.controls.maxDistance, Math.max(s.radius / Math.sin(half) * 1.1, 0.4));
+    // Centre the part in the space right of the take-apart panel, not under it.
+    const panel = document.querySelector('.teardown')?.getBoundingClientRect();
+    const left = wide.matches && panel ? panel.right : 0;
+    const perPx = (2 * dist * Math.tan((cam.fov * Math.PI) / 360)) / innerHeight;
+    const side = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 0).multiplyScalar(-(left / 2) * perPx);
+    const t1 = s.center.clone().add(side);
+    camTween = { p0: cam.position.clone(), t0: stage.controls.target.clone(), p1: t1.clone().addScaledVector(dir, dist), t1, u: reduced ? 1 : 0 };
+  },
+});
+function enterTeardown() {
+  conv = convTarget = 0;
+  const pose = conversionPose(0);
+  air.setConversion(pose.doors);
+  air.setNozzle(pose.nozzle);
+  state.liftFan = pose.liftFan;
+  canopy = bayDoors = exit = 0;
+  air.setCanopy(0);
+  air.setBays(0);
+  air.setExit(0);
+  plume.mesh.visible = false;
+  craft.updateMatrixWorld(true);
+  explode.enter();
+  teardown.show(true);
+}
+function leaveTeardown() {
+  explode.exit();
+  teardown.show(false);
+  convTarget = controls.mode === 'hover' ? SEQUENCE.total : 0;
+}
 const ui = buildUi(controls, applyControls, startLanding);
 const notes = mountNotes({ canvas, camera: stage.camera, root: craft, onEngine: () => ui.set({ view: 'engine' }) });
 applyControls(controls);
 conv = convTarget - 1e-6; // a linked hover starts converted
-const startView = pick('view', ['outside', 'engine', 'cockpit', 'sensors', 'materials', 'makers'] as const, 'outside');
+const startView = pick('view', ['outside', 'engine', 'cockpit', 'sensors', 'materials', 'makers', 'teardown'] as const, 'outside');
 
 // On wide screens the spec sheet sits on the right; frame the aircraft in the space left of it.
 const sheetEl = document.getElementById('sheet')!;
@@ -231,7 +280,7 @@ stage.render();
 // Exposed for checks from the browser console; the view never writes model state through it.
 Object.assign(window, {
   lightning: {
-    stage, air, power, state, setXray, setMap, ui, startLanding, shimmer, heatStreams, notes,
+    stage, air, power, state, setXray, setMap, ui, startLanding, shimmer, heatStreams, notes, parts, explode, teardown,
     /** Jump the landing clock, s (dev checks). */
     landAt(t: number) { landing = t; tick(0); stage.render(); },
     /** Advance the animation by hand (the loop pauses while the page is hidden). */
@@ -253,6 +302,14 @@ Object.assign(window, {
   },
 });
 
+function stepCamera(dt: number) {
+  if (!camTween) return;
+  camTween.u = Math.min(1, camTween.u + dt / 1.2);
+  const k = 1 - (1 - camTween.u) ** 3;
+  stage.camera.position.lerpVectors(camTween.p0, camTween.p1, k);
+  stage.controls.target.lerpVectors(camTween.t0, camTween.t1, k);
+  if (camTween.u >= 1) camTween = null;
+}
 function tick(dt: number) {
   if (landing !== null) {
     landing += dt;
@@ -278,6 +335,14 @@ function tick(dt: number) {
       ui.set({ mode: 'hover', power: 'idle' });
     }
   }
+  if (explode.active) {
+    // Taken apart: everything stays parked and still while the parts move.
+    stepCamera(dt);
+    teardown.update(explode.update(dt, reduced));
+    stage.renderer.getDrawingBufferSize(bufSize);
+    shimmer.update(dt, stage.camera, bufSize, heatStreams());
+    return;
+  }
   // Conversion clock runs forward to hover and backward to wing-borne flight.
   if (conv !== convTarget) {
     conv = convTarget > conv ? Math.min(convTarget, conv + dt) : Math.max(convTarget, conv - dt);
@@ -287,13 +352,7 @@ function tick(dt: number) {
     state.liftFan = pose.liftFan;
     ui.setConverting(conv !== convTarget || (conv > 0 && conv < SEQUENCE.total));
   }
-  if (camTween) {
-    camTween.u = Math.min(1, camTween.u + dt / 1.2);
-    const k = 1 - (1 - camTween.u) ** 3;
-    stage.camera.position.lerpVectors(camTween.p0, camTween.p1, k);
-    stage.controls.target.lerpVectors(camTween.t0, camTween.t1, k);
-    if (camTween.u >= 1) camTween = null;
-  }
+  stepCamera(dt);
   // The canopy opens for the cockpit view and closes for the others.
   const want = controls.view === 'cockpit' ? 1 : 0;
   if (canopy !== want) canopy = reduced ? want : want > canopy ? Math.min(1, canopy + dt / 2) : Math.max(0, canopy - dt / 2);

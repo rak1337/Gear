@@ -55,27 +55,32 @@ function seat(m: AirframeMaterials): THREE.Group {
   g.name = 'seat';
   const depth = 0.46, width = 0.48;
   // Bucket and pan cushion.
-  g.add(at(rbox(depth, 0.24, width, 0.03), m.seat, -depth / 2, 0.12, 0));
-  g.add(at(rbox(depth - 0.05, 0.05, width - 0.07, 0.02), m.cushion, -depth / 2 + 0.01, 0.265, 0));
+  g.add(at(rbox(depth, 0.24, width, 0.03), m.seat, -depth / 2, 0.12, 0, 'seatBucket'));
+  g.add(at(rbox(depth - 0.05, 0.05, width - 0.07, 0.02), m.cushion, -depth / 2 + 0.01, 0.265, 0, 'seatPan'));
   // Back, raked aft: main beams either side, back cushion, headbox on top.
   const back = new THREE.Group();
+  back.name = 'seatBack';
   back.position.set(-depth, 0.06, 0);
   back.rotation.z = ck.seatRake;
-  for (const z of [1, -1]) back.add(at(rbox(0.12, 1.02, 0.05, 0.012), m.seat, -0.04, 0.51, z * (width / 2 - 0.02)));
-  back.add(at(rbox(0.1, 0.62, width - 0.06, 0.02), m.seat, -0.05, 0.5, 0));
-  back.add(at(rbox(0.05, 0.56, width - 0.12, 0.02), m.cushion, 0.02, 0.5, 0));
+  for (const z of [1, -1]) back.add(at(rbox(0.12, 1.02, 0.05, 0.012), m.seat, -0.04, 0.51, z * (width / 2 - 0.02), z > 0 ? 'seatBeam-stbd' : 'seatBeam-port'));
+  back.add(at(rbox(0.1, 0.62, width - 0.06, 0.02), m.seat, -0.05, 0.5, 0, 'seatBackPlate'));
+  back.add(at(rbox(0.05, 0.56, width - 0.12, 0.02), m.cushion, 0.02, 0.5, 0, 'backCushion'));
   // Headbox, with the headrest pad on its face.
-  back.add(at(rbox(0.22, 0.26, 0.34, 0.04), m.seat, -0.06, 0.94, 0));
-  back.add(at(rbox(0.04, 0.16, 0.22, 0.015), m.cushion, 0.065, 0.9, 0));
+  back.add(at(rbox(0.22, 0.26, 0.34, 0.04), m.seat, -0.06, 0.94, 0, 'headbox'));
+  back.add(at(rbox(0.04, 0.16, 0.22, 0.015), m.cushion, 0.065, 0.9, 0, 'headrest'));
   g.add(back);
   // Ejection handle on the front of the bucket, yellow and black.
   const segs = 8;
+  const handle = new THREE.Group();
+  handle.name = 'ejectHandle';
   for (let i = 0; i < segs; i++) {
     const arc = new THREE.TorusGeometry(0.055, 0.009, 6, 6, Math.PI / segs).rotateZ((i * Math.PI) / segs);
     const h = new THREE.Mesh(arc.rotateY(Math.PI / 2), i % 2 ? m.black : m.handle);
     h.position.set(0.012, 0.18, 0);
-    g.add(h);
+    h.name = 'handleSegment';
+    handle.add(h);
   }
+  g.add(handle);
   return g;
 }
 
@@ -107,17 +112,17 @@ export function buildCockpit(m: AirframeMaterials): THREE.Group {
   const stick = new THREE.Group();
   stick.name = 'sidestick';
   stick.position.copy(V(3.86, ck.consoleY, zStick));
-  stick.add(at(rbox(0.09, 0.025, 0.08, 0.008), m.black, 0, 0.012, 0));
-  stick.add(at(new THREE.CylinderGeometry(0.016, 0.02, 0.07, 12), m.black, 0, 0.06, 0));
-  const grip = at(rbox(0.05, 0.1, 0.04, 0.018), m.black, 0.008, 0.13, 0);
+  stick.add(at(rbox(0.09, 0.025, 0.08, 0.008), m.black, 0, 0.012, 0, 'stickBase'));
+  stick.add(at(new THREE.CylinderGeometry(0.016, 0.02, 0.07, 12), m.black, 0, 0.06, 0, 'stickColumn'));
+  const grip = at(rbox(0.05, 0.1, 0.04, 0.018), m.black, 0.008, 0.13, 0, 'stickGrip');
   grip.rotation.z = -0.15;
   stick.add(grip);
   const throttle = new THREE.Group();
   throttle.name = 'throttle';
   throttle.position.copy(V(3.95, ck.consoleY, -zStick));
-  throttle.add(at(rbox(0.24, 0.012, 0.05, 0.004), m.black, 0, 0.006, 0));
-  throttle.add(at(rbox(0.02, 0.07, 0.02, 0.006), m.black, 0.05, 0.04, 0));
-  throttle.add(at(rbox(0.07, 0.06, 0.05, 0.02), m.black, 0.06, 0.095, 0.005));
+  throttle.add(at(rbox(0.24, 0.012, 0.05, 0.004), m.black, 0, 0.006, 0, 'throttleTrack'));
+  throttle.add(at(rbox(0.02, 0.07, 0.02, 0.006), m.black, 0.05, 0.04, 0, 'throttleLever'));
+  throttle.add(at(rbox(0.07, 0.06, 0.05, 0.02), m.black, 0.06, 0.095, 0.005, 'throttleGrip'));
   root.add(stick, throttle);
 
   // Instrument panel: raked back, carrying the one panoramic display; the glare shield over it.
@@ -127,14 +132,14 @@ export function buildCockpit(m: AirframeMaterials): THREE.Group {
   const pw = Math.min(openW(ck.panelS) * 2 - 0.02, d.w + 0.12), ph = d.h + 0.09;
   panel.position.copy(V(ck.panelS, ck.panelTop - (ph / 2) * Math.cos(ck.panelRake), 0));
   panel.rotation.z = ck.panelRake;
-  panel.add(at(rbox(0.06, ph, pw, 0.012), m.console, 0.03, 0, 0));
+  panel.add(at(rbox(0.06, ph, pw, 0.012), m.console, 0.03, 0, 0, 'panelBezel'));
   const screen = new THREE.Mesh(new THREE.PlaneGeometry(d.w, d.h).rotateY(-Math.PI / 2), m.screen);
   screen.name = 'display';
   screen.position.set(-0.002, 0.005, 0);
   panel.add(screen);
   // Lower panel down to the floor, so the panel does not float.
   const lowH = ck.panelTop - ph - ck.floorY;
-  root.add(at(rbox(0.08, lowH, pw * 0.9, 0.01), m.interior, -(ck.panelS - 0.06), ck.floorY + lowH / 2, 0));
+  root.add(at(rbox(0.08, lowH, pw * 0.9, 0.01), m.interior, -(ck.panelS - 0.06), ck.floorY + lowH / 2, 0, 'lowerPanel'));
   // Glare shield: a shallow hood from the panel top forward to the opening edge.
   const gs0 = ck.s0 - 0.02, gs1 = ck.panelS + 0.03;
   const hood = at(rbox(gs1 - gs0, 0.04, pw + 0.02, 0.018), m.console, -(gs0 + gs1) / 2, ck.panelTop + 0.02, 0, 'glareShield');
@@ -142,7 +147,7 @@ export function buildCockpit(m: AirframeMaterials): THREE.Group {
 
   // Rudder pedals under the panel.
   for (const z of [0.13, -0.13]) {
-    const p = at(rbox(0.03, 0.16, 0.08, 0.01), m.black, -(ck.panelS + 0.08), ck.floorY + 0.16, z);
+    const p = at(rbox(0.03, 0.16, 0.08, 0.01), m.black, -(ck.panelS + 0.08), ck.floorY + 0.16, z, z > 0 ? 'pedal-stbd' : 'pedal-port');
     p.rotation.z = -0.35;
     root.add(p);
   }

@@ -34,6 +34,8 @@ function radar(m: AirframeMaterials): THREE.Group {
   const plate = new THREE.Mesh(new THREE.CylinderGeometry(r.r, r.r, 0.03, 64).rotateZ(Math.PI / 2), m.radar);
   const back = new THREE.Mesh(new THREE.CylinderGeometry(r.r * 0.72, r.r * 0.6, 0.2, 40).rotateZ(Math.PI / 2), m.gear);
   back.position.x = -0.115;
+  plate.name = 'radarPlate';
+  back.name = 'radarBackplane';
   face.add(plate, back);
   // One tile per transmit/receive module, set into the face.
   const n = si('radarModules');

@@ -47,6 +47,12 @@ export const STAGES: Stage[] = [
   st('lpt', 2.68, 0.32, 0.48, 0.1, 72, 0.8),
 ];
 
+/** A stage's name in the model: fan1-3, hpc1-6, hpt1, lpt1-2, numbered front to back within its kind. */
+export function stageId(i: number): string {
+  const k = STAGES[i].kind;
+  return `${k}${STAGES.slice(0, i + 1).filter((s) => s.kind === k).length}`;
+}
+
 /** Outer casing radius against offset from the face. Peaks at the published 51 in. */
 const CASING: [number, number][] = [
   [0, ENGINE.fanR + 0.02], [0.06, 0.615], [0.75, ENGINE.maxR - 0.003], [1.5, 0.638], [2.4, 0.62],
@@ -172,16 +178,17 @@ export function buildPowerplant(): Powerplant {
 
   const casing = new THREE.Group();
   casing.name = 'casing';
-  casing.add(lathe(CASING, m.casing));
+  casing.add(Object.assign(lathe(CASING, m.casing), { name: 'outerCasing' }));
   // Core casing: splits the bypass flow from the core behind the fan and rejoins it at the mixer.
-  casing.add(lathe([[0.78, 0.43], [0.82, 0.44], [1.7, 0.4], [2.2, 0.44], [2.82, 0.52], [2.9, 0.53]], m.inner));
+  casing.add(Object.assign(lathe([[0.78, 0.43], [0.82, 0.44], [1.7, 0.4], [2.2, 0.44], [2.82, 0.52], [2.9, 0.53]], m.inner), { name: 'coreCasing' }));
   // Afterburner liner and its two flameholder rings.
-  casing.add(lathe([[2.9, 0.55], [L - 0.02, 0.55]], m.liner));
+  casing.add(Object.assign(lathe([[2.9, 0.55], [L - 0.02, 0.55]], m.liner), { name: 'abLiner' }));
   engine.add(casing);
   for (const r of [0.26, 0.42]) {
     const ring = new THREE.Mesh(new THREE.TorusGeometry(r, 0.018, 8, 72), m.liner);
     ring.rotation.y = Math.PI / 2;
     ring.position.x = -3.12;
+    ring.name = r < 0.3 ? 'flameholder-inner' : 'flameholder-outer';
     engine.add(ring);
   }
   // Combustor: an annular chamber between compressor and turbine.
@@ -191,24 +198,27 @@ export function buildPowerplant(): Powerplant {
     comb.push([1.99 + 0.22 * Math.cos(t), 0.33 + 0.07 * Math.sin(t)]);
   }
   const combustor = lathe(comb, m.flame);
+  combustor.name = 'combustor';
   engine.add(combustor);
   // Tail cone behind the turbine.
-  engine.add(lathe([[2.78, 0.3], [3.0, 0.27], [3.5, 0.0]], m.hot));
+  engine.add(Object.assign(lathe([[2.78, 0.3], [3.0, 0.27], [3.5, 0.0]], m.hot), { name: 'tailCone' }));
 
   // Spools: LP (fan + LP turbine) and HP (compressor + HP turbine) on concentric shafts.
   const lpSpool = new THREE.Group(), hpSpool = new THREE.Group();
   lpSpool.name = 'lpSpool';
   hpSpool.name = 'hpSpool';
+  engine.name = 'f135';
   engine.add(lpSpool, hpSpool);
   // Spinner on the fan.
-  lpSpool.add(lathe([[-0.18, 0.0], [-0.1, 0.12], [0.05, 0.2], [0.2, 0.2]], m.titanium, 48));
-  for (const s of STAGES) {
+  lpSpool.add(Object.assign(lathe([[-0.18, 0.0], [-0.1, 0.12], [0.05, 0.2], [0.2, 0.2]], m.titanium, 48), { name: 'spinner' }));
+  STAGES.forEach((s, i) => {
     const spool = s.kind === 'fan' || s.kind === 'lpt' ? lpSpool : hpSpool;
     const mat = s.kind === 'fan' ? m.titanium : s.kind === 'hpc' ? m.steel : m.hot;
-    spool.add(bladeRow(s, mat), hub(s, s.kind === 'fan' ? m.titanium : mat));
+    const id = stageId(i);
+    spool.add(Object.assign(bladeRow(s, mat), { name: `${id}-rotor` }), Object.assign(hub(s, s.kind === 'fan' ? m.titanium : mat), { name: `${id}-disc` }));
     // Stators are fixed to the casing.
-    if (s.kind !== 'hpt') engine.add(bladeRow(s, s.kind === 'fan' ? m.steel : mat, true));
-  }
+    if (s.kind !== 'hpt') engine.add(Object.assign(bladeRow(s, s.kind === 'fan' ? m.steel : mat, true), { name: `${id}-stator` }));
+  });
   const shaft = (r: number, a0: number, a1: number, mat: THREE.Material) => {
     const g = new THREE.CylinderGeometry(r, r, a1 - a0, 24);
     g.rotateZ(Math.PI / 2);
@@ -216,8 +226,8 @@ export function buildPowerplant(): Powerplant {
     mesh.position.x = -(a0 + a1) / 2;
     return mesh;
   };
-  lpSpool.add(shaft(0.07, 0, 2.75, m.steel));
-  hpSpool.add(shaft(0.13, 0.9, 2.4, m.steel));
+  lpSpool.add(Object.assign(shaft(0.07, 0, 2.75, m.steel), { name: 'lpShaft' }));
+  hpSpool.add(Object.assign(shaft(0.13, 0.9, 2.4, m.steel), { name: 'hpShaft' }));
 
   // --- Lift system: shaft forward off the fan, clutch, bevel gearbox, two-stage lift fan.
   const lf = LAYOUT.liftFan, fanR = si('fanDia') / 2;
@@ -226,16 +236,20 @@ export function buildPowerplant(): Powerplant {
   liftFan.position.set(-lf.s, lf.y, 0);
   root.add(liftFan);
   const shroud = new THREE.Mesh(new THREE.CylinderGeometry(fanR, fanR, 0.46, 72, 1, true), m.casing);
+  shroud.name = 'fanShroud';
   liftFan.add(shroud);
   const rotors: THREE.Group[] = [];
   for (const [i, y] of [0.1, -0.1].entries()) {
     const rotor = new THREE.Group();
     rotor.position.y = y;
+    rotor.name = i === 0 ? 'liftRotor-upper' : 'liftRotor-lower';
     const stage = st('fan', 0, 0.2, fanR - 0.01, 0.13, 24, i === 0 ? 0.75 : -0.75);
     const blades = bladeRow(stage, m.titanium);
     // Blade rows are built round the x axis; stand this one up round y.
     blades.rotation.z = Math.PI / 2;
     const disk = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.12, 40), m.titanium);
+    blades.name = 'liftBlades';
+    disk.name = 'liftDisc';
     rotor.add(blades, disk);
     rotors.push(rotor);
     liftFan.add(rotor);
@@ -243,10 +257,12 @@ export function buildPowerplant(): Powerplant {
   // Gearbox under the fan, and the vane box that steers the fan's exhaust fore and aft.
   const gear = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.3, 0.26, 32), m.dark);
   gear.position.y = -0.38;
+  gear.name = 'gearbox';
   liftFan.add(gear);
   for (let k = -4; k <= 4; k++) {
     const vane = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.02, fanR * 1.7), m.dark);
     vane.position.set(k * 0.13, -0.55, 0);
+    vane.name = 'vane';
     vane.rotation.z = 0.35;
     liftFan.add(vane);
   }
@@ -255,11 +271,13 @@ export function buildPowerplant(): Powerplant {
   const to = new THREE.Vector3(-lf.s, lf.y - 0.38, 0);
   const len = from.distanceTo(to);
   const driveshaft = new THREE.Group();
+  driveshaft.name = 'driveshaft';
   driveshaft.position.copy(from).lerp(to, 0.5);
   driveshaft.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), to.clone().sub(from).normalize());
-  driveshaft.add(new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, len, 20), m.steel));
+  driveshaft.add(Object.assign(new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, len, 20), m.steel), { name: 'shaftTube' }));
   const clutch = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.22, 32), m.dark);
   clutch.position.y = -len * 0.32;
+  clutch.name = 'clutch';
   driveshaft.add(clutch);
   root.add(driveshaft);
 
@@ -272,9 +290,11 @@ export function buildPowerplant(): Powerplant {
       new THREE.Vector3(-rp.s, ENGINE.y - 0.04, side * (rp.z - 0.25)),
       new THREE.Vector3(-rp.s, ENGINE.y - 0.12, side * rp.z),
     ]);
-    root.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 40, 0.075, 16), m.casing));
+    const sideName = side > 0 ? 'stbd' : 'port';
+    root.add(Object.assign(new THREE.Mesh(new THREE.TubeGeometry(curve, 40, 0.075, 16), m.casing), { name: `rollDuct-${sideName}` }));
     const nozzle = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.085, 0.14, 24, 1, true), m.hot);
     nozzle.position.set(-rp.s, ENGINE.y - 0.2, side * rp.z);
+    nozzle.name = `rollNozzle-${sideName}`;
     root.add(nozzle);
   }
 
