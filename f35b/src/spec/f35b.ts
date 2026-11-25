@@ -23,6 +23,7 @@ export const CLAIMS: Claim[] = [
   { id: 'length', group: 'airframe', label: 'Length', si: 15.6, shown: '15.6 m (51.2 ft)', grade: 'official', sources: ['lm-fastfacts'] },
   { id: 'span', group: 'airframe', label: 'Wingspan', si: 10.7, shown: '10.7 m (35 ft)', grade: 'official', sources: ['lm-fastfacts', 'lm-bcard'] },
   { id: 'height', group: 'airframe', label: 'Height', si: 4.36, shown: '4.36 m (14.3 ft)', grade: 'official', sources: ['lm-fastfacts'] },
+  { id: 'inletTrunk', group: 'airframe', label: 'Inlet trunk', shown: 'Rounded trapezoid under the chine, from the lip to the wing root', grade: 'approx', sources: ['jpo-views', 'fitted'], note: 'The cowl is drawn three-sided with a raked lip; behind it the duct trunk forms the side of the fuselage, its outer wall leaning in toward the belly, and fairs into the wing root and main gear bay. Its sections are not published; they are fitted to the JPO three-view and photographs.' },
   { id: 'wingArea', group: 'airframe', label: 'Wing area', si: 42.7, shown: '42.7 m² (460 ft²)', grade: 'official', sources: ['lm-fastfacts', 'codeone'] },
   { id: 'emptyMass', group: 'airframe', label: 'Empty weight', si: 32300 * LB, shown: '14,651 kg (32,300 lb)', grade: 'official', sources: ['lm-fastfacts'] },
   {

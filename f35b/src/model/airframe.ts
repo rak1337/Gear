@@ -6,7 +6,7 @@
 
 import * as THREE from 'three';
 import { si } from '../spec/f35b';
-import { WING, HTAIL, VTAIL, BOOM, BOOM_P, LAYOUT, DETAIL, pchip, sectionAt, type Section } from '../spec/geometry';
+import { WING, HTAIL, VTAIL, BOOM, BOOM_P, CHEEK, CHEEK_TOP_P, LAYOUT, DETAIL, pchip, sectionAt, type Section } from '../spec/geometry';
 import { SIDE, BELLY, lookup } from '../spec/drawing';
 import { loft, mirrorZ, liftingSurface, cutTube } from './mesh';
 import { buildFrames } from './structure';
@@ -116,19 +116,41 @@ function fuselage(): THREE.BufferGeometry {
   return g;
 }
 
+/** One cross-section of the inlet cowl or trunk, in the terms of a CHEEK row. */
+interface Trap { top: number; bot: number; zIn: number; zTop: number; zBot: number; p: number; rake: number }
+
 /**
- * Inlet mouth ring: a tall, nearly rectangular opening under the chine. Its inner side is buried in
- * the body wall, so only the three-sided cowl shows (production jets have three-sided cowls). The
- * outer wall leans by `lean` at the top (negative: outward), and the top lip sits ahead of the bottom.
+ * Rounded trapezoid across the inlet: the inner side is buried in the body wall, so only the
+ * three-sided cowl shows (production jets have three-sided cowls). The outer wall runs from zTop at
+ * the top to zBot at the bottom, the bottom corners round with exponent p, and the top sits `rake` ahead of the
+ * bottom.
  */
-function inletRing(s: number, zIn: number, yc: number, hw: number, hh: number, rake: number, lean: number, n = 48) {
+function trapRing(s: number, t: Trap, n = 48): THREE.Vector3[] {
+  const mid = (t.top + t.bot) / 2, half = (t.top - t.bot) / 2;
   return Array.from({ length: n }, (_, j) => {
-    const t = (j / n) * Math.PI * 2;
-    const ry = sgnPow(Math.sin(t), 0.22);
-    const y = yc + hh * ry;
-    const z = zIn + hw * (1 + sgnPow(Math.cos(t), 0.22)) - lean * ry * (Math.cos(t) > 0 ? 1 : 0);
-    return V(s - rake * 0.5 * ry, y, z);
+    const th = (j / n) * Math.PI * 2;
+    // The upper half stays near square (CHEEK_TOP_P) so the wall meets the chine edge; only the
+    // bottom corners round. Both halves agree at the waist, where sin is zero.
+    const e = Math.sin(th) > 0 ? Math.min(t.p, CHEEK_TOP_P) : t.p;
+    const ry = sgnPow(Math.sin(th), e), cx = sgnPow(Math.cos(th), e);
+    const zOut = t.zBot + (t.zTop - t.zBot) * (ry + 1) / 2;
+    return V(s - t.rake * 0.5 * ry, mid + half * ry, t.zIn + (zOut - t.zIn) * (1 + cx) / 2);
   });
+}
+
+/** The CHEEK table interpolated at station s. */
+function cheekAt(s: number): Trap {
+  const f = (k: keyof (typeof CHEEK)[number]) => pchip(CHEEK.map((r) => [r.s, r[k]]))(s);
+  return { top: sectionAt(s).c - f('dTop'), bot: f('bot'), zIn: f('zIn'), zTop: f('zTop'), zBot: f('zBot'), p: f('p'), rake: f('rake') };
+}
+
+/** Starboard inlet cowl and trunk rings, from the lip back to where the trunk is buried in the body. */
+export function cheekRings(): THREE.Vector3[][] {
+  const s0 = CHEEK[0].s, s1 = CHEEK[CHEEK.length - 1].s;
+  const st = [s0, CHEEK[1].s];
+  for (let s = s0 + 0.1; s < s1 - 0.02; s += 0.1) st.push(s);
+  st.push(s1);
+  return st.map((s) => trapRing(s, cheekAt(s)));
 }
 
 /**
@@ -159,20 +181,19 @@ export function dsiBump(): THREE.BufferGeometry {
 function inlet(m: AirframeMaterials): THREE.Group {
   const g = new THREE.Group();
   g.name = 'inlet';
-  const d = DETAIL.inlet, s0 = LAYOUT.inlet.s;
-  // Inner edge of the mouth: just inside the body wall at the mouth station.
-  const zIn = d.zIn;
-  // Aft of the lip the cowl grows inboard and down, so its outer wall stays under the chine.
-  const ring = (ds: number, grow: number, rake: number, inward = 0) =>
-    inletRing(s0 + ds, zIn - inward - 2 * grow, d.y - grow * 0.45, d.hw + grow, d.hh + grow * 0.6, rake, d.lean);
-  // Cowl skin: the thin lip, then aft, fairing inboard into the body and the wing root.
-  const nac = [ring(0, 0, d.rake), ring(0.02, 0.014, d.rake), ring(0.3, 0.06, d.rake * 0.7), ring(1.0, 0.1, d.rake * 0.25, 0.05), ring(2.1, 0.11, 0, 0.2), ring(3.0, 0.08, 0, 0.35)];
-  const skin = new THREE.Mesh(loft(nac), m.paint);
-  // Duct: from the lip inward and upward toward the engine face, narrowing.
+  const d = DETAIL.inlet, lip = cheekAt(CHEEK[0].s);
+  const skin = new THREE.Mesh(loft(cheekRings()), m.paint);
+  // Duct: from the lip inward and upward toward the engine face, narrowing about its centre.
   const duct: THREE.Vector3[][] = [];
   for (let k = 0; k <= 8; k++) {
-    const u = k / 8;
-    duct.push(inletRing(s0 + u * d.depth, zIn - u * 0.55, d.y + u * 0.15, d.hw * (1 - 0.1 * u), d.hh * (1 - 0.12 * u), d.rake * (1 - u), d.lean * (1 - u)));
+    const u = k / 8, sc = 1 - d.shrink * u, yc = (lip.top + lip.bot) / 2 + d.rise * u;
+    const zc = (lip.zIn + (lip.zTop + lip.zBot) / 2) / 2 - d.inward * u;
+    const t: Trap = {
+      top: yc + (lip.top - lip.bot) / 2 * sc, bot: yc - (lip.top - lip.bot) / 2 * sc,
+      zIn: zc + (lip.zIn - zc) * sc, zTop: zc + (lip.zTop - zc) * sc, zBot: zc + (lip.zBot - zc) * sc,
+      p: lip.p, rake: lip.rake * (1 - u),
+    };
+    duct.push(trapRing(CHEEK[0].s + u * d.depth, t));
   }
   const ductMesh = new THREE.Mesh(loft(duct), m.duct);
   // A dark plug closes the duct so the body behind never shows through.

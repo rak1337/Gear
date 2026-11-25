@@ -109,6 +109,29 @@ export const BOOM: { s: number; zc: number; a: number; yc: number; b: number }[]
 /** Superellipse exponent of the boom sections. */
 export const BOOM_P = 2.5;
 
+/**
+ * Inlet cheek: the cowl and the duct trunk behind it, which form the side of the fuselage under the
+ * chine from the inlet lip back to the wing root. Each row is a rounded trapezoid across the jet:
+ * `dTop` below the chine, bottom at height `bot`, inner edge `zIn` (buried in the body), outer wall
+ * from `zTop` at the top to `zBot` at the bottom (it leans in toward the belly, as in the front
+ * view), corner exponent `p` (small is square, 1 is an ellipse), and `rake`, how far the top of the
+ * ring sits ahead of the bottom. The lip row's top corner matches the step in the drawn planform at
+ * s 4.3; the last row lies inside the lower body, so the trunk fairs into the wing root and gear bay.
+ * Approximation fitted to the JPO three-view and photographs (claim inletTrunk).
+ */
+/** Corner exponent of the upper half of every cheek row: near square, so the trunk wall runs right
+ *  up to the chine and the chine is a crisp edge, as in photographs. */
+export const CHEEK_TOP_P = 0.12;
+export const CHEEK: { s: number; dTop: number; bot: number; zIn: number; zTop: number; zBot: number; p: number; rake: number }[] = [
+  { s: 4.5, dTop: 0.004, bot: H(0.42), zIn: 0.95, zTop: 1.5, zBot: 1.45, p: 0.22, rake: 0.35 },
+  { s: 4.53, dTop: 0.006, bot: H(0.405), zIn: 0.935, zTop: 1.51, zBot: 1.46, p: 0.24, rake: 0.35 },
+  { s: 4.9, dTop: 0.01, bot: H(0.37), zIn: 0.9, zTop: 1.65, zBot: 1.47, p: 0.38, rake: 0.2 },
+  { s: 5.6, dTop: 0.012, bot: H(0.33), zIn: 0.88, zTop: 1.7, zBot: 1.46, p: 0.5, rake: 0.05 },
+  { s: 6.5, dTop: 0.015, bot: H(0.3), zIn: 0.9, zTop: 1.745, zBot: 1.44, p: 0.55, rake: 0 },
+  { s: 7.4, dTop: 0.02, bot: H(0.27), zIn: 0.98, zTop: 1.765, zBot: 1.42, p: 0.6, rake: 0 },
+  { s: 8.3, dTop: 0.04, bot: H(0.32), zIn: 1.05, zTop: 1.76, zBot: 1.36, p: 0.6, rake: 0 },
+];
+
 /** Lateral position of the seam between a bay's inboard and outboard doors, m. */
 export const bayDoorSplit = () => (DETAIL.bay.z0 + DETAIL.bay.z1) / 2;
 
@@ -129,9 +152,9 @@ export const LAYOUT = {
 
 /** Fitted detail sizes, m. All approximations from the three-view and photographs; none are published. */
 export const DETAIL = {
-  /** Side inlet mouth: inner wall offset, centre height, half-width, half-height, how far the top
-   *  lip sits ahead of the bottom, how far the outer wall leans out at the top. */
-  inlet: { zIn: 0.95, y: H(0.935), hw: 0.3, hh: 0.515, rake: 0.35, lean: -0.13, depth: 1.8 },
+  /** Inlet duct, behind the lip (the mouth itself is the first CHEEK row): how deep it shows, and
+   *  by the far end how much it has narrowed, risen and moved inboard toward the engine face. */
+  inlet: { depth: 1.8, shrink: 0.1, rise: 0.15, inward: 0.55 },
   /** Diverterless bump on the body wall ahead of each inlet, faired in on every side: where it
    *  starts, where it peaks (just inside the cowl lip, as in photographs), centre height, half-height
    *  at the peak, and peak height off the wall. Fitted to photographs; the contour is not public. */
