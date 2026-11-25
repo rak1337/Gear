@@ -14,8 +14,8 @@ export interface SectionShape {
 /** Camber line height above the chord at distance x from the leading edge. */
 export function camberY(chord: number, camber: number, x: number): number {
   if (Math.abs(camber) < 1e-6) return 0;
-  const R = chord / (2 * Math.sin(camber / 2));
-  return Math.sqrt(R * R - (x - chord / 2) ** 2) - R * Math.cos(camber / 2);
+  const a = Math.abs(camber), R = chord / (2 * Math.sin(a / 2));
+  return Math.sign(camber) * (Math.sqrt(R * R - (x - chord / 2) ** 2) - R * Math.cos(a / 2));
 }
 
 /** Thickness at x: parabolic, zero at both edges, tc × chord at mid chord. */

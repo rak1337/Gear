@@ -55,6 +55,10 @@ describe('double-circular-arc sections', () => {
     const R = c / (2 * Math.sin(th / 2));
     expect(camberY(c, th, c / 2)).toBeCloseTo(R * (1 - Math.cos(th / 2)), 9);
   });
+  it('negative camber mirrors the camber line below the chord', () => {
+    const c = 0.15, th = 0.15;
+    for (const x of [0, 0.02, c / 2, 0.11, c]) expect(camberY(c, -th, x)).toBeCloseTo(-camberY(c, th, x), 12);
+  });
   it('thickness peaks at tc times chord', () => {
     expect(thickness(0.2, 0.05, 0.1)).toBeCloseTo(0.01, 12);
   });
