@@ -4,16 +4,17 @@
 import { SheetBuilder, type P, type PartRow, type Sheet } from '../sheet';
 import type { FanDesign, FanRow } from '../../spec/design/fan';
 import { sectionOutline } from '../../spec/design/airfoil';
-import { bearing, discPolys, fanSection, hubAt, rowPoly } from './common';
+import { bearing, caseAt, discPolys, fanSection, hubAt, rowPoly } from './common';
 
 const TI = 'Ti-6Al-4V', IN = 'Inconel 718', STEEL = 'M50 bearing steel';
 
 /** Lower half of the module seen from outside: case, nose and the splitter's edge. */
 function elevation(v: ReturnType<SheetBuilder['view']>, f: FanDesign) {
-  const t = Math.max(...f.fanCase.zones.map((z) => z.t)), ro = f.fanCase.ri + t;
-  v.poly([[f.fanCase.x0, -f.fanCase.ri], [f.fanCase.x0, -ro], [f.fanCase.x1, -ro], [f.fanCase.x1, -f.fanCase.ri]], false);
-  v.poly(f.hub.filter(([x]) => x <= f.fanCase.x0).map(([x, r]) => [x, -r] as P), false);
-  for (const z of f.fanCase.zones.slice(1)) v.line([z.x0, -ro], [z.x0, -f.fanCase.ri - z.t], 'thin');
+  const t = Math.max(...f.fanCase.zones.map((z) => z.t)), C = f.fanCase;
+  const xs = [C.x0, ...C.line.map(([x]) => x).filter((x) => x > C.x0 && x < C.x1), C.x1];
+  v.poly([[C.x0, -C.ri], ...xs.map((x) => [x, -caseAt(f, x) - t] as P), [C.x1, -caseAt(f, C.x1)]], false);
+  v.poly(f.hub.filter(([x]) => x <= C.x0).map(([x, r]) => [x, -r] as P), false);
+  for (const z of C.zones.slice(1)) v.line([z.x0, -caseAt(f, z.x0) - t], [z.x0, -caseAt(f, z.x0) - z.t], 'thin');
   v.line([f.fanCase.x0, -f.fanCase.ri], [f.fanCase.x0, -hubAt(f, f.fanCase.x0)], 'hidden');
 }
 
@@ -32,7 +33,7 @@ export function fanAssembly(f: FanDesign): Sheet {
   sv.dimY(0, f.rt, f.rotors[0].x0, f.rotors[0].x0, -10, 'fan.rtFig', { prefix: 'Ø', factor: 2, at: sv.p(f.nose.x0, 0)[0] - 8 });
   sv.dimY(0, f.splitter.r, f.splitter.x, f.splitter.x, 12, 'fan.split.r', { prefix: 'R' });
   sv.note([f.rotors[0].xc, f.rotors[0].rh0], -30, 18, 'Hub R', 'fan.R1.rh0');
-  sv.note([f.fanCase.zones[1].x0 + 0.02, f.fanCase.ri + f.fanCase.zones[1].t], 6, 10, 'Containment ', 'fan.case.R1.t');
+  sv.note([f.fanCase.zones[1].x0 + 0.02, caseAt(f, f.fanCase.zones[1].x0 + 0.02) + f.fanCase.zones[1].t], 6, 10, 'Containment ', 'fan.case.R1.t');
   sv.label('Section A-A', [175, 402]);
 
   // View on the inlet: guide vanes in front, first rotor behind.
@@ -118,7 +119,7 @@ function bladeSheet(f: FanDesign, id: string, title: string, subtitle: string, r
   const mv = b.view('Meridional view', 'ortho', [ox, oy], sc, [30, oy + (rMin * 1000) / sc - 8, 40 + ((x1 - x0) * 1000) / sc + 22, 290]);
   for (const r of rows) mv.poly(rowPoly(f, r), true, 'outline');
   mv.poly(f.hub.filter(([x]) => x >= x0 - 0.02 && x <= x1 + 0.02), false, 'thin');
-  mv.line([x0 - 0.02, f.fanCase.ri], [x1 + 0.02, f.fanCase.ri], 'thin');
+  mv.poly(f.fanCase.line.filter(([x]) => x >= x0 - 0.02 && x <= x1 + 0.02), false, 'thin');
   // Section planes through the hub, mid and tip streamlines of the first row.
   const r0 = rows[0];
   const cuts = ['A', 'B', 'C'];
@@ -130,7 +131,7 @@ function bladeSheet(f: FanDesign, id: string, title: string, subtitle: string, r
     b.text([pb[0] + 2, pb[1] - 1], cuts[i], { h: 3, bold: true });
   });
   rows.forEach((r) => { const p = mv.p((r.x0 + r.x1) / 2, (r.rh0 + r.rt) / 2 + 0.02); b.text(p, r.id, { anchor: 'middle', h: 2.6, bold: true }); });
-  mv.dimX(r0.x0, r0.x1, f.fanCase.ri, f.fanCase.ri, 6, `fan.${r0.id}.width`);
+  mv.dimX(r0.x0, r0.x1, caseAt(f, r0.x0), caseAt(f, r0.x1), 6, `fan.${r0.id}.width`);
   mv.note([r0.x0, r0.rh0], -4, -10, 'Hub R', `fan.${r0.id}.rh0`);
   const mvTop = mv.p(x0, rMin)[1];
   mv.label('Meridional view', [40 + ((x1 - x0) * 500) / sc, mvTop - 14]);
@@ -155,7 +156,7 @@ function bladeSheet(f: FanDesign, id: string, title: string, subtitle: string, r
 
   // Front sector on the first row, every element drawn over 60°.
   const fs = b.view(`View on ${r0.id}, 60° sector`, 'ortho', [40, 92], 12, [30, 70, 110, 145]);
-  const top = r0.kind === 'rotor' ? r0.rt : f.fanCase.ri, rh = (r0.rh0 + r0.rh1) / 2;
+  const top = r0.kind === 'rotor' ? r0.rt : caseAt(f, r0.x0), rh = (r0.rh0 + r0.rh1) / 2;
   fs.arc([0, 0], top, 0, 60); fs.arc([0, 0], rh, 0, 60);
   fs.line([rh, 0], [top, 0], 'thin'); fs.line([rh * 0.5, rh * Math.sqrt(3) / 2], [top * 0.5, top * Math.sqrt(3) / 2], 'thin');
   const per = Math.max(1, Math.round((r0.Z * 60) / 360));
@@ -221,7 +222,7 @@ export function fanStructure(f: FanDesign): Sheet {
   });
   sv.note([(f.shaft.xStub + f.shaft.x1) / 2, f.shaft.ro], 4, 14, 'Shaft R', 'fan.shaft.ro');
   sv.note([(f.shaft.x0 + f.shaft.xStub) / 2, f.shaft.stubRo], -6, 10, 'Stub R', 'fan.shaft.stubRo');
-  f.fanCase.zones.forEach((z, i) => { if (i < 3) sv.note([(z.x0 + z.x1) / 2, f.fanCase.ri + z.t], -8 + 10 * i, 10 + 3 * i, `${z.over} wall `, `fan.case.${z.over}.t`); });
+  f.fanCase.zones.forEach((z, i) => { if (i < 3) sv.note([(z.x0 + z.x1) / 2, caseAt(f, (z.x0 + z.x1) / 2) + z.t], -8 + 10 * i, 10 + 3 * i, `${z.over} wall `, `fan.case.${z.over}.t`); });
   sv.label('Section A-A', [160, 373]);
 
   // Bearing details, full size.

@@ -23,13 +23,15 @@ export function rules(): Figures {
 
   // Aerodynamic design rules.
   A('tipSpeed', 'First fan rotor tip speed', 490, 'm/s', ['mattingly', 'dixon'], 'Near the top of the 400–500 m/s range for solid or hollow titanium transonic fan rotors.');
-  A('workExp', 'Spanwise work exponent', 1.5, '-', ['dixon'], 'Work grows with radius as r^1.5, between free vortex (0) and constant loading (2): the hub of a fan does less work.');
+  A('workExp', 'Spanwise work exponent', 0.5, '-', ['dixon'], 'Work grows with radius as r^0.5, between free vortex (0) and constant loading (2): the hub does a little less work than the tip, but enough to keep its sections compressing where the hub line climbs.');
+  A('tipExit', 'Fan exit tip radius over face tip radius', 0.92, '-', ['mattingly', 'fitted'], 'Multistage fans close the tip line towards the rear, so the shrinking annulus is shared between hub and tip. Picked as the least closure that keeps the first rotor’s hub section cambered.');
   F.add('machAxial', 'Axial Mach number through the fan', DRAWING.machFan, '-', DRAWING.grade, DRAWING.sources, 'The engine lab’s annulus rule, so the fan matches the lab’s layout.');
   F.add('hubTip', 'Hub-to-tip ratio at the fan face', DRAWING.hubTipFan, '-', DRAWING.grade, DRAWING.sources, 'The engine lab’s annulus rule.');
   F.add('dfRotor', 'Rotor diffusion factor limit', 0.5, '-', 'official', ['nasa-sp36'], 'Lieblein: losses rise steeply above about 0.5 at a rotor tip.');
   F.add('dfStator', 'Stator diffusion factor limit', 0.5, '-', 'official', ['nasa-sp36'], 'Lieblein: the same limit applied to the stators.');
   A('arRotor', 'Fan rotor aspect ratio (span over mean chord)', 1.6, '-', ['wiki-f119', 'mattingly'], 'Low aspect ratio, wide-chord blades as on the F119 fan.');
   A('arStator', 'Fan stator aspect ratio', 2.0, '-', ['mattingly'], 'Typical of fan stators.');
+  A('statorChordMin', 'Shortest fan stator chord', 0.05, 'm', ['mattingly', 'fitted'], 'The short rear stators keep at least 50 mm of chord, for stiffness and to survive ingested debris; fewer, sturdier vanes.');
   A('chordTaper', 'Rotor tip chord over hub chord', 1.25, '-', ['mattingly'], 'Wide-chord fans widen toward the tip.');
   A('tcHub', 'Rotor thickness-to-chord at the hub', 0.07, '-', ['nasa-sp36', 'dixon'], 'Thick at the root for the centrifugal load.');
   A('tcMid', 'Rotor thickness-to-chord at mid span', 0.05, '-', ['nasa-sp36', 'dixon'], 'Between hub and tip.');

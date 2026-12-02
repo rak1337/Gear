@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { designFan } from '../src/spec/design/fan';
+import { designFan, radiusAt } from '../src/spec/design/fan';
 import { designFanParts, METRIC } from '../src/spec/design/fanParts';
 
 const fan = designFan();
@@ -61,7 +61,7 @@ describe('fan module bolted joints', () => {
   });
 
   it('puts each case flange outside the case wall', () => {
-    for (const j of casing) expect(j.flange.r0, j.id).toBeGreaterThanOrEqual(fan.fanCase.ri - 1e-9);
+    for (const j of casing) expect(j.flange.r0, j.id).toBeGreaterThanOrEqual(radiusAt(fan.fanCase.line, j.x) - 1e-9);
   });
 
   it('makes each bolt long enough for its grip, nut and thread run-out', () => {

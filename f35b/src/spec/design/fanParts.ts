@@ -5,7 +5,7 @@
 // Rotor joints carry torque through fitted bolts in shear, the usual practice on bolted rotor
 // drums. Case flanges are held shut by bolt preload against the pressure inside the case.
 
-import type { FanDesign, Bearing } from './fan';
+import { radiusAt, type FanDesign, type Bearing } from './fan';
 
 export interface BoltSize {
   name: string;
@@ -115,9 +115,10 @@ export function designFanParts(fan: FanDesign): FanParts {
   const C = fan.fanCase, ri = C.ri;
   const Fsep = (F.v('cyc.pt13') - F.v('cyc.pt2')) * Math.PI * ri * ri;
     const caseJoint = (id: string, label: string, x: number, wall: number) => {
-    const p = pick(id, (s) => ri + wall + edge * s.d, (s) => (F.v('jointSF') * Fsep) / Fi(s), () => true, from);
+    const rx = radiusAt(C.line, x);
+    const p = pick(id, (s) => rx + wall + edge * s.d, (s) => (F.v('jointSF') * Fsep) / Fi(s), () => true, from);
     const t = ft * p.s.d, grip = 2 * t;
-    joints.push({ id, label, kind: 'case', x, rbc: p.r, n: p.n, size: p.s, load: Fsep, flange: { r0: ri, r1: p.r + edge * p.s.d, t }, fits: [ri, Infinity], grip, boltL: ceil2mm(grip + p.s.nutH + 2 * p.s.pitch) });
+    joints.push({ id, label, kind: 'case', x, rbc: p.r, n: p.n, size: p.s, load: Fsep, flange: { r0: rx, r1: p.r + edge * p.s.d, t }, fits: [rx, Infinity], grip, boltL: ceil2mm(grip + p.s.nutH + 2 * p.s.pitch) });
   };
   caseJoint('JCF', 'Fan case front flange', C.x0, C.zones[0].t);
   caseJoint('JCR', 'Fan case rear flange', C.x1, C.zones[C.zones.length - 1].t);

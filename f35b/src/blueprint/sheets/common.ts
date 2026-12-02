@@ -2,24 +2,30 @@
 // the engine's outside silhouette. All geometry comes from the design objects in src/spec/design.
 
 import type { P, View } from '../sheet';
-import type { Bearing, Disc, FanDesign, FanRow } from '../../spec/design/fan';
+import { radiusAt, type Bearing, type Disc, type FanDesign, type FanRow } from '../../spec/design/fan';
 import type { EngineDesign } from '../../spec/design/engine';
 
 /** Hub radius of the fan gas path at x. */
 export function hubAt(fan: FanDesign, x: number): number {
-  const h = fan.hub;
-  if (x <= h[0][0]) return h[0][1];
-  for (let i = 1; i < h.length; i++) if (x <= h[i][0]) {
-    const [x0, r0] = h[i - 1], [x1, r1] = h[i];
-    return x1 === x0 ? r1 : r0 + ((r1 - r0) * (x - x0)) / (x1 - x0);
-  }
-  return h[h.length - 1][1];
+  return radiusAt(fan.hub, x);
+}
+
+/** Inner radius of the fan case wall at x: it follows the closing tip line. */
+export function caseAt(fan: FanDesign, x: number): number {
+  return radiusAt(fan.fanCase.line, x);
+}
+
+/** A band of case wall from x0 to x1, t thick, on the case line. */
+export function caseBand(fan: FanDesign, x0: number, x1: number, t: number): P[] {
+  const xs = [x0, ...fan.fanCase.line.map(([x]) => x).filter((x) => x > x0 && x < x1), x1];
+  const inner = xs.map((x) => [x, caseAt(fan, x)] as P);
+  return [...inner, ...[...inner].reverse().map(([x, r]) => [x, r + t] as P)];
 }
 
 /** A blade or vane in meridional view: leading edge, tip, trailing edge, hub. */
 export function rowPoly(fan: FanDesign, r: FanRow): P[] {
-  const top = r.kind === 'rotor' ? r.rt : fan.fanCase.ri;
-  return [[r.x0, r.rh0], [r.x0, top], [r.x1, top], [r.x1, r.rh1]];
+  if (r.kind === 'rotor') return [[r.x0, r.rh0], [r.x0, r.rt], [r.x1, r.rt1], [r.x1, r.rh1]];
+  return [[r.x0, r.rh0], [r.x0, caseAt(fan, r.x0)], [r.x1, caseAt(fan, r.x1)], [r.x1, r.rh1]];
 }
 
 /** Rim, web and bore of a disc as three closed outlines, rim top following the hub line. */
@@ -65,7 +71,7 @@ export function fanSection(v: View, fan: FanDesign, o: { hatch?: boolean; bearin
   body([[s.xStub, s.ri], [s.x1, s.ri], [s.x1, s.ro], [s.xStub, s.ro]], 45);
   body([[s.x0, s.stubRi], [s.xStub, s.stubRi], [s.xStub, s.stubRo], [s.x0, s.stubRo]], 45);
   // Fan case, zone by zone.
-  for (const z of fan.fanCase.zones) body([[z.x0, fan.fanCase.ri], [z.x1, fan.fanCase.ri], [z.x1, fan.fanCase.ri + z.t], [z.x0, fan.fanCase.ri + z.t]], -45);
+  for (const z of fan.fanCase.zones) body(caseBand(fan, z.x0, z.x1, z.t), -45);
   // Splitter lip.
   const S3 = fan.stators[2];
   v.poly([[fan.splitter.x, fan.splitter.r], [fan.splitter.x + 2 * S3.width, fan.splitter.r * 1.004]], false);

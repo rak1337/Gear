@@ -96,7 +96,7 @@ describe('fan module sizing', () => {
   });
   it('splits the flow at the bypass ratio', () => {
     const r3 = fan.rows[fan.rows.length - 1];
-    const core = fan.splitter.r ** 2 - r3.rh1 ** 2, all = fan.rt ** 2 - r3.rh1 ** 2;
+    const core = fan.splitter.r ** 2 - r3.rh1 ** 2, all = r3.rt1 ** 2 - r3.rh1 ** 2;
     expect(all / core).toBeCloseTo(1 + F.v('cyc.bpr'), 6);
   });
   it('records every result as a finite, sourced, explained figure', () => {

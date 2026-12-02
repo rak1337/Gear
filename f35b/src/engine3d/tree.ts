@@ -4,7 +4,7 @@
 // each shape as one instanced mesh.
 
 import * as THREE from 'three';
-import type { FanDesign, FanRow } from '../spec/design/fan';
+import { radiusAt, type FanDesign, type FanRow } from '../spec/design/fan';
 import type { FanParts, Joint, BearingParts } from '../spec/design/fanParts';
 import { blade, bolt, hex, merge, rect, revolve, rod, type XR } from './geometry';
 
@@ -114,7 +114,7 @@ export function buildFan(fan: FanDesign, parts: FanParts): { root: Part; geos: M
   row(root, igv, 'vane', () => {
     const x0 = fan.nose.x1, x1 = fan.rotors[0].x0, depth = F.v('shroudT') * igv.sections[0].chord;
     return revolve([...sample(x0, x1, 12, hubR), [x1, hubR(x1) - depth], [x0, hubR(x0) - depth]]);
-  }, 'IGV hub ring', { sys: 'stator', about: 'Fixed vanes ahead of the first rotor. They set the swirl the first rotor sees and hold the nose bearing support.' }, () => C.ri, hubR);
+  }, 'IGV hub ring', { sys: 'stator', about: 'Fixed vanes ahead of the first rotor. They set the swirl the first rotor sees and hold the nose bearing support.' }, (x) => radiusAt(C.line, x), hubR);
 
   // Bolted joints: flanges, the arm or cone they carry, and a bolt and nut per hole.
   const joint = (parent: Part, j: Joint, extra: (n: Part) => void, about: string, figs: string[] = []) => {
@@ -167,11 +167,11 @@ export function buildFan(fan: FanDesign, parts: FanParts): { root: Part; geos: M
       about: `Disc ${R.stage} and its ${R.Z} blades, machined from one forging.`,
       note: 'A blisk is one piece of metal. Taking off single blades here is a virtual cut, to show them on their own.',
       figs: [`fan.${R.id}.`, `fan.D${R.stage}.`],
-    }, (x) => fan.rt + 0 * x, hubR);
+    }, (x) => radiusAt(fan.tip, x), hubR);
     if (i === 2) joint(st, J.J3, (n) => { cone(n, parts.cones[1]); ringLeaf(n, 'flangeB', 'Flange, cone side', J.J3.x, J.J3.x + J.J3.flange.t, J.J3.flange.r0, J.J3.flange.r1); }, 'Bolts the rear drive cone to disc 3. The whole fan torque passes through this joint to the LP shaft.');
     row(st, S, 'vane', () => revolve(rect(sh.x0, sh.x1, sh.r0, sh.r1)), `Stator ${S.stage} inner shroud`, {
       sys: 'stator', about: `${S.Z} fixed vanes between the case and an inner shroud ring.`, figs: [`fan.${S.id}.`],
-    }, () => C.ri, () => sh.r1);
+    }, (x) => radiusAt(C.line, x), () => sh.r1);
   });
 
   // Shaft line: the LP shaft, the lift fan drive stub, and both bearings.
@@ -198,13 +198,14 @@ export function buildFan(fan: FanDesign, parts: FanParts): { root: Part; geos: M
     const top: XR[] = [[C.x1, jr.flange.r1], [C.x1 - t1, jr.flange.r1]];
     for (const z of [...C.zones].reverse()) {
       const a = Math.max(z.x0, C.x0 + t0), b = Math.min(z.x1, C.x1 - t1);
-      if (b > a) top.push([b, C.ri + z.t], [a, C.ri + z.t]);
+      if (b > a) top.push([b, radiusAt(C.line, b) + z.t], [a, radiusAt(C.line, a) + z.t]);
     }
     top.push([C.x0 + t0, jf.flange.r1], [C.x0, jf.flange.r1]);
-    return revolve([[C.x0, C.ri], [C.x1, C.ri], ...top], 160);
+    const inner = C.line.filter(([x]) => x > C.x0 && x < C.x1);
+    return revolve([[C.x0, C.ri], ...inner, [C.x1, radiusAt(C.line, C.x1)], ...top], 160);
   }), 'case', I, { figs: ['fan.case.'], about: 'One titanium shell, thick containment bands over each rotor and thin walls over the vanes.' });
   joint(cs, jf, (n) => ringLeaf(n, 'mating', 'Inlet adapter flange', C.x0 - t0, C.x0, C.ri, jf.flange.r1, 'case'), 'Joins the fan case to the inlet duct adapter ahead of it.');
-  joint(cs, jr, (n) => ringLeaf(n, 'mating', 'Intermediate case flange', C.x1, C.x1 + t1, C.ri, jr.flange.r1, 'case'), 'Joins the fan case to the intermediate case behind it.');
+  joint(cs, jr, (n) => ringLeaf(n, 'mating', 'Intermediate case flange', C.x1, C.x1 + t1, radiusAt(C.line, C.x1), jr.flange.r1, 'case'), 'Joins the fan case to the intermediate case behind it.');
 
   return { root, geos };
 }

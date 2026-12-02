@@ -39,8 +39,8 @@ export interface FanRow {
   Z: number;
   /** Axial envelope, m from the first rotor's leading edge; xc is the stacking line. */
   x0: number; x1: number; xc: number; width: number;
-  /** Hub radius at the leading and trailing edge; tip radius. */
-  rh0: number; rh1: number; rt: number;
+  /** Hub and tip radius at the leading (rh0, rt) and trailing edge (rh1, rt1). */
+  rh0: number; rh1: number; rt: number; rt1: number;
   sections: Section[];
   /** Mass of one blade or vane, and what it would be solid. */
   bladeMass: number; solidMass: number;
@@ -68,7 +68,8 @@ export interface Bearing {
   C?: number; P?: number; L10?: number;
 }
 export interface CaseZone { over: string; x0: number; x1: number; t: number; why: 'containment' | 'pressure' | 'gauge' }
-export interface FanCase { ri: number; x0: number; x1: number; zones: CaseZone[]; mass: number }
+/** The case: inner radius at the face, its inner wall line [x, r] following the tip line, and the wall zones. */
+export interface FanCase { ri: number; line: [number, number][]; x0: number; x1: number; zones: CaseZone[]; mass: number }
 
 export interface FanDesign {
   F: Figures;
@@ -83,9 +84,20 @@ export interface FanDesign {
   fanCase: FanCase;
   splitter: { x: number; r: number };
   nose: { x0: number; x1: number; r: number };
-  /** Hub line of the gas path, front to back, [x, r]. */
+  /** Hub and tip lines of the gas path, front to back, [x, r]. */
   hub: [number, number][];
+  tip: [number, number][];
   mass: number;
+}
+
+/** Radius of a [x, r] line at x, linear between points and flat beyond its ends. */
+export function radiusAt(line: [number, number][], x: number): number {
+  if (x <= line[0][0]) return line[0][1];
+  for (let i = 1; i < line.length; i++) if (x <= line[i][0]) {
+    const [x0, r0] = line[i - 1], [x1, r1] = line[i];
+    return x1 - x0 < 1e-12 ? r1 : r0 + ((r1 - r0) * (x - x0)) / (x1 - x0);
+  }
+  return line[line.length - 1][1];
 }
 
 const gcd = (a: number, b: number): number => (b ? gcd(b, a % b) : a);
@@ -131,18 +143,21 @@ export function designFan(cycle: CycleResult = runCycle(F135())): FanDesign {
   F.derive('fan.rtFig', 'Fan tip diameter', 2 * rt, 'm', ['lay.rTip'], 'Twice the tip radius; compare 43 in published at the inlet.');
 
   // The flow at a fraction f of the way through the fan: total state interpolated geometrically,
-  // annulus from the axial Mach number, constant tip radius.
+  // annulus from the axial Mach number, the tip closing linearly to the exit rule.
+  const tipExit = F.v('tipExit');
   const at = (f: number) => {
     const Tt = s2.Tt * (s13.Tt / s2.Tt) ** f, pt = s2.pt * (s13.pt / s2.pt) ** f;
     const A = (m * Math.sqrt(Tt)) / (pt * flowFunction(Mx, G, R_AIR));
-    const rh = Math.sqrt(rt * rt - A / Math.PI);
+    const rtf = rt * (1 - (1 - tipExit) * f);
+    const rh = Math.sqrt(rtf * rtf - A / Math.PI);
     const T = Tt / (1 + ((G - 1) / 2) * Mx * Mx), a = Math.sqrt(G * R_AIR * T);
     const p = pt / (1 + ((G - 1) / 2) * Mx * Mx) ** (G / (G - 1));
-    return { Tt, pt, A, rh, T, a, Cx: Mx * a, p };
+    return { Tt, pt, A, rh, rt: rtf, T, a, Cx: Mx * a, p };
   };
   for (let i = 0; i <= 3; i++) {
     const s = at(i / 3);
-    F.derive(`fan.f${i}.rh`, `Hub radius at fan station ${i}`, s.rh, 'm', ['lay.rTip', 'machAxial', 'cyc.m', 'cyc.Tt2', 'cyc.pt2', 'cyc.Tt13', 'cyc.pt13'], 'r_h = √(r_t² − A/π), A = ṁ√Tt / (pt · flow function at the axial Mach number).');
+    F.derive(`fan.f${i}.rt`, `Tip radius at fan station ${i}`, s.rt, 'm', ['lay.rTip', 'tipExit'], 'Face tip radius, closing linearly to the exit rule.');
+    F.derive(`fan.f${i}.rh`, `Hub radius at fan station ${i}`, s.rh, 'm', [`fan.f${i}.rt`, 'machAxial', 'cyc.m', 'cyc.Tt2', 'cyc.pt2', 'cyc.Tt13', 'cyc.pt13'], 'r_h = √(r_t² − A/π), A = ṁ√Tt / (pt · flow function at the axial Mach number).');
     F.derive(`fan.f${i}.Cx`, `Axial velocity at fan station ${i}`, s.Cx, 'm/s', [`fan.f${i}.rh`], 'Axial Mach number times the speed of sound at the static temperature.');
     F.derive(`fan.f${i}.p`, `Static pressure at fan station ${i}`, s.p, 'Pa', [`fan.f${i}.rh`], 'Total pressure over the isentropic ratio at the axial Mach number.');
   }
@@ -161,14 +176,14 @@ export function designFan(cycle: CycleResult = runCycle(F135())): FanDesign {
   };
   const NAMES = ['hub', 'mid', 'tip'] as const, SPAN = [0, 0.5, 1];
   const k = F.v('workExp');
-  const meanK = (rh: number) => (2 * (rt ** (k + 2) - rh ** (k + 2))) / ((k + 2) * (rt * rt - rh * rh));
+  const meanK = (rh: number, rt_: number) => (2 * (rt_ ** (k + 2) - rh ** (k + 2))) / ((k + 2) * (rt_ * rt_ - rh * rh));
   const ti = F.v('ti.rho');
   const tcAt = (s: number) => s <= 0.5 ? F.v('tcHub') + (F.v('tcMid') - F.v('tcHub')) * s * 2 : F.v('tcMid') + (F.v('tcTip') - F.v('tcMid')) * (s - 0.5) * 2;
   const taper = F.v('chordTaper');
 
   // Integrates a blade over its span: mass, pull and root stress.
-  const integrate = (rh: number, chordAt: (s: number) => number, tc: (s: number) => number, hollow: (s: number) => number, w: number) => {
-    const N = 60, h = rt - rh, dr = h / N;
+  const integrate = (rh: number, rtip: number, chordAt: (s: number) => number, tc: (s: number) => number, hollow: (s: number) => number, w: number) => {
+    const N = 60, h = rtip - rh, dr = h / N;
     let mass = 0, solid = 0, pull = 0;
     for (let j = 0; j < N; j++) {
       const s = (j + 0.5) / N, r = rh + s * h;
@@ -186,12 +201,12 @@ export function designFan(cycle: CycleResult = runCycle(F135())): FanDesign {
   for (let i = 1; i <= 3; i++) {
     const a = at((i - 1) / 3), b = at(i / 3);
     const work = (Pfan / m) * (b.Tt - a.Tt) / (s13.Tt - s2.Tt);
-    const span = (rt - a.rh + rt - b.rh) / 2;
+    const span = (a.rt - a.rh + b.rt - b.rh) / 2;
     const cMean = span / F.v('arRotor'), cHub = cMean / (1 + (taper - 1) / 2);
     const chordAt = (s: number) => cHub * (1 + (taper - 1) * s);
     const pre = SPAN.map((s) => {
-      const r1 = a.rh + s * (rt - a.rh), r2 = b.rh + s * (rt - b.rh);
-      const dh = (work * r2 ** k) / meanK(b.rh);
+      const r1 = a.rh + s * (a.rt - a.rh), r2 = b.rh + s * (b.rt - b.rh);
+      const dh = (work * r2 ** k) / meanK(b.rh, b.rt);
       const inlet = tri(r1, omega * r1, a.Cx, 0, a.a);
       const exit = tri(r2, omega * r2, b.Cx, dh / (omega * r2), b.a);
       const denom = F.v('dfRotor') - 1 + exit.W / inlet.W;
@@ -211,15 +226,15 @@ export function designFan(cycle: CycleResult = runCycle(F135())): FanDesign {
     const width = Math.max(...sections.map((s) => s.chord * Math.cos(s.stagger)));
     const rhm = (a.rh + b.rh) / 2;
     const hollow = i === 1 ? (s: number) => 1 - F.v('hollow') * Math.min(1, Math.max(0, (s - 0.1) / 0.4)) : () => 1;
-    const integ = integrate(rhm, chordAt, tcAt, hollow, omega);
-    rotors.push({ id: `R${i}`, label: `Fan rotor ${i}`, kind: 'rotor', stage: i, Z, x0: 0, x1: 0, xc: 0, width, rh0: a.rh, rh1: b.rh, rt, sections, bladeMass: integ.mass, solidMass: integ.solid, pull: integ.pull, rootStress: integ.rootStress, rcg: integ.rcg, work });
+    const integ = integrate(rhm, (a.rt + b.rt) / 2, chordAt, tcAt, hollow, omega);
+    rotors.push({ id: `R${i}`, label: `Fan rotor ${i}`, kind: 'rotor', stage: i, Z, x0: 0, x1: 0, xc: 0, width, rh0: a.rh, rh1: b.rh, rt: a.rt, rt1: b.rt, sections, bladeMass: integ.mass, solidMass: integ.solid, pull: integ.pull, rootStress: integ.rootStress, rcg: integ.rcg, work });
   }
 
   // Stators: constant annulus behind each rotor, turning the flow back to axial.
   const stators: FanRow[] = [];
   for (let i = 1; i <= 3; i++) {
     const b = at(i / 3), R = rotors[i - 1];
-    const span = rt - b.rh, chord = span / F.v('arStator');
+    const span = b.rt - b.rh, chord = Math.max(span / F.v('arStator'), F.v('statorChordMin'));
     const pre = SPAN.map((s, j) => {
       const inlet = { ...R.sections[j].exit, U: 0 };
       const C2 = inlet.C, C3 = b.Cx;
@@ -241,8 +256,8 @@ export function designFan(cycle: CycleResult = runCycle(F135())): FanDesign {
       return { name: NAMES[j], s: p.s, inlet: p.inlet, exit: p.exit, chord, tc: F.v('tcStator'), sigma, DF, ...carter(p.inlet.alpha, 0, sigma, F.v('incidence')) };
     });
     const width = Math.max(...sections.map((s) => s.chord * Math.cos(s.stagger)));
-    const integ = integrate(b.rh, () => chord, () => F.v('tcStator'), () => 1, 0);
-    stators.push({ id: `S${i}`, label: `Fan stator ${i}`, kind: 'stator', stage: i, Z, x0: 0, x1: 0, xc: 0, width, rh0: b.rh, rh1: b.rh, rt, sections, bladeMass: integ.mass, solidMass: integ.solid, pull: 0, rootStress: 0, rcg: integ.rcg, work: 0 });
+    const integ = integrate(b.rh, b.rt, () => chord, () => F.v('tcStator'), () => 1, 0);
+    stators.push({ id: `S${i}`, label: `Fan stator ${i}`, kind: 'stator', stage: i, Z, x0: 0, x1: 0, xc: 0, width, rh0: b.rh, rh1: b.rh, rt: b.rt, rt1: b.rt, sections, bladeMass: integ.mass, solidMass: integ.solid, pull: 0, rootStress: 0, rcg: integ.rcg, work: 0 });
   }
 
   // Inlet guide vanes: no turning at the design point.
@@ -254,8 +269,8 @@ export function designFan(cycle: CycleResult = runCycle(F135())): FanDesign {
     const r = a0.rh + s * (rt - a0.rh), t = tri(r, 0, a0.Cx, 0, a0.a);
     return { name: NAMES[j], s, inlet: t, exit: t, chord: igvChord, tc: F.v('tcStator'), sigma: (Zi * igvChord) / (2 * Math.PI * r), DF: 0, incidence: 0, deviation: 0, kappa1: 0, kappa2: 0, camber: 0, stagger: 0 };
   });
-  const igvInt = integrate(a0.rh, () => igvChord, () => F.v('tcStator'), () => 1, 0);
-  const igv: FanRow = { id: 'IGV', label: 'Inlet guide vanes', kind: 'igv', stage: 0, Z: Zi, x0: 0, x1: 0, xc: 0, width: igvChord, rh0: a0.rh, rh1: a0.rh, rt, sections: igvSections, bladeMass: igvInt.mass, solidMass: igvInt.solid, pull: 0, rootStress: 0, rcg: igvInt.rcg, work: 0 };
+  const igvInt = integrate(a0.rh, rt, () => igvChord, () => F.v('tcStator'), () => 1, 0);
+  const igv: FanRow = { id: 'IGV', label: 'Inlet guide vanes', kind: 'igv', stage: 0, Z: Zi, x0: 0, x1: 0, xc: 0, width: igvChord, rh0: a0.rh, rh1: a0.rh, rt, rt1: rt, sections: igvSections, bladeMass: igvInt.mass, solidMass: igvInt.solid, pull: 0, rootStress: 0, rcg: igvInt.rcg, work: 0 };
 
   // Axial stacking, x = 0 at the first rotor's leading edge.
   const gap = F.v('gap');
@@ -268,7 +283,7 @@ export function designFan(cycle: CycleResult = runCycle(F135())): FanDesign {
   }
   for (const r of rows) r.xc = (r.x0 + r.x1) / 2;
   const S3 = stators[2];
-  const splitter = { x: S3.x1 + gap * S3.width, r: Math.sqrt(S3.rh1 ** 2 + (rt * rt - S3.rh1 ** 2) / (1 + F.v('cyc.bpr'))) };
+  const splitter = { x: S3.x1 + gap * S3.width, r: Math.sqrt(S3.rh1 ** 2 + (S3.rt1 ** 2 - S3.rh1 ** 2) / (1 + F.v('cyc.bpr'))) };
   const noseLen = F.v('noseLength') * a0.rh;
   const nose = { x0: igv.x0 - noseLen, x1: igv.x0, r: a0.rh };
 
@@ -304,7 +319,7 @@ export function designFan(cycle: CycleResult = runCycle(F135())): FanDesign {
   // Bearings: No. 1 roller in the front frame on the drive stub, No. 2 ball thrust bearing in the fan rear frame.
   const rotorMass = rotors.reduce((acc, R) => acc + R.Z * R.bladeMass, 0) + discs.reduce((acc, d) => acc + d.mass, 0);
   const Fr = (rotorMass * 9.80665 * F.v('gLimit')) / 2;
-  const fanThrust = rotors.reduce((acc, R) => { const a = at((R.stage - 1) / 3), b = at(R.stage / 3); return acc + (b.p - a.p) * Math.PI * (rt * rt - ((R.rh0 + R.rh1) / 2) ** 2); }, 0);
+  const fanThrust = rotors.reduce((acc, R) => { const a = at((R.stage - 1) / 3), b = at(R.stage / 3); return acc + (b.p - a.p) * Math.PI * (((a.rt + b.rt) / 2) ** 2 - ((R.rh0 + R.rh1) / 2) ** 2); }, 0);
   const lpt = lay.rows.filter((r) => r.kind === 'lpt');
   const lptArea = lpt.reduce((acc, r) => acc + Math.PI * (r.tip ** 2 - r.hub ** 2), 0) / Math.max(1, lpt.length);
   const lptThrust = (cycle.st['45'].pt - cycle.st['5'].pt) * lptArea;
@@ -336,14 +351,20 @@ export function designFan(cycle: CycleResult = runCycle(F135())): FanDesign {
   const shaft: Shaft = { ro, ri: kk * ro, torque: T, stubRo, stubRi: kk * stubRo, stubTorque: Tstub, x0: nose.x0, x1: shaftX1, xStub: rotors[0].x0, mass: 0 };
   shaft.mass = F.v('in718.rho') * Math.PI * ((shaft.x1 - shaft.xStub) * (ro * ro - shaft.ri ** 2) + (shaft.xStub - shaft.x0) * (stubRo * stubRo - shaft.stubRi ** 2));
 
+  // Tip line: each row's tip from its leading to its trailing edge, flat across the gaps, then the
+  // case wall one cold tip clearance outside it.
+  const tip: [number, number][] = [];
+  for (const r of rows) tip.push([r.x0, r.rt], [r.x1, r.rt1]);
+  tip.push([splitter.x, S3.rt1]);
+  const kc = 1 + F.v('tipClearance'), caseRi = rt * kc;
+
   // Fan case: containment over each rotor, pressure hoop elsewhere, never below the minimum gauge.
-  const caseRi = rt * (1 + F.v('tipClearance'));
   const hoopAllow = F.v('ti.fty') / 1.5;
   const zones: CaseZone[] = rows.map((r, j) => {
     const x0 = j === 0 ? r.x0 : rows[j - 1].x1 + gap * rows[j - 1].width;
     const x1 = j === rows.length - 1 ? splitter.x : r.x1 + gap * r.width;
     const p = at(Math.max(0, r.stage) / 3).pt;
-    const tP = (p * caseRi) / hoopAllow;
+    const tP = (p * r.rt * kc) / hoopAllow;
     let t = Math.max(tP, F.v('caseGauge')), why: CaseZone['why'] = tP > F.v('caseGauge') ? 'pressure' : 'gauge';
     if (r.kind === 'rotor') {
       const tipS = r.sections[2];
@@ -354,7 +375,8 @@ export function designFan(cycle: CycleResult = runCycle(F135())): FanDesign {
     }
     return { over: r.id, x0, x1, t, why };
   });
-  const fanCase: FanCase = { ri: caseRi, x0: zones[0].x0, x1: splitter.x, zones, mass: zones.reduce((acc, z) => acc + ti * 2 * Math.PI * (caseRi + z.t / 2) * z.t * (z.x1 - z.x0), 0) };
+  const line: [number, number][] = [[zones[0].x0, caseRi], ...tip.map(([x, r]) => [x, r * kc] as [number, number])];
+  const fanCase: FanCase = { ri: caseRi, line, x0: zones[0].x0, x1: splitter.x, zones, mass: zones.reduce((acc, z) => acc + ti * 2 * Math.PI * (radiusAt(line, (z.x0 + z.x1) / 2) + z.t / 2) * z.t * (z.x1 - z.x0), 0) };
 
   // Hub line.
   const hub: [number, number][] = [[nose.x0, 0]];
@@ -363,7 +385,7 @@ export function designFan(cycle: CycleResult = runCycle(F135())): FanDesign {
   hub.push([splitter.x, S3.rh1]);
 
   const mass = rows.reduce((acc, r) => acc + r.Z * r.bladeMass, 0) + discs.reduce((acc, d) => acc + d.mass, 0) + shaft.mass + fanCase.mass;
-  const out: FanDesign = { F, cycle, rt, omega, rpm, igv, rotors, stators, rows, discs, shaft, bearings, fanCase, splitter, nose, hub, mass };
+  const out: FanDesign = { F, cycle, rt, omega, rpm, igv, rotors, stators, rows, discs, shaft, bearings, fanCase, splitter, nose, hub, tip, mass };
   record(out);
   return out;
 }
@@ -375,7 +397,7 @@ function record(d: FanDesign) {
   const geo = ['gap', 'arRotor', 'arStator', 'chordTaper'];
   for (const r of d.rows) {
     const P = `fan.${r.id}`;
-    const rule = r.kind === 'rotor' ? ['dfRotor', 'sigmaTipMin', 'arRotor', 'chordTaper'] : r.kind === 'stator' ? ['dfStator', 'sigmaStatorMin', 'arStator'] : ['igvSolidity', 'igvAr'];
+    const rule = r.kind === 'rotor' ? ['dfRotor', 'sigmaTipMin', 'arRotor', 'chordTaper'] : r.kind === 'stator' ? ['dfStator', 'sigmaStatorMin', 'arStator', 'statorChordMin'] : ['igvSolidity', 'igvAr'];
     const zHow = r.kind === 'rotor' ? 'Most blades any section needs for its diffusion factor, or the tip solidity minimum, rounded up.'
       : r.kind === 'stator' ? 'Most vanes the diffusion factor or the mid-span minimum needs, then raised until it shares no factor with its rotors.'
       : 'Mid-span solidity rule, raised until it shares no factor with the first rotor.';

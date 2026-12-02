@@ -11,7 +11,7 @@ export function gaSheet(e: EngineDesign): Sheet {
   const sil = engineSilhouette(e);
 
   // Half section over half elevation.
-  const sv = b.view('Half section, half elevation', 'section', [62, 290], 10, [20, 225, 590, 400]);
+  const sv = b.view('Half section, half elevation', 'section', [305 - ((e.x0 + e.x9 + 0.1) / 2) * 100, 290], 10, [20, 225, 590, 400]);
   fanSection(sv, f, { bearings: true });
   // Core gas path.
   const core = e.rows, hpc = core.filter((r) => r.kind === 'hpc');
