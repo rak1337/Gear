@@ -288,6 +288,14 @@ export const SOURCES: Source[] = [
     note: 'Textbook. Specific-heat polynomials for air and kerosene combustion products (section 3).',
   },
   {
+    id: 'gri-mech',
+    title: 'GRI-Mech 3.0 thermodynamic data (NASA 7-coefficient polynomials)',
+    publisher: 'G. P. Smith et al., Gas Research Institute 1999; as converted in Cantera gri30.yaml',
+    url: 'https://raw.githubusercontent.com/Cantera/cantera/main/data/gri30.yaml',
+    grade: 'analyst',
+    note: 'Open combustion mechanism. Specific heat of N2, O2, Ar, CO2 and H2O to 3,500 K, used for the gas above 2,000 K.',
+  },
+  {
     id: 'saravanamuttoo',
     title: 'Gas Turbine Theory',
     publisher: 'H. I. H. Saravanamuttoo, G. F. C. Rogers, H. Cohen and P. V. Straznicky, Pearson',

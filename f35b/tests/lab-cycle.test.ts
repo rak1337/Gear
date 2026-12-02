@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { atmosphere } from '../src/lab/atmosphere';
 import { constantGas, variableGas } from '../src/lab/gas';
-import { runCycle, shockRecovery, type CycleInputs } from '../src/lab/cycle';
+import { runCycle, stoichAbTemp, shockRecovery, type CycleInputs } from '../src/lab/cycle';
 import { F135, INPUTS, preset, TARGETS } from '../src/spec/cycle';
 import { sourceById } from '../src/spec/sources';
 import { claim } from '../src/spec/f35b';
@@ -212,12 +212,27 @@ describe('F135-PW-600 defaults', () => {
 
   it('owe the military-power gap to a smaller afterburner boost than published', () => {
     // With the flow fitted to the wet figure, dry lands high exactly when the model's wet over dry
-    // ratio falls short of the published one. The afterburner is held to 2,200 K, where the gas
-    // tables end; that is the stated cause in the lab's calibration note.
+    // ratio falls short of the published one. The afterburner is held to 2,200 K; that is the
+    // stated cause in the lab's calibration note.
     const dry = runCycle(F135()), wet = runCycle({ ...F135(), afterburner: true });
     const model = wet.thrust / dry.thrust, pub = TARGETS.wet.value / TARGETS.dry.value;
     expect(model).toBeLessThan(pub);
     expect(wet.inputs.abTemp).toBe(2200);
+  });
+
+  it('cannot close that gap with a hotter afterburner: it runs out of oxygen first', () => {
+    // The stated cause in the calibration note. At the stoichiometric limit the boost still falls
+    // short of the published ratio.
+    const dry = runCycle(F135()), pub = TARGETS.wet.value / TARGETS.dry.value;
+    const at = (T: number) => runCycle({ ...F135(), afterburner: true, abTemp: T });
+    const Tmax = stoichAbTemp(F135());
+    expect(Tmax).toBeGreaterThan(2250);
+    expect(Tmax).toBeLessThan(2400);
+    expect(at(Tmax - 1).warnings.map((w) => w.code)).not.toContain('stoich');
+    expect(at(Tmax + 1).warnings.map((w) => w.code)).toContain('stoich');
+    expect(at(Tmax).st['7'].f).toBeCloseTo(0.0676, 4);
+    expect(at(Tmax).thrust / dry.thrust).toBeLessThan(pub);
+    expect(at(Tmax).thrust / dry.thrust).toBeGreaterThan(at(2200).thrust / dry.thrust);
   });
 
   it('have a plausible fan-face flow per unit area and fuel burn', () => {

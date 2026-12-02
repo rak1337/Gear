@@ -6,7 +6,7 @@ import { INPUTS, PRESETS, TARGETS, F135, type InputKey, type InputSpec, type Pre
 import { sourceById, type Grade } from '../spec/sources';
 import { UNITS, claim, si } from '../spec/f35b';
 import { hover } from './hover';
-import { runCycle, SFC_TO_LB_LBF_H, type CycleInputs, type CycleResult, type StationId } from './cycle';
+import { runCycle, stoichAbTemp, SFC_TO_LB_LBF_H, type CycleInputs, type CycleResult, type StationId } from './cycle';
 import { variableGas } from './gas';
 import { heat } from './scene';
 import type { Layout } from './hardware';
@@ -135,7 +135,7 @@ function calibration(): HTMLElement {
       el('tbody', {},
         el('tr', {}, el('th', {}, 'Afterburner'), el('td', {}, `${lbf(wet.thrust)} lbf`), el('td', {}, `${lbf(TARGETS.wet.value)} lbf `, chip(TARGETS.wet.grade)), el('td', {}, pct(wet.thrust, TARGETS.wet.value))),
         el('tr', {}, el('th', {}, 'Military'), el('td', {}, `${lbf(dry.thrust)} lbf`), el('td', {}, `${lbf(TARGETS.dry.value)} lbf `, chip(TARGETS.dry.grade)), el('td', {}, pct(dry.thrust, TARGETS.dry.value))))),
-    el('p', {}, `Air flow is fitted so full afterburner gives the published figure; the official figure is only “more than 40,000 lbf”. Military power then lands high because the model’s afterburner adds less: it lifts thrust ${(wet.thrust / dry.thrust).toFixed(2)} times against ${(TARGETS.wet.value / TARGETS.dry.value).toFixed(2)} published, held to ${wet.inputs.abTemp.toLocaleString('en-US')} K where the gas tables end. Typical bleed air and accessory power were tried and close only a small part of the gap, so they are left out.`));
+    el('p', {}, `Air flow is fitted so full afterburner gives the published figure; the official figure is only “more than 40,000 lbf”. Military power then lands high because the model’s afterburner adds less: it lifts thrust ${(wet.thrust / dry.thrust).toFixed(2)} times against ${(TARGETS.wet.value / TARGETS.dry.value).toFixed(2)} published, held to ${wet.inputs.abTemp.toLocaleString('en-US')} K. Running it at the stoichiometric limit, about ${(Math.round(stoichAbTemp(F135()) / 10) * 10).toLocaleString('en-US')} K, closes only part of the gap, and the air flow refitted to match would fall below what a fan this size passes. Typical bleed air and accessory power were tried and close only a small part of the gap, so they are left out.`));
 }
 
 /** The F135 in powered lift against the published lift system figures, worked out once. */

@@ -415,6 +415,14 @@ export function normalise(inp: CycleInputs): CycleInputs {
 /** Runs the cycle. With `fanMode` 'match', the fan pressure ratio is found so the bypass and core
  *  streams reach the mixer at equal total pressure, which keeps mixing losses low; it is how
  *  mixed-flow engines are laid out (Mattingly, mixed-flow turbofan analysis). */
+/** Hottest afterburner exit temperature these inputs allow before the afterburner needs more fuel than the oxygen left can burn. */
+export function stoichAbTemp(inp: CycleInputs): number {
+  const rich = (T: number) => runCycle({ ...inp, afterburner: true, abTemp: T }).warnings.some((w) => w.code === 'stoich');
+  let lo = 1000, hi = 4000;
+  for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (rich(m)) hi = m; else lo = m; }
+  return lo;
+}
+
 export function runCycle(raw: CycleInputs, opts: CycleOptions = {}): CycleResult {
   const gas = opts.gas ?? defaultGas;
   const inp = normalise(raw);
