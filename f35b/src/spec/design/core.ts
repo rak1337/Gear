@@ -145,7 +145,7 @@ export function designCore(e: EngineDesign): CoreDesign {
   // σ = ρ ω² (rt² − rh²)/2 · (1 + taper)/2; section area ⅔·t·c at the root, tapering to the tip.
   const taper = R('taper');
   for (const r of rows) {
-    const rho = F.v(r.mat === 'ti' ? 'ti.rho' : 'ni.rho'), matF = r.mat === 'ti' ? 'ti.rho' : 'ni.rho';
+    const rho = F.v(r.mat === 'ti' ? 'ti.rho' : 'in718.rho'), matF = r.mat === 'ti' ? 'ti.rho' : 'in718.rho';
     const c = r.shape.chord, h = r.rt - r.rh, area = (2 / 3) * r.shape.tc * c * c;
     const tcRule = r.module === 'hpc' ? 'core.rule.hpcTc' : 'core.rule.turbTc';
     D(`core.${r.id}.mass`, `${r.label}: mass of one`, rho * area * h * (1 + taper) / 2, 'kg', [`core.${r.id}.chord`, `core.${r.id}.rh`, `core.${r.id}.rt`, matF, tcRule, 'core.rule.taper'],
@@ -155,8 +155,8 @@ export function designCore(e: EngineDesign): CoreDesign {
     D(`core.${r.id}.Utip`, `${r.label}: tip speed`, w * r.rt, 'm/s', [wId, `core.${r.id}.rt`], 'Spool speed times tip radius.');
     const sigma = rho * w * w * ((r.rt ** 2 - r.rh ** 2) / 2) * (1 + taper) / 2;
     D(`core.${r.id}.sigma`, `${r.label}: root stress at design speed`, sigma, 'Pa', [wId, `core.${r.id}.rh`, `core.${r.id}.rt`, matF, 'core.rule.taper'], 'Centrifugal pull of a tapered blade over its root section: ρω²(rt² − rh²)/2 · (1 + taper)/2.');
-    const allow = r.module === 'hpc' ? F.v(r.mat === 'ti' ? 'ti.fty' : 'ni.fty') * R('bladeSF') : R('creep');
-    D(`core.${r.id}.allow`, `${r.label}: root stress limit`, allow, 'Pa', r.module === 'hpc' ? [r.mat === 'ti' ? 'ti.fty' : 'ni.fty', 'core.rule.bladeSF'] : ['core.rule.creep'],
+    const allow = r.module === 'hpc' ? F.v(r.mat === 'ti' ? 'ti.fty' : 'in718.fty') * R('bladeSF') : R('creep');
+    D(`core.${r.id}.allow`, `${r.label}: root stress limit`, allow, 'Pa', r.module === 'hpc' ? [r.mat === 'ti' ? 'ti.fty' : 'in718.fty', 'core.rule.bladeSF'] : ['core.rule.creep'],
       r.module === 'hpc' ? 'Yield over the safety factor.' : 'The creep limit for a cooled turbine blade.');
   }
   for (const m of ['hpc', 'hpt', 'lpt'] as const) {

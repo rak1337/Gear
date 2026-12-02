@@ -30,7 +30,7 @@ describe('combustor sizing', () => {
   it('keeps the diffuser case hoop stress under its proof limit at compressor delivery pressure', () => {
     const s = F.v('core.burner.caseSigma');
     expect(s).toBeCloseTo((cyc.st['3'].pt * b.case.r[0]) / b.case.t, 3);
-    expect(s).toBeLessThan(F.v('ni.fty') / F.v('core.rule.proof'));
+    expect(s).toBeLessThan(F.v('in718.fty') / F.v('core.rule.proof'));
   });
 
   it('puts the dome ahead of the liners and the injector tips at the dome', () => {
