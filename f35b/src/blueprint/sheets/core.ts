@@ -48,7 +48,7 @@ export function turboSheet(e: EngineDesign, c: CoreDesign, mod: CoreModule, of: 
 
   // Half section.
   const sc = Math.max(fitScale(x1 - x0 + 0.04, 320), fitScale(rTop - rBase, 150));
-  const sv = b.view('Section A-A', 'section', [45 - (x0 * 1000) / sc, 312 - (((rTop + rBase) / 2) * 1000) / sc], sc, [30, 205, 390, 405]);
+  const sv = b.view('Section A-A', 'section', [210 - (((x0 + x1) / 2) * 1000) / sc, 312 - (((rTop + rBase) / 2) * 1000) / sc], sc, [30, 205, 390, 405]);
   for (const r of rows) sv.poly(rowPoly(r), true, r.kind === 'rotor' ? 'outline' : 'thin');
   for (const d of discs) for (const p of corePolys(rowOf(d), d)) sv.cut(p, 45, 1.2);
   for (let i = 0; i + 1 < discs.length; i++) {
@@ -88,7 +88,7 @@ export function turboSheet(e: EngineDesign, c: CoreDesign, mod: CoreModule, of: 
   // Exploded: rows and discs pulled apart along the axis, ballooned to the parts list.
   const gap = (x1 - x0) * 0.08, span = x1 - x0 + gap * rows.length;
   const esc = Math.max(fitScale(span, 340), fitScale(rTop - rBase, 62));
-  const ev = b.view('Exploded', 'exploded', [40 - (x0 * 1000) / esc, 114 - (rBase * 1000) / esc], esc, [30, 108, 390, 198]);
+  const ev = b.view('Exploded', 'exploded', [210 - (((x0 + x0 + span) / 2) * 1000) / esc, 114 - (rBase * 1000) / esc], esc, [30, 108, 390, 198]);
   const parts: PartRow[] = [];
   rows.forEach((r, i) => {
     const dx = gap * (i + 1), sh = (pts: P[]) => pts.map(([x, y]) => [x + dx, y] as P);

@@ -9,5 +9,5 @@ import { turboSheet } from './core';
 
 export function sheets(): Sheet[] {
   const e = designEngine(), c = designCore(e);
-  return [gaSheet(e), fanAssembly(e.fan), fanBlades(e.fan), fanVanes(e.fan), fanStructure(e.fan), turboSheet(e, c, 'hpc', 9)];
+  return [gaSheet(e), fanAssembly(e.fan), fanBlades(e.fan), fanVanes(e.fan), fanStructure(e.fan), turboSheet(e, c, 'hpc', 9), turboSheet(e, c, 'hpt', 9), turboSheet(e, c, 'lpt', 9)];
 }
