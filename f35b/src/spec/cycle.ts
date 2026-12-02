@@ -8,7 +8,7 @@
 import type { CycleInputs } from '../lab/cycle';
 import type { Grade } from './sources';
 
-export type InputKey = Exclude<keyof CycleInputs, 'fanMode' | 'nozzle' | 'afterburner'>;
+export type InputKey = Exclude<keyof CycleInputs, 'fanMode' | 'nozzle' | 'afterburner' | 'offtake' | 'rollFrac'>;
 
 export interface InputSpec {
   key: InputKey;
@@ -34,6 +34,11 @@ export const TARGETS = {
   wet: { value: 41000 * LBF, shown: '41,000 lbf (182 kN) afterburner', grade: 'analyst' as Grade, sources: ['wiki-f135'] },
   official: { value: 40000 * LBF, shown: 'more than 40,000 lbf (178 kN)', grade: 'official' as Grade, sources: ['codeone'] },
 };
+
+/** The powered-lift (hover) point: dry, static, sea level, with the published powered-lift bypass
+ *  and overall pressure ratios. The lift fan's shaft power and the roll post thrust come from the
+ *  lift claims in f35b.ts. */
+export const HOVER = { bpr: 0.51, opr: 29, grade: 'analyst' as Grade, sources: ['wiki-f135'] };
 
 
 const K = (v: number) => v - 273.15;

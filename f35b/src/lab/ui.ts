@@ -4,7 +4,8 @@
 
 import { INPUTS, PRESETS, TARGETS, F135, type InputKey, type InputSpec, type PresetId } from '../spec/cycle';
 import { sourceById, type Grade } from '../spec/sources';
-import { UNITS } from '../spec/f35b';
+import { UNITS, claim, si } from '../spec/f35b';
+import { hover } from './hover';
 import { runCycle, SFC_TO_LB_LBF_H, type CycleInputs, type CycleResult, type StationId } from './cycle';
 import { variableGas } from './gas';
 import { heat } from './scene';
@@ -137,6 +138,23 @@ function calibration(): HTMLElement {
     el('p', {}, 'Air flow is fitted so full afterburner gives the published figure; the official figure is only “more than 40,000 lbf”. Military power then lands high: the model runs it at the same turbine temperature as full afterburner and leaves out bleed air and the power taken off for the lift fan and the aircraft.'));
 }
 
+/** The F135 in powered lift against the published lift system figures, worked out once. */
+function hoverCalibration(): HTMLElement {
+  const h = hover(), c = (id: string) => claim(id).grade as Grade;
+  const row = (label: string, model: number, pub: number, grade: Grade, modelled = true) =>
+    el('tr', {}, el('th', {}, label), el('td', {}, modelled ? `${lbf(model)} lbf` : '(published)'), el('td', {}, `${lbf(pub)} lbf `, chip(grade)), el('td', {}, modelled ? pct(model, pub) : '—'));
+  return el('div', { class: 'calib' },
+    el('h3', {}, 'Powered lift (hover)'),
+    el('table', {},
+      el('thead', {}, el('tr', {}, el('th', {}, ''), el('th', {}, 'Model'), el('th', {}, 'Published'), el('th', {}, 'Off by'))),
+      el('tbody', {},
+        row('Swivel nozzle', h.nozzle, si('nozzleLift'), c('nozzleLift')),
+        row('Roll post, each', h.rollEach, si('rollPost'), c('rollPost'), false),
+        row('Lift fan', h.liftFan, si('fanThrust'), c('fanThrust'), false),
+        row('All together', h.total, si('liftTotal'), c('liftTotal')))),
+    el('p', {}, `The same engine dry, standing still at sea level, with the powered-lift bypass ratio of ${h.cycle.inputs.bpr} and pressure ratio of ${h.cycle.inputs.opr}. The LP turbine now drives the fan and the lift fan's ${Math.round(si('shaftPower') / UNITS.HP).toLocaleString('en-US')} shp, so it takes more out of the core stream and the swivel nozzle gets less. ${Math.round(h.rollFrac * 100)} % of the bypass air goes out of the roll posts, the share that gives each post its published thrust. Read as the thrust of both posts instead, the swivel nozzle would be off by ${pct(h.nozzleIfBoth, si('nozzleLift'))} rather than ${pct(h.nozzle, si('nozzleLift'))}, so the cycle backs the trade press reading of the figure as per post. The lift fan's own thrust is the published figure: its aerodynamics are not modelled.`));
+}
+
 export interface ResultsPanel { el: HTMLElement; sync(r: CycleResult, s: LabState): void }
 
 export function resultsPanel(): ResultsPanel {
@@ -147,6 +165,7 @@ export function resultsPanel(): ResultsPanel {
     el('h3', {}, 'Temperature against entropy'), chart.el,
     el('p', { class: 'hint' }, 'Each dot is a station. Compression climbs a little to the right, burning runs up an isobar, expansion drops back. The area inside is the work the cycle gives.'),
     calibration(),
+    hoverCalibration(),
     el('p', { class: 'hint design-point' }, 'Every run is a design point: change an input and you get a different engine designed for that condition, not this one throttled. Off-design component maps are not public and are not modelled.'));
   const fig = (label: string, value: string, unit = '', big = false) =>
     el('div', { class: big ? 'fig big' : 'fig' }, el('span', { class: 'label' }, label), el('span', { class: 'value' }, value, unit ? el('small', {}, ` ${unit}`) : ''));

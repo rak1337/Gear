@@ -14,7 +14,9 @@
 // Simplifications, each stated where it is made: compressors and turbines use polytropic
 // efficiency; turbine cooling air is taken from the compressor exit and returned in one stream
 // after the HP turbine, doing work only in the LP turbine; the mixer is a constant-area mixer of
-// two streams at equal static pressure; customer bleed and accessory power are left out.
+// two streams at equal static pressure; customer bleed and accessory power are left out. In powered
+// lift, the LP spool also drives the lift fan (`offtake`) and part of the bypass air leaves through
+// the roll posts (`rollFrac`), each expanded to ambient through a convergent nozzle.
 
 import { atmosphere } from './atmosphere';
 import { gamma, variableGas, type Gas } from './gas';
@@ -74,6 +76,10 @@ export interface CycleInputs {
   hpcStages: number;
   hptStages: number;
   lptStages: number;
+  /** Shaft power taken off the LP spool for the lift fan, W. Zero in wing-borne flight. */
+  offtake?: number;
+  /** Fraction of the bypass air bled to the two roll posts. Zero in wing-borne flight. */
+  rollFrac?: number;
 }
 
 export type StationId = '0' | '2' | '13' | '21' | '3' | '4' | '44' | '45' | '5' | '16' | '6' | '7' | '8' | '9';
@@ -110,7 +116,9 @@ export interface CycleResult {
   fanPR: number;
   hpcPR: number;
   /** Shaft powers, W. */
-  power: { fan: number; hpc: number; hpt: number; lpt: number };
+  power: { fan: number; hpc: number; hpt: number; lpt: number; offtake: number };
+  /** Roll post stream, both posts together: air flow kg/s and thrust N. */
+  roll: { m: number; thrust: number; V: number };
   /** Fuel flows, kg/s. */
   fuel: { burner: number; afterburner: number; total: number };
   /** Net thrust, N, and its gross momentum and pressure terms. */
@@ -206,11 +214,13 @@ function cycleAt(inp: CycleInputs, fanPR: number, gas: Gas): CycleResult {
   st['0'].m = m0;
   put('2', Tt0, pt2, m0, 0);
   const mCore = m0 / (1 + inp.bpr);
-  const mBypass = m0 - mCore;
+  const mFanBypass = m0 - mCore;
+  const mRoll = mFanBypass * (inp.rollFrac ?? 0);
+  const mBypass = mFanBypass - mRoll;
 
   // 13 / 21: the fan compresses both streams.
   const Tt13 = poly(Tt0, 0, fanPR, inp.eFan);
-  put('13', Tt13, pt2 * fanPR, mBypass, 0);
+  put('13', Tt13, pt2 * fanPR, mFanBypass, 0);
   put('21', Tt13, pt2 * fanPR, mCore, 0);
 
   // 3: compressor exit.
@@ -236,7 +246,8 @@ function cycleAt(inp: CycleInputs, fanPR: number, gas: Gas): CycleResult {
   const hpc = mCore * (gas.h(Tt3, 0) - gas.h(Tt13, 0));
   const fan = m0 * (gas.h(Tt13, 0) - gas.h(Tt0, 0));
   const hpt = hpc / inp.etaMech;
-  const lpt = fan / inp.etaMech;
+  const offtake = inp.offtake ?? 0;
+  const lpt = (fan + offtake) / inp.etaMech;
 
   // 44: HP turbine exit.
   const x44 = expand(Tt4, f4, hpt / m4, inp.eHpt);
@@ -251,6 +262,18 @@ function cycleAt(inp: CycleInputs, fanPR: number, gas: Gas): CycleResult {
   const x5 = expand(Tt45, f45, lpt / m45, inp.eLpt);
   put('5', x5.Tt, st['45'].pt / x5.ratio, m45, f45);
   if (x44.Tt < 300 || x5.Tt < 250) warn('turbine', 'The turbines cannot extract the power the compressors need at this turbine inlet temperature.');
+
+  // Roll posts: bypass air ducted out after the fan, expanded to ambient through convergent nozzles.
+  let rollThrust = 0, Vroll = 0;
+  if (mRoll > 0) {
+    const ptR = st['13'].pt * inp.piBypass, gR = gamma(gas, Tt13, 0);
+    const critR = ((gR + 1) / 2) ** (gR / (gR - 1));
+    const pR = ptR / amb.p >= critR ? ptR / critR : amb.p;
+    const TR = gas.tFromPhi(gas.phi(Tt13, 0) - R(0) * Math.log(ptR / pR), 0);
+    Vroll = Math.sqrt(Math.max(0, 2 * (gas.h(Tt13, 0) - gas.h(TR, 0))));
+    const AR = Vroll > 0 ? (mRoll * R(0) * TR) / (pR * Vroll) : 0;
+    rollThrust = mRoll * Vroll + (pR - amb.p) * AR;
+  }
 
   // 16: bypass duct exit.
   put('16', Tt13, st['13'].pt * inp.piBypass, mBypass, 0);
@@ -279,7 +302,7 @@ function cycleAt(inp: CycleInputs, fanPR: number, gas: Gas): CycleResult {
     b16.M = M16; b16.p = p16; b16.A = A16;
     // Energy: mass-weighted enthalpy. Momentum: the impulse p A (1 + γ M²) is conserved.
     m6 = c5.m + b16.m;
-    f6 = fuelBurner / m0;
+    f6 = fuelBurner / (m0 - mRoll);
     Tt6 = gas.tFromH((c5.m * gas.h(c5.Tt, c5.f) + b16.m * gas.h(b16.Tt, 0)) / m6, f6);
     const I = p5 * A5 * (1 + gC * M5 * M5) + p16 * A16 * (1 + gB * M16 * M16);
     const A6 = A5 + A16;
@@ -304,7 +327,7 @@ function cycleAt(inp: CycleInputs, fanPR: number, gas: Gas): CycleResult {
     if (inp.abTemp <= Tt6) warn('ab', 'The afterburner temperature is below the mixed gas temperature, so it adds nothing.');
     else {
       const df = burnTo(gas, gas.h(Tt6, f6), f6, inp.abTemp, inp.etaAb, inp.lhv);
-      fuelAb = df * m0;
+      fuelAb = df * (m0 - mRoll);
       f7 = f6 + df;
       Tt7 = inp.abTemp;
       pt7 = pt6 * inp.piAbWet;
@@ -340,11 +363,11 @@ function cycleAt(inp: CycleInputs, fanPR: number, gas: Gas): CycleResult {
 
   const gross = m7 * V9 + (p9 - amb.p) * A9;
   const ram = m0 * V0;
-  const thrust = gross - ram;
+  const thrust = gross + rollThrust - ram;
   const fuel = fuelBurner + fuelAb;
-  const dKE = 0.5 * (m7 * V9 * V9 - m0 * V0 * V0);
+  const dKE = 0.5 * (m7 * V9 * V9 + mRoll * Vroll * Vroll - m0 * V0 * V0);
   const heat = fuel * inp.lhv;
-  const etaThermal = heat > 0 ? dKE / heat : 0;
+  const etaThermal = heat > 0 ? (dKE + offtake) / heat : 0;
   const etaPropulsive = dKE > 0 ? (thrust * V0) / dKE : 0;
 
   const per = (pr: number, n: number) => (n > 0 ? pr ** (1 / n) : 1);
@@ -363,7 +386,8 @@ function cycleAt(inp: CycleInputs, fanPR: number, gas: Gas): CycleResult {
   return {
     ok, inputs: inp, st, stations: order.map((k) => st[k]),
     fanPR, hpcPR,
-    power: { fan, hpc, hpt, lpt },
+    power: { fan, hpc, hpt, lpt, offtake },
+    roll: { m: mRoll, thrust: rollThrust, V: Vroll },
     fuel: { burner: fuelBurner, afterburner: fuelAb, total: fuel },
     thrust, gross, ram,
     specificThrust: thrust / m0,
