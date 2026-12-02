@@ -5,7 +5,7 @@
 // typical-practice rule or derived from those, and graded so.
 
 import type { EngineDesign } from './engine';
-import { claim, si } from '../f35b';
+import { claim, si, ROLL_POSTS } from '../f35b';
 import { DETAIL, LAYOUT } from '../geometry';
 
 export interface LiftStage { id: string; label: string; y0: number; y1: number; Z: number; chord: number; spin: 1 | -1 }
@@ -127,8 +127,10 @@ export function designLift(e: EngineDesign): LiftDesign {
   let p: number, Tst: number, V: number;
   if (s13.pt / p0 > crit) { p = s13.pt / crit; Tst = (s13.Tt * 2) / (g + 1); V = Math.sqrt(g * R * Tst); }
   else { p = p0; Tst = s13.Tt * (p0 / s13.pt) ** ((g - 1) / g); V = Math.sqrt(2 * cp * (s13.Tt - Tst)); }
-  const rho = p / (R * Tst), Aroll = Troll / (rho * V * V + p - p0);
-  D('lift.roll.A', 'Roll post nozzle area, each', Aroll, 'm2', ['lift.roll.T', 'cyc.bpr', 'cyc.m'], 'Bypass air at the cycle’s fan exit state expanded to ambient (choked if the pressure ratio allows): T / (ρV² + p − p0).');
+  A('lift.rule.rollShare', 'Posts sharing the published roll post thrust', ROLL_POSTS.reading === 'both' ? ROLL_POSTS.n : 1, 'count', ROLL_POSTS.sources, 'Read as the pair: with the fan and swivel nozzle figures it then makes the 40,000 lbf total.');
+  const Teach = D('lift.roll.Teach', 'Roll post thrust, each', Troll / F.v('lift.rule.rollShare'), 'N', ['lift.roll.T', 'lift.rule.rollShare'], 'Published roll post thrust over the posts sharing it.');
+  const rho = p / (R * Tst), Aroll = Teach / (rho * V * V + p - p0);
+  D('lift.roll.A', 'Roll post nozzle area, each', Aroll, 'm2', ['lift.roll.Teach', 'cyc.bpr', 'cyc.m'], 'Bypass air at the cycle’s fan exit state expanded to ambient (choked if the pressure ratio allows): T / (ρV² + p − p0).');
   D('lift.roll.d', 'Roll post nozzle diameter', 2 * Math.sqrt(Aroll / Math.PI), 'm', ['lift.roll.A'], 'Round nozzle of that area.');
 
   return {

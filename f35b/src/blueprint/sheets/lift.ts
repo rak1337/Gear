@@ -260,7 +260,7 @@ export function liftDriveSheet(e: EngineDesign, L: LiftDesign, sheetNo: string):
   pv.poly([[-duct, duct / 2], [duct * 2.5, duct / 2], [duct * 2.5 + dR / 2, -dR * 1.4], [duct * 2.5 - dR / 2, -dR * 1.4], [duct * 2.5 - dR / 2, -duct / 2], [-duct, -duct / 2]], true);
   pv.line([duct * 2.5 - dR / 2, -dR * 0.6], [duct * 2.5 + dR / 2, -dR * 0.3], 'outline');
   pv.dimX(duct * 2.5 - dR / 2, duct * 2.5 + dR / 2, -dR * 1.4, -dR * 1.4, -6, 'lift.roll.d', { prefix: 'Ø' });
-  pv.note([duct * 2.5, -dR * 0.45], -34, -14, 'Valve; thrust ', 'lift.roll.T');
+  pv.note([duct * 2.5, -dR * 0.45], -34, -14, 'Valve; thrust each ', 'lift.roll.Teach');
   pv.label('Roll post, C-C', [372, 206]);
 
   // Exploded drive line, left to right: gearbox, clutch, coupling, shaft, coupling.
@@ -282,7 +282,7 @@ export function liftDriveSheet(e: EngineDesign, L: LiftDesign, sheetNo: string):
   const row = (label: string, id: string, d?: number) => [label, { fig: id, d }];
   b.table(455, 290, [['Quantity', 96], ['Value', 34]], [
     row('Shaft power', 'lift.P'), row('Shaft speed', 'fan.omega'), row('Shaft torque', 'lift.shaft.T'), row('Torque per rotor', 'lift.gear.Qeach'),
-    row('Gearbox ratio', 'lift.gear.ratio', 2), row('Clutch faces', 'lift.clutch.faces', 0), row('Roll post area', 'lift.roll.A', 4), row('Roll post thrust', 'lift.roll.T'),
+    row('Gearbox ratio', 'lift.gear.ratio', 2), row('Clutch faces', 'lift.clutch.faces', 0), row('Roll post area', 'lift.roll.A', 4), row('Roll post thrust, each', 'lift.roll.Teach'),
   ], 5);
 
   return b.finish({

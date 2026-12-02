@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { designFan } from '../src/spec/design/fan';
 import { designEngine } from '../src/spec/design/engine';
 import { designLift, swivelExit } from '../src/spec/design/lift';
-import { si } from '../src/spec/f35b';
+import { si, rollPostEach } from '../src/spec/f35b';
 
 const fan = designFan();
 const eng = designEngine(fan);
@@ -80,9 +80,10 @@ describe('three-bearing swivel', () => {
 });
 
 describe('roll posts', () => {
-  it('sizes each post nozzle to give the published thrust from bypass air', () => {
+  it('sizes each post nozzle to give its share of the published thrust from bypass air', () => {
     const r = L.rollPost;
-    expect(r.A * (r.rho * r.V ** 2) + r.A * (r.p - r.p0)).toBeCloseTo(si('rollPost'), 3);
+    expect(r.A * (r.rho * r.V ** 2) + r.A * (r.p - r.p0)).toBeCloseTo(rollPostEach(), 3);
+    expect(F.v('lift.roll.Teach')).toBeCloseTo(rollPostEach(), 6);
     expect(F.get('lift.roll.A').grade).toBe('approx');
     expect(F.get('lift.roll.T').grade).toBe('analyst');
   });
