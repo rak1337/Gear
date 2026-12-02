@@ -289,6 +289,19 @@ export function designCore(e: EngineDesign): CoreDesign {
     ring: { x: nz.x0 + 0.03, r: augR, w: 0.06, t: 0.02 },
   };
 
+  // Augmentor and nozzle sizing: fuel per spray ring, the mixed-stream speed through the liner, the
+  // flameholder blockage, the nozzle areas and the case hoop stress.
+  const s6 = cyc.st['6'];
+  D('core.aug.fuel', 'Afterburner fuel flow', cyc.fuel.afterburner, 'kg/s', LAY, 'The cycle’s afterburner fuel flow at full reheat.');
+  D('core.aug.fuelRing', 'Fuel flow per spray ring', cyc.fuel.afterburner / aug.sprays.r.length, 'kg/s', ['core.aug.fuel', 'core.rule.sprayRings'], 'Shared evenly; in service the rings light in turn.');
+  D('core.aug.V', 'Mixed-stream speed in the augmentor', s6.m / ((s6.pt / (287.05 * s6.Tt)) * Math.PI * r7 * r7), 'm/s', ['core.aug.r7', ...LAY], 'Mixed flow over its total-state density and the liner area: slow enough for the gutters to hold a flame.');
+  const g = aug.gutters;
+  D('core.aug.blockage', 'Flameholder blockage', (g.n * g.w * (g.r1 - g.r0)) / (Math.PI * r7 * r7), '-', ['core.rule.gutters', 'core.aug.r7'], 'Frontal area of the radial gutters over the liner area.');
+  D('core.noz.A8', 'Nozzle throat area', Math.PI * nozzle.conv.r1 ** 2, 'm2', ['eng.r8'], 'From the throat radius.');
+  D('core.noz.A9', 'Nozzle exit area', Math.PI * nozzle.div.r1 ** 2, 'm2', ['eng.r9'], 'From the exit radius.');
+  D('core.noz.ratio', 'Nozzle area ratio', (nozzle.div.r1 / nozzle.conv.r1) ** 2, '-', ['core.noz.A8', 'core.noz.A9'], 'Exit over throat area.');
+  D('core.aug.caseSigma', 'Augmentor case hoop stress', (s6.pt * aug.case.r[0]) / aug.case.t, 'Pa', ['core.aug.caseR', 'core.rule.caseT', ...LAY], 'Thin-wall hoop stress pR/t at the mixed-stream total pressure.');
+
   // Bypass duct: the outer case from the fan case back over the core to the augmentor.
   const bypass: Shell = { x: [fx, ab.x0, ab.x0 + 0.35], r: [e.bypassOuter - caseT, e.bypassOuter - caseT, augR], t: caseT };
   D('core.bypass.r', 'Bypass duct inner radius', e.bypassOuter - caseT, 'm', ['eng.outerD', 'core.rule.caseT'], 'The case diameter behind the fan less the wall.');

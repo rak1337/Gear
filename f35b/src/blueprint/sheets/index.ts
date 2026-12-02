@@ -7,8 +7,9 @@ import { gaSheet } from './ga';
 import { fanAssembly, fanBlades, fanStructure, fanVanes } from './fan';
 import { turboSheet } from './core';
 import { burnerSheet } from './burner';
+import { augSheet } from './aug';
 
 export function sheets(): Sheet[] {
   const e = designEngine(), c = designCore(e);
-  return [gaSheet(e), fanAssembly(e.fan), fanBlades(e.fan), fanVanes(e.fan), fanStructure(e.fan), turboSheet(e, c, 'hpc', 9), burnerSheet(e, c, '7 of 9'), turboSheet(e, c, 'hpt', 9), turboSheet(e, c, 'lpt', 9)];
+  return [gaSheet(e), fanAssembly(e.fan), fanBlades(e.fan), fanVanes(e.fan), fanStructure(e.fan), turboSheet(e, c, 'hpc', 9), burnerSheet(e, c, '7 of 9'), turboSheet(e, c, 'hpt', 9), turboSheet(e, c, 'lpt', 9), augSheet(e, c, '10 of 10')];
 }
