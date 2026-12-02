@@ -5,6 +5,7 @@
 
 import * as THREE from 'three';
 import { walkParts, type Part } from './tree';
+import { childOffsets } from '../view/explode';
 
 /** Union of the leaf boxes of each part, at rest. */
 export function restBoxes(root: Part, geos: Map<string, THREE.BufferGeometry>): Map<Part, THREE.Box3> {
@@ -43,9 +44,13 @@ export function spreads(root: Part, boxes: Map<Part, THREE.Box3>): Map<Part, THR
       const shift = (pc.x - (x - gap) / 2) ;
       row.forEach((c, i) => stack.set(c, at[i] + shift - boxes.get(c)!.min.x));
     }
+    // A burst pushes each child straight out from the parent's centre, as the aircraft's own
+    // take-apart view does; children on the centre stack along the parent's thinnest axis.
+    const burst = p.spread === 'burst' ? childOffsets(boxes.get(p)!, p.children.map((c) => boxes.get(c)!)) : [];
     p.children.forEach((c, i) => {
       const cc = ctr(c), v = new THREE.Vector3(), dx = cc.x - pc.x;
       if (p.spread === 'stack') v.set(stack.get(c) ?? 0, 0, 0);
+      else if (p.spread === 'burst') v.copy(burst[i]);
       // A bolt runs right through its nut, so the first child (the bolt) backs out and the rest slide off.
       else if (p.spread === 'pull') v.set((i === 0 ? -1 : 1) * size.x * 1.2, 0, 0);
       else {

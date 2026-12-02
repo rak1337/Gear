@@ -23,5 +23,5 @@ const shots = (): Plugin => ({
 
 export default defineConfig({
   plugins: [shots()],
-  build: { rollupOptions: { input: { main: resolve(import.meta.dirname, 'index.html'), lab: resolve(import.meta.dirname, 'lab.html'), blueprints: resolve(import.meta.dirname, 'blueprints.html'), engine: resolve(import.meta.dirname, 'engine.html') } } },
+  build: { rollupOptions: { input: { main: resolve(import.meta.dirname, 'index.html'), lab: resolve(import.meta.dirname, 'lab.html'), blueprints: resolve(import.meta.dirname, 'blueprints.html'), engine: resolve(import.meta.dirname, 'engine.html'), aircraft: resolve(import.meta.dirname, 'aircraft.html') } } },
 });

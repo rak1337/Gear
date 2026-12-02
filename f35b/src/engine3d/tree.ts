@@ -8,10 +8,12 @@ import type { FanDesign, FanRow } from '../spec/design/fan';
 import type { FanParts, Joint, BearingParts } from '../spec/design/fanParts';
 import { blade, bolt, hex, merge, rect, revolve, rod, type XR } from './geometry';
 
-export type Mat = 'titanium' | 'nickel' | 'case' | 'steel' | 'chrome' | 'cage' | 'shaft' | 'spinner' | 'tbc' | 'hot';
+/** A studio material: the engine's own set, or any key a builder supplies its own material for. */
+export type Mat = 'titanium' | 'nickel' | 'case' | 'steel' | 'chrome' | 'cage' | 'shaft' | 'spinner' | 'tbc' | 'hot' | (string & {});
 /** How a part's children move apart when it is broken open. */
-export type Spread = 'stack' | 'radial' | 'pull';
-export type System = 'rotor' | 'stator' | 'case' | 'shaft' | 'fastener' | 'hot';
+export type Spread = 'stack' | 'radial' | 'pull' | 'burst';
+/** What a part belongs to, for the systems filter; the aircraft uses its own top-level groups. */
+export type System = 'rotor' | 'stator' | 'case' | 'shaft' | 'fastener' | 'hot' | (string & {});
 
 export interface Part {
   /** Path from the root: 'fan/stage2/r2/blade17'. */

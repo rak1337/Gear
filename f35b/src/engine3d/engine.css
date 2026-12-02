@@ -78,8 +78,8 @@ body.engine.look-xray { background: radial-gradient(110% 80% at 50% 45%, #fdfeff
 .card .note { margin: 10px 0 0; font-size: 12.5px; padding: 8px 10px; border-left: 2px solid var(--orange); background: rgba(255, 106, 26, 0.07); }
 .card .count { margin: 10px 0 0; }
 .card .figs { margin: 12px 0 0; padding: 0; list-style: none; border-top: 1px solid var(--pill-line); }
-.card .figs li { display: grid; grid-template-columns: 1fr auto; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--pill-line); font-size: 12.5px; }
-.card .figs b { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.card .figs li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--pill-line); font-size: 12.5px; }
+.card .figs b { font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; max-width: 15em; }
 .card .figs i { font-style: normal; font-family: var(--mono); font-size: 9px; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.55; margin-left: 6px; }
 .card .more { margin: 8px 0 0; }
 .card .row { display: flex; gap: 6px; margin-top: 12px; flex-wrap: wrap; }
@@ -111,3 +111,8 @@ body.engine.look-xray { background: radial-gradient(110% 80% at 50% 45%, #fdfeff
   .foot { display: none; }
   .systems { max-width: calc(100vw - 32px); overflow-x: auto; }
 }
+
+/* A link from a part's card to another page. */
+.card .row a.go { align-self: center; margin-left: 4px; font-size: 12.5px; font-weight: 600; color: var(--blue); text-decoration: none; }
+.card .row a.go:hover { text-decoration: underline; }
+.look-blueprint .card .row a.go { color: #9ec4ff; }

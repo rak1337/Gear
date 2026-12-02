@@ -34,6 +34,13 @@ function cutFaces<M extends THREE.Material>(m: M): M {
   return m;
 }
 
+/** A studio material for a builder's own parts: plain PBR with cut faces, optionally see-through. */
+export function studioMaterial(o: { color: THREE.ColorRepresentation; metalness: number; roughness: number; opacity?: number }): THREE.Material {
+  const m = cutFaces(new THREE.MeshStandardMaterial({ color: o.color, metalness: o.metalness, roughness: o.roughness }));
+  if (o.opacity !== undefined && o.opacity < 1) Object.assign(m, { transparent: true, opacity: o.opacity, depthWrite: false });
+  return m;
+}
+
 function studio(): Record<Mat, THREE.Material> {
   const std = (color: number, metalness: number, roughness: number) => cutFaces(new THREE.MeshStandardMaterial({ color, metalness, roughness }));
   return {
@@ -117,7 +124,7 @@ export class EngineScene {
   private openGoal = new Set<Part>();
   /** Spinning parts and how fast each turns, as a multiple of the base rate. */
   private spinning = new Map<Part, number>();
-  private studio = studio();
+  private studio: Record<Mat, THREE.Material>;
   private blue = cutFaces(new THREE.MeshBasicMaterial({ color: 0xffffff }));
   private ghostMat = ghost();
   private normalMat = cutFaces(new THREE.MeshNormalMaterial());
@@ -141,7 +148,14 @@ export class EngineScene {
   private goal: { target: THREE.Vector3; dist: number } | null = null;
   private ray = new THREE.Raycaster();
 
-  constructor(readonly canvas: HTMLCanvasElement, readonly root: Part, geos: Map<string, THREE.BufferGeometry>, rates: Record<'lp' | 'hp', number> = { lp: 1, hp: 1 }) {
+  constructor(readonly canvas: HTMLCanvasElement, readonly root: Part, geos: Map<string, THREE.BufferGeometry>, o: {
+    /** Spin rate of each spool, as a multiple of the base rate. */
+    rates?: Record<'lp' | 'hp', number>;
+    /** Materials for keys the studio set does not have. */
+    mats?: Record<string, THREE.Material>;
+  } = {}) {
+    const rates = o.rates ?? { lp: 1, hp: 1 };
+    this.studio = { ...studio(), ...o.mats };
     const r = (this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true }));
     r.setPixelRatio(Math.min(devicePixelRatio, 2));
     r.toneMapping = THREE.ACESFilmicToneMapping;
