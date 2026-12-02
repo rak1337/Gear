@@ -4,6 +4,7 @@
 import { SheetBuilder, type P, type Sheet } from '../sheet';
 import type { EngineDesign } from '../../spec/design/engine';
 import { engineSilhouette, fanSection, modules, silhouetteAt } from './common';
+import { FAN01_SCALE } from './fan';
 
 export function gaSheet(e: EngineDesign): Sheet {
   const f = e.fan, F = f.F;
@@ -64,7 +65,16 @@ export function gaSheet(e: EngineDesign): Sheet {
   sv.note([(e.lpShaft.bearings[0].x + b4.x) / 2, e.lpShaft.ri], -8, -16, 'LP shaft R', 'eng.lpShaft.ro');
   sv.note([b4.x, e.lpShaft.ri], 6, -24, 'No. 4 intershaft brg, span ', 'eng.lpShaft.L1');
   sv.note([b5.x, e.lpShaft.ri], 6, -12, 'No. 5 brg, span ', 'eng.lpShaft.L2');
-  sv.note([f.rotors[0].xc, f.rt * 0.7], 8, -48, 'Fan ', 'fan.omega');
+  sv.note([f.rotors[0].xc, f.rt * 0.7], 14, -64, 'Fan ', 'fan.omega');
+  // The fan is small at this scale: ring it as detail A, drawn larger on FAN-01.
+  const dx0 = f.igv.x0, dx1 = f.splitter.x, dc: P = [(dx0 + dx1) / 2, f.rt * 0.5], dr = Math.max((dx1 - dx0) / 2, f.rt * 0.5) + 0.04;
+  sv.circle(dc, dr, 'center');
+  const tag = sv.p(dc[0] - dr * Math.cos(Math.PI / 4), dc[1] - dr * Math.sin(Math.PI / 4));
+  const bub: P = [tag[0] - 6, tag[1] - 6];
+  b.line(tag, [bub[0] + 2.6, bub[1] + 2.6], 'thin');
+  b.circle(bub, 3.6, 'thin');
+  b.text([bub[0], bub[1] - 1.2], 'A', { anchor: 'middle', h: 3, bold: true });
+  b.text([bub[0] - 3.6, bub[1] - 8], `Detail A: fan module at 1:${FAN01_SCALE} on FAN-01`, { h: 2.4 });
 
   // View on the inlet.
   const fv = b.view('View on inlet', 'ortho', [545, 150], 20, [500, 112, 590, 190]);

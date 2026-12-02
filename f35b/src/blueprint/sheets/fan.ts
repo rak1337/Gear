@@ -18,10 +18,13 @@ function elevation(v: ReturnType<SheetBuilder['view']>, f: FanDesign) {
   v.line([f.fanCase.x0, -f.fanCase.ri], [f.fanCase.x0, -hubAt(f, f.fanCase.x0)], 'hidden');
 }
 
+/** Scale of the FAN-01 section, which the general arrangement refers to for the fan detail. */
+export const FAN01_SCALE = 5;
+
 export function fanAssembly(f: FanDesign): Sheet {
   const F = f.F;
   const b = new SheetBuilder(F, 'FAN-01', 'Fan module assembly', 'Three-stage transonic fan with inlet guide vanes, LP spool front', 'A2');
-  const sv = b.view('Section A-A', 'section', [130, 260], 5, [40, 150, 300, 400]);
+  const sv = b.view('Section A-A', 'section', [130, 260], FAN01_SCALE, [40, 150, 300, 400]);
   fanSection(sv, f, { bearings: true });
   elevation(sv, f);
   sv.centre(f.nose.x0 - 0.03, f.splitter.x + 0.08);

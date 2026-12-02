@@ -29,6 +29,17 @@ describe('hatching', () => {
 });
 
 describe('the drawing set', () => {
+  it('calls out the fan on the general arrangement as a detail drawn on FAN-01', () => {
+    const ga = all.find((s) => s.id === 'GA-01')!, fan = all.find((s) => s.id === 'FAN-01')!;
+    const texts = ga.entities.filter((e): e is Extract<Entity, { t: 'text' }> => e.t === 'text').map((e) => e.s);
+    expect(texts).toContain('A');
+    const ref = texts.find((s) => s.startsWith('Detail A'));
+    expect(ref).toBeDefined();
+    expect(ref).toContain('FAN-01');
+    expect(ref).toContain(`1:${fan.views[0].scale}`);
+    expect(ga.entities.some((e) => e.t === 'circle' && e.layer === 'center')).toBe(true);
+  });
+
   it('has the general arrangement, the fan sheets and a sheet per core module, with distinct ids', () => {
     expect(all.map((s) => s.id)).toEqual(['GA-01', 'FAN-01', 'FAN-02', 'FAN-03', 'FAN-04', 'HPC-01', 'COMB-01', 'HPT-01', 'LPT-01', 'AUG-01', '3BSM-01', 'LIFT-01', 'LIFT-02']);
   });
