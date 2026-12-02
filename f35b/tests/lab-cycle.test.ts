@@ -203,11 +203,21 @@ describe('F135-PW-600 defaults', () => {
   });
 
   it('come within 10 % of the published military thrust', () => {
-    // The model runs military power at the same turbine temperature as full afterburner, and
-    // leaves out bleed and power offtake, so it lands high. See the lab's calibration note.
+    // Military power lands high. Typical customer bleed (2 %) and accessory power (300 kW) were
+    // tried and close only about one point of it, so they are not modelled; see the next test.
     const dry = runCycle(F135());
     expect(rel(dry.thrust, TARGETS.dry.value)).toBeLessThan(0.1);
     expect(dry.thrust).toBeGreaterThan(TARGETS.dry.value);
+  });
+
+  it('owe the military-power gap to a smaller afterburner boost than published', () => {
+    // With the flow fitted to the wet figure, dry lands high exactly when the model's wet over dry
+    // ratio falls short of the published one. The afterburner is held to 2,200 K, where the gas
+    // tables end; that is the stated cause in the lab's calibration note.
+    const dry = runCycle(F135()), wet = runCycle({ ...F135(), afterburner: true });
+    const model = wet.thrust / dry.thrust, pub = TARGETS.wet.value / TARGETS.dry.value;
+    expect(model).toBeLessThan(pub);
+    expect(wet.inputs.abTemp).toBe(2200);
   });
 
   it('have a plausible fan-face flow per unit area and fuel burn', () => {

@@ -135,7 +135,7 @@ function calibration(): HTMLElement {
       el('tbody', {},
         el('tr', {}, el('th', {}, 'Afterburner'), el('td', {}, `${lbf(wet.thrust)} lbf`), el('td', {}, `${lbf(TARGETS.wet.value)} lbf `, chip(TARGETS.wet.grade)), el('td', {}, pct(wet.thrust, TARGETS.wet.value))),
         el('tr', {}, el('th', {}, 'Military'), el('td', {}, `${lbf(dry.thrust)} lbf`), el('td', {}, `${lbf(TARGETS.dry.value)} lbf `, chip(TARGETS.dry.grade)), el('td', {}, pct(dry.thrust, TARGETS.dry.value))))),
-    el('p', {}, 'Air flow is fitted so full afterburner gives the published figure; the official figure is only “more than 40,000 lbf”. Military power then lands high: the model runs it at the same turbine temperature as full afterburner and leaves out bleed air and the power taken off for the lift fan and the aircraft.'));
+    el('p', {}, `Air flow is fitted so full afterburner gives the published figure; the official figure is only “more than 40,000 lbf”. Military power then lands high because the model’s afterburner adds less: it lifts thrust ${(wet.thrust / dry.thrust).toFixed(2)} times against ${(TARGETS.wet.value / TARGETS.dry.value).toFixed(2)} published, held to ${wet.inputs.abTemp.toLocaleString('en-US')} K where the gas tables end. Typical bleed air and accessory power were tried and close only a small part of the gap, so they are left out.`));
 }
 
 /** The F135 in powered lift against the published lift system figures, worked out once. */
