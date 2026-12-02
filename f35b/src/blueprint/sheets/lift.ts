@@ -116,3 +116,91 @@ export function swivelSheet(e: EngineDesign, L: LiftDesign, sheetNo: string): Sh
     ],
   });
 }
+
+/** LIFT-01: the lift fan in full section across the fore-aft plane, a plan view, the parts exploded. */
+export function liftFanSheet(e: EngineDesign, L: LiftDesign, sheetNo: string): Sheet {
+  const F = e.fan.F, f = L.fan, [s1, s2] = f.stages;
+  const b = new SheetBuilder(F, 'LIFT-01', 'Lift fan', 'Two-stage counter-rotating lift fan with its hub gearbox housing and the vane box below', 'A2');
+  const caseO = f.rt + f.caseT, top = f.hub.y0, bot = f.vab.y1;
+  const box = (x0: number, y0: number, x1: number, y1: number): P[] => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+  const vane = (x: number, y: number): P[] => { const c = f.vab.chord * 0.18, a = -0.35; return [[x - c * Math.cos(a), y - c * Math.sin(a) - 0.004], [x + c * Math.cos(a), y + c * Math.sin(a) - 0.004], [x + c * Math.cos(a), y + c * Math.sin(a) + 0.004], [x - c * Math.cos(a), y - c * Math.sin(a) + 0.004]]; };
+
+  // Full section.
+  const outline: P[] = [[-caseO - f.lip, top], [caseO + f.lip, bot]];
+  const sv = fitView(b, 'Section A-A', 'section', [outline], [30, 205, 390, 405]);
+  for (const side of [1, -1]) {
+    const S = (pts: P[]) => pts.map(([x, y]) => [x * side, y] as P);
+    sv.cut(S(box(f.rt, 0, caseO, bot)), 45, 1.2);
+    sv.arc([side * (caseO + f.lip), 0], f.lip, side > 0 ? 90 : 0, side > 0 ? 180 : 90);
+    for (const s of [s1, s2]) sv.poly(S(box(f.rh, s.y1, f.rt, s.y0)), true, 'outline');
+  }
+  sv.cut(box(-f.rh, f.hub.y1, f.rh, f.hub.y0), -45, 2.2);
+  // Gearbox in the hub: bevel gear on the fan axis, the pinion on the shaft coming in from aft.
+  sv.poly([[-L.gear.rg, s1.y0 + 0.01], [L.gear.rg, s1.y0 + 0.01], [L.gear.rg * 0.7, s1.y0 + 0.05], [-L.gear.rg * 0.7, s1.y0 + 0.05]], true, 'hidden');
+  sv.poly([[L.gear.rg * 0.75, s1.y0 + 0.055], [L.gear.rg * 0.75 + 0.05, s1.y0 + 0.055 - L.gear.rp * 0.3], [L.gear.rg * 0.75 + 0.05, s1.y0 + 0.055 + L.gear.rp], [L.gear.rg * 0.75, s1.y0 + 0.055 + L.gear.rp * 0.7]], true, 'hidden');
+  const ys = s1.y0 + 0.055 + L.gear.rp * 0.35;
+  sv.poly([[L.gear.rg * 0.75 + 0.05, ys - L.shaft.ro], [caseO + f.lip + 0.02, ys - L.shaft.ro]], false);
+  sv.poly([[L.gear.rg * 0.75 + 0.05, ys + L.shaft.ro], [caseO + f.lip + 0.02, ys + L.shaft.ro]], false);
+  sv.line([-caseO - f.lip, ys], [caseO + f.lip + 0.04, ys], 'center');
+  for (let i = 0; i < f.vab.n; i++) { const x = -f.rt + ((i + 0.5) * 2 * f.rt) / f.vab.n; sv.cut(vane(x, (f.vab.y0 + f.vab.y1) / 2), 45, 0.8); }
+  sv.line([0, top + 0.03], [0, bot - 0.03], 'center');
+  sv.dimX(-f.rt, f.rt, s2.y1, s2.y1, -((f.vab.y0 - f.vab.y1) * 1000) / sv.scale - 8, 'lift.fan.D', { prefix: 'Ø' });
+  sv.dimY(f.vab.y1, f.vab.y0, -caseO, -caseO, -10, 'lift.vab.depth');
+  sv.note([f.rh, s1.y0], 10, 10, 'Hub R', 'lift.fan.rh');
+  sv.note([(f.rh + f.rt) / 2, (s1.y0 + s1.y1) / 2], 14, 4, 'Rotor 1 ×', 'lift.LF1.Z', 0);
+  sv.note([(f.rh + f.rt) / 2, (s2.y0 + s2.y1) / 2], 14, -4, 'Rotor 2 ×', 'lift.LF2.Z', 0);
+  sv.note([-f.rt * 0.6, (f.vab.y0 + f.vab.y1) / 2], -10, -14, 'Louvres ×', 'lift.rule.vab', 0);
+  sv.label('Section A-A', [210, 212], `Scale 1:${sv.scale}, fore-aft plane, forward to the left`);
+
+  // Plan from above: case, hub, rotor 1 blades, the driveshaft coming in from aft.
+  const pv = fitView(b, 'Plan', 'ortho', [[[-caseO - f.lip, -caseO - f.lip], [caseO + f.lip, caseO + f.lip]]], [405, 215, 585, 400], 4);
+  pv.circle([0, 0], caseO + f.lip); pv.circle([0, 0], f.rt); pv.circle([0, 0], f.rh);
+  for (let i = 0; i < s1.Z; i++) { const a = (2 * Math.PI * i) / s1.Z, tw = 0.25; pv.poly([[f.rh * Math.cos(a), f.rh * Math.sin(a)], [f.rt * Math.cos(a + tw), f.rt * Math.sin(a + tw)]], false, 'thin'); }
+  pv.poly([[f.rh, L.shaft.ro], [caseO + f.lip, L.shaft.ro]], false); pv.poly([[f.rh, -L.shaft.ro], [caseO + f.lip, -L.shaft.ro]], false);
+  pv.centre(-caseO - f.lip - 0.02, caseO + f.lip + 0.02);
+  pv.line([0, -caseO - f.lip - 0.02], [0, caseO + f.lip + 0.02], 'center');
+  pv.note([caseO + f.lip * 0.5, L.shaft.ro], -14, 40, 'Driveshaft in, ratio ', 'lift.gear.ratio', 2);
+  pv.label('Plan', [495, 222], `Scale 1:${pv.scale}, from above, forward to the left`);
+
+  // Exploded down the fan axis, both halves of each part.
+  const gap = 0.1, mirror = (pts: P[]) => [pts, pts.map(([x, y]) => [-x, y] as P)];
+  const pieces: { pts: P[][]; name: string; qty: number | string; material: string }[] = [
+    { pts: mirror(box(f.rt, bot, caseO, 0)), name: 'Fan case and inlet lip', qty: 1, material: 'Titanium alloy' },
+    { pts: [box(-f.rh, f.hub.y1, f.rh, f.hub.y0)], name: 'Hub and gearbox housing', qty: 1, material: 'Titanium alloy' },
+    { pts: mirror(box(f.rh, s1.y1, f.rt, s1.y0)), name: 'Rotor 1 blisk', qty: 1, material: 'Ti-6Al-4V, hollow blades' },
+    { pts: mirror(box(f.rh, s2.y1, f.rt, s2.y0)), name: 'Rotor 2 blisk', qty: 1, material: 'Ti-6Al-4V' },
+    { pts: [box(-f.rt, f.vab.y1, f.rt, f.vab.y0)], name: 'Vane box', qty: 1, material: 'Titanium alloy' },
+  ];
+  // Each part sits a gap below the bottom of the one above it.
+  let floor = Infinity;
+  const shifted = pieces.map((q) => {
+    const ys = q.pts.flat().map((p) => p[1]), topY = Math.max(...ys), dy = floor === Infinity ? 0 : floor - gap * 0.4 - topY;
+    floor = Math.min(...ys) + dy;
+    return q.pts.map((pts) => pts.map(([x, y]) => [x, y + dy] as P));
+  });
+  const xv = fitView(b, 'Exploded', 'exploded', shifted.flat(), [30, 105, 250, 200], 4);
+  shifted.forEach((ps, i) => {
+    for (const pts of ps) xv.poly(pts, true);
+    const r = ps[0], pa = xv.p(Math.max(...r.map((q) => q[0])), (r[1][1] + r[2][1]) / 2);
+    b.balloon(pa, [Math.min(245, pa[0] + 12), pa[1]], i + 1);
+  });
+  xv.label('Exploded', [140, 112], `Scale 1:${xv.scale}, down the fan axis`);
+
+  b.text([262, 198], 'Lift fan data', { h: 3, bold: true });
+  const row = (label: string, id: string, d?: number) => [label, { fig: id, d }];
+  b.table(262, 195, [['Quantity', 56], ['Value', 30]], [
+    row('Diameter', 'lift.fan.D'), row('Thrust', 'lift.fan.T'), row('Shaft power', 'lift.P'), row('Speed', 'lift.fan.omega'),
+    row('Figure of merit', 'lift.FM', 2), row('Rotor 1 blades', 'lift.LF1.Z', 0), row('Rotor 2 blades', 'lift.LF2.Z', 0),
+    row('Blade chord', 'lift.LF1.chord'), row('Gearbox ratio', 'lift.gear.ratio', 2), row('Vane box depth', 'lift.vab.depth'),
+  ], 5);
+
+  return b.finish({
+    drawingNo: 'F135-R-LIFT-01', sheetNo, scale: `1:${sv.scale}, 1:${pv.scale}, 1:${xv.scale}`,
+    parts: pieces.map((q, i) => ({ item: i + 1, name: q.name, qty: q.qty, material: q.material })),
+    notes: [
+      `Published: ${b.fig('lift.fan.D')} across, ${b.fig('lift.fan.T')} of cold thrust from ${b.fig('lift.P')} of shaft power.`,
+      `Speed from a ${b.fig('lift.rule.tip')} tip-speed rule; the two rotors turn opposite ways, so no stator sits between them.`,
+      `Figure of merit ${b.fig('lift.FM', 2)}: the published thrust and power imply a fan near the best a ducted fan does.`,
+    ],
+  });
+}
