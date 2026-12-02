@@ -29,8 +29,8 @@ describe('hatching', () => {
 });
 
 describe('the drawing set', () => {
-  it('has the general arrangement and four fan sheets with distinct ids', () => {
-    expect(all.map((s) => s.id)).toEqual(['GA-01', 'FAN-01', 'FAN-02', 'FAN-03', 'FAN-04']);
+  it('has the general arrangement, the fan sheets and a sheet per core module, with distinct ids', () => {
+    expect(all.map((s) => s.id)).toEqual(['GA-01', 'FAN-01', 'FAN-02', 'FAN-03', 'FAN-04', 'HPC-01']);
   });
 
   describe.each(all.map((s) => [s.id, s] as [string, Sheet]))('%s', (_, s) => {

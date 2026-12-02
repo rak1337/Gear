@@ -17,6 +17,9 @@ export function rules(): Figures {
   F.add('ti.ftu', 'Ti-6Al-4V ultimate tensile strength', 130 * KSI, 'Pa', 'official', ['mil-hdbk-5j'], 'Ftu 130 ksi, annealed.');
   F.add('ti.fty', 'Ti-6Al-4V tensile yield strength', 120 * KSI, 'Pa', 'official', ['mil-hdbk-5j'], 'Fty 120 ksi, annealed.');
   F.add('ti.fsu', 'Ti-6Al-4V ultimate shear strength', 76 * KSI, 'Pa', 'official', ['mil-hdbk-5j'], 'Fsu 76 ksi, annealed.');
+  F.add('ni.rho', 'Inconel 718 density', 0.297 * LB_IN3, 'kg/m3', 'official', ['mil-hdbk-5j'], '0.297 lb/in³, solution treated and aged.');
+  F.add('ni.ftu', 'Inconel 718 ultimate tensile strength', 180 * KSI, 'Pa', 'official', ['mil-hdbk-5j'], 'Ftu 180 ksi, forging, room temperature.');
+  F.add('ni.fty', 'Inconel 718 tensile yield strength', 150 * KSI, 'Pa', 'official', ['mil-hdbk-5j'], 'Fty 150 ksi, forging, room temperature.');
   F.add('in718.rho', 'Inconel 718 density', 0.297 * LB_IN3, 'kg/m3', 'official', ['mil-hdbk-5j'], '0.297 lb/in³.');
   F.add('in718.fty', 'Inconel 718 tensile yield strength', 150 * KSI, 'Pa', 'official', ['mil-hdbk-5j'], 'Fty 150 ksi, solution treated and aged.');
   F.add('in718.E', 'Inconel 718 Young’s modulus', 29.0e3 * KSI, 'Pa', 'official', ['mil-hdbk-5j'], 'E 29.0 × 10³ ksi.');

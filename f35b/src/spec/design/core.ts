@@ -25,6 +25,8 @@ export interface CoreRow {
   xc: number; x0: number; x1: number;
   rh: number; rt: number;
   shape: SectionShape;
+  /** Blade alloy: titanium for the cool compressor stages, nickel for everything hotter. */
+  mat: 'ti' | 'ni';
 }
 export interface CoreDisc { row: string; xc: number; rimW: number; rimIn: number; webIn: number; webT: number; boreIn: number; boreW: number }
 /** A thin shell along a path in (x, r): its wall grows outward from the path by t. */
@@ -93,6 +95,10 @@ export function designCore(e: EngineDesign): CoreDesign {
   A('core.rule.sprayRings', 'Augmentor spray rings', 3, 'count', ['mattingly'], 'Concentric fuel rings, lit in turn.');
   A('core.rule.augGap', 'Augmentor case over liner radius', 1.12, '-', ['mattingly'], 'Bypass air flows between the liner and the case to cool the liner.');
   A('core.rule.flaps', 'Nozzle flaps per ring', 16, 'count', ['mattingly'], 'Axisymmetric convergent-divergent nozzles typically use 12 to 18 flaps.');
+  A('core.rule.tiMaxT', 'Hottest gas a titanium compressor stage runs in', 750, 'K', ['saravanamuttoo', 'mattingly'], 'Titanium loses strength and can catch fire above about 480 °C; the rear stages are nickel.');
+  A('core.rule.taper', 'Blade tip section area over root section area', 0.5, '-', ['saravanamuttoo'], 'Blades taper towards the tip to cut the pull on the root.');
+  A('core.rule.bladeSF', 'Blade root stress limit over yield', 1 / 1.5, '-', ['saravanamuttoo', 'shigley'], 'A safety factor of 1.5 on yield for steady centrifugal stress.');
+  A('core.rule.creep', 'Turbine blade root stress limit', 350e6, 'Pa', ['saravanamuttoo', 'walsh'], 'Creep-limited: a cooled nickel blade runs a few hundred MPa at its root for its life.');
   A('core.rule.flapT', 'Nozzle flap thickness', 0.006, 'm', ['mattingly'], 'A stiffened flap with its seal.');
 
   // Rows: each lab stage becomes a rotor plus its stator (compressor) or vane row plus its rotor
@@ -106,7 +112,8 @@ export function designCore(e: EngineDesign): CoreDesign {
     const mod = w.kind as CoreModule, next = core[k + 1];
     const add = (id: string, label: string, kind: CoreRow['kind'], Z: number, xc: number, chord: number, rh: number, rt: number, shape: SectionShape) => {
       const ax = chord * Math.abs(Math.cos(shape.stagger));
-      const row: CoreRow = { id, label, module: mod, kind, stage: w.n, spool: w.spool, Z, xc, x0: xc - ax / 2, x1: xc + ax / 2, rh, rt, shape };
+      const mat = mod === 'hpc' && w.Tt <= R('tiMaxT') ? 'ti' : 'ni';
+      const row: CoreRow = { id, label, module: mod, kind, stage: w.n, spool: w.spool, Z, xc, x0: xc - ax / 2, x1: xc + ax / 2, rh, rt, shape, mat };
       rows.push(row);
       const from = [...LAY, ...(kind === 'rotor' ? [] : [kind === 'stator' ? 'core.rule.statorRatio' : 'core.rule.ngvRatio'])];
       D(`core.${id}.Z`, `${label}: count`, Z, 'count', from, kind === 'rotor' ? 'The engine lab’s blade count for this stage.' : 'Rotor count times the rule ratio, moved off the rotor count.');
@@ -132,6 +139,29 @@ export function designCore(e: EngineDesign): CoreDesign {
       add(`${mod}${w.n}R`, `${M} turbine rotor ${w.n}`, 'rotor', w.blades, w.x, c, w.hub, w.tip, shapeOf(c, R('turbStagger'), R('turbCamber'), R('turbTc')));
     }
   });
+
+  // Blade sizing: tip speed, centrifugal root stress of a tapered blade, its allowable and its mass.
+  // σ = ρ ω² (rt² − rh²)/2 · (1 + taper)/2; section area ⅔·t·c at the root, tapering to the tip.
+  const taper = R('taper');
+  for (const r of rows) {
+    const rho = F.v(r.mat === 'ti' ? 'ti.rho' : 'ni.rho'), matF = r.mat === 'ti' ? 'ti.rho' : 'ni.rho';
+    const c = r.shape.chord, h = r.rt - r.rh, area = (2 / 3) * r.shape.tc * c * c;
+    const tcRule = r.module === 'hpc' ? 'core.rule.hpcTc' : 'core.rule.turbTc';
+    D(`core.${r.id}.mass`, `${r.label}: mass of one`, rho * area * h * (1 + taper) / 2, 'kg', [`core.${r.id}.chord`, `core.${r.id}.rh`, `core.${r.id}.rt`, matF, tcRule, 'core.rule.taper'],
+      `Root section ⅔·t·c tapering to the tip, ${r.mat === 'ti' ? 'titanium' : 'nickel'}${r.module === 'hpc' ? '' : ' (IN718 density standing in for the single-crystal alloy)'}.`);
+    if (r.kind !== 'rotor') continue;
+    const w = r.spool === 'hp' ? hpOmega : e.fan.omega, wId = r.spool === 'hp' ? 'core.hp.omega' : 'fan.omega';
+    D(`core.${r.id}.Utip`, `${r.label}: tip speed`, w * r.rt, 'm/s', [wId, `core.${r.id}.rt`], 'Spool speed times tip radius.');
+    const sigma = rho * w * w * ((r.rt ** 2 - r.rh ** 2) / 2) * (1 + taper) / 2;
+    D(`core.${r.id}.sigma`, `${r.label}: root stress at design speed`, sigma, 'Pa', [wId, `core.${r.id}.rh`, `core.${r.id}.rt`, matF, 'core.rule.taper'], 'Centrifugal pull of a tapered blade over its root section: ρω²(rt² − rh²)/2 · (1 + taper)/2.');
+    const allow = r.module === 'hpc' ? F.v(r.mat === 'ti' ? 'ti.fty' : 'ni.fty') * R('bladeSF') : R('creep');
+    D(`core.${r.id}.allow`, `${r.label}: root stress limit`, allow, 'Pa', r.module === 'hpc' ? [r.mat === 'ti' ? 'ti.fty' : 'ni.fty', 'core.rule.bladeSF'] : ['core.rule.creep'],
+      r.module === 'hpc' ? 'Yield over the safety factor.' : 'The creep limit for a cooled turbine blade.');
+  }
+  for (const m of ['hpc', 'hpt', 'lpt'] as const) {
+    const rs = rows.filter((r) => r.module === m);
+    D(`core.${m}.L`, `${m === 'hpc' ? 'Compressor' : m === 'hpt' ? 'HP turbine' : 'LP turbine'} blading length`, rs.at(-1)!.x1 - rs[0].x0, 'm', LAY, 'First row leading edge to last row trailing edge.');
+  }
 
   // Discs: rim under the blades, a web, and a bore that clears the LP shaft running through.
   const sh = e.fan.shaft, boreIn = sh.ro + F.v('boreClear');
