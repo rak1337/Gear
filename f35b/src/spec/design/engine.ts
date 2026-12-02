@@ -45,7 +45,7 @@ export function designEngine(fan: FanDesign = designFan()): EngineDesign {
   const lptAspect = rule('lptAspect', 'LP turbine blade aspect ratio', 1.6, '-', ['mattingly', 'saravanamuttoo'], 'Longer, slimmer uncooled blades.');
   const itdLen = rule('itd', 'Inter-turbine duct length over LP turbine mean radius', 0.5, '-', ['mattingly'], 'An S-duct lifts the flow from the HP turbine radius out to the LP turbine.');
   const tecLen = rule('tec', 'Turbine exhaust case length over last LP turbine tip radius', 0.7, '-', ['saravanamuttoo', 'mattingly'], 'A strutted rear frame carries the rear bearing and straightens the swirl leaving the turbine.');
-  const augLD = rule('augLD', 'Augmentor duct length over liner diameter', 2.8, '-', ['mattingly', 'fitted'], 'Room for the flame to spread from the gutters across the duct and burn out. Picked inside the usual range for a long, efficient augmentor; the published engine length favours the long end.');
+  const augLD = rule('augLD', 'Augmentor duct length over liner diameter', 2.68, '-', ['mattingly', 'fitted'], 'Room for the flame to spread from the gutters across the duct and burn out. Picked inside the usual range for a long, efficient augmentor, so that the whole stack lands on the published engine length.');
   const convAngle = rule('convAngle', 'Convergent flap half-angle', 25 * DEG, 'rad', ['mattingly'], 'Convergent flaps close down at about 20 to 30 degrees to the axis.');
   const divLen = rule('divLen', 'Divergent flap length over throat radius', 1.4, '-', ['mattingly', 'fitted'], 'Long divergent flaps, as on low-observable axisymmetric nozzles; they open to a few degrees at full reheat.');
 

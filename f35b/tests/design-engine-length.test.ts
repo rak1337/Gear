@@ -10,8 +10,9 @@ const F = fan.F;
 
 describe('the engine laid end to end', () => {
   // The published 220 in is for the -100 without its swivel duct. The stack is built from textbook
-  // proportions module by module, so it has to land near it, not on it.
-  const TOL = 0.03;
+  // proportions module by module; the augmentor length rule, fitted inside its textbook range, takes
+  // up the difference, so the stack lands within half a percent.
+  const TOL = 0.005;
 
   it(`matches the published length within ${TOL * 100}%`, () => {
     const L = F.v('eng.length'), pub = F.v('eng.lengthPub');
