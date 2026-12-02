@@ -99,6 +99,7 @@ export function designCore(e: EngineDesign): CoreDesign {
   A('core.rule.taper', 'Blade tip section area over root section area', 0.5, '-', ['saravanamuttoo'], 'Blades taper towards the tip to cut the pull on the root.');
   A('core.rule.bladeSF', 'Blade root stress limit over yield', 1 / 1.5, '-', ['saravanamuttoo', 'shigley'], 'A safety factor of 1.5 on yield for steady centrifugal stress.');
   A('core.rule.creep', 'Turbine blade root stress limit', 350e6, 'Pa', ['saravanamuttoo', 'walsh'], 'Creep-limited: a cooled nickel blade runs a few hundred MPa at its root for its life.');
+  A('core.rule.proof', 'Pressure case proof factor on yield', 1.5, '-', ['shigley', 'saravanamuttoo'], 'Pressure-bearing cases are held to yield over 1.5 at the highest working pressure.');
   A('core.rule.flapT', 'Nozzle flap thickness', 0.006, 'm', ['mattingly'], 'A stiffened flap with its seal.');
 
   // Rows: each lab stage becomes a rotor plus its stator (compressor) or vane row plus its rotor
@@ -213,6 +214,18 @@ export function designCore(e: EngineDesign): CoreDesign {
     igniters: { n: R('igniters'), x: b.x0 + 0.3 * (b.x1 - b.x0), rTip: b.r0[1] + 0.004, rCase: caseR + caseT, d: 0.012 },
     case: { x: [diff.x1, b.x1 + 0.02], r: [caseR, caseR], t: caseT },
   };
+  // Combustor sizing: flow and fuel from the cycle, residence time in the liner, and the hoop
+  // stress in the diffuser case at compressor delivery pressure.
+  const s3 = cyc.st['3'];
+  D('core.burner.m3', 'Combustor air flow', s3.m, 'kg/s', LAY, 'The cycle’s core flow at station 3.');
+  D('core.burner.fuel', 'Combustor fuel flow', cyc.fuel.burner, 'kg/s', LAY, 'The cycle’s main burner fuel flow.');
+  D('core.burner.fuelEach', 'Fuel flow per injector', cyc.fuel.burner / nInj, 'kg/s', ['core.burner.fuel', 'core.burner.n'], 'Burner fuel shared evenly round the injectors.');
+  const roM = (burner.outer.r[0] + burner.outer.r[1]) / 2, riM = (burner.inner.r[0] + burner.inner.r[1]) / 2 + linerT;
+  const vol = Math.PI * (roM * roM - riM * riM) * (b.x1 - b.x0);
+  D('core.burner.V', 'Liner volume', vol, 'm3', ['core.burner.L', 'core.burner.h'], 'The annulus between the liners over their length.');
+  D('core.burner.tau', 'Residence time in the liner', (vol * s3.pt) / (287.05 * s3.Tt) / s3.m, 's', ['core.burner.V', 'core.burner.pt3', 'core.burner.m3'], 'Liner volume times the gas density at compressor delivery, over the air flow; the hot gas is lighter, so the real time is shorter.');
+  D('core.burner.caseSigma', 'Diffuser case hoop stress', (s3.pt * burner.case.r[0]) / burner.case.t, 'Pa', ['core.burner.pt3', 'core.rule.caseT'], 'Thin-wall hoop stress pR/t at compressor delivery pressure.');
+
   hpcCase.x.push(burnerD.x0 + 0.04); hpcCase.r.push(caseR);
   burner.case.x[0] = burnerD.x0 + 0.04;
 

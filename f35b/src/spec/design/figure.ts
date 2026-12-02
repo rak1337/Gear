@@ -4,7 +4,7 @@
 
 import { sourceById, type Grade } from '../sources';
 
-export type Unit = 'm' | 'm2' | 'kg' | 'kg/m3' | 'N' | 'N m' | 'Pa' | 'W' | 'J' | 'J/kg' | 'K' | 'rad' | 'rad/s' | 'm/s' | 's' | 'h' | '-' | 'count';
+export type Unit = 'm' | 'm2' | 'm3' | 'kg' | 'kg/s' | 'kg/m3' | 'N' | 'N m' | 'Pa' | 'W' | 'J' | 'J/kg' | 'K' | 'rad' | 'rad/s' | 'm/s' | 's' | 'h' | '-' | 'count';
 
 export interface Figure {
   id: string;
@@ -61,6 +61,8 @@ export function fmt(f: Figure, digits?: number): string {
     case 'rad': return `${n(f.si * DEG, digits ?? 1)}°`;
     case 'rad/s': return `${n((f.si * 60) / (2 * Math.PI), digits ?? 0)} rpm`;
     case 'kg': return `${n(f.si, digits ?? (f.si < 10 ? 2 : 1))} kg`;
+    case 'm3': return `${n(f.si * 1000, digits ?? 1)} L`;
+    case 'kg/s': return f.si < 1 ? `${n(f.si * 1000, digits ?? 0)} g/s` : `${n(f.si, digits ?? 1)} kg/s`;
     case 'kg/m3': return `${n(f.si, digits ?? 0)} kg/m³`;
     case 'N': return `${n(f.si / 1000, digits ?? 1)} kN`;
     case 'N m': return `${n(f.si / 1000, digits ?? 1)} kN m`;
