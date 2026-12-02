@@ -44,6 +44,8 @@ export interface CoreDesign {
   };
   hptCase: Shell;
   lptCase: Shell;
+  /** Turbine exhaust case: the strutted rear frame from the LP turbine back to the mixer. */
+  tec: { inner: Shell; outer: Shell; struts: { n: number; x: number; w: number; t: number; r0: number; r1: number } };
   shafts: { hp: Shell; lp: { x0: number; x1: number; ro: number; ri: number } };
   aug: {
     mixer: Shell; tailCone: { x0: number; x1: number; r: number };
@@ -85,6 +87,7 @@ export function designCore(e: EngineDesign): CoreDesign {
   A('core.rule.injPitch', 'Fuel injector pitch over combustor height', 1.0, '-', ['saravanamuttoo', 'mattingly'], 'Roughly one injector per liner height round the annulus.');
   A('core.rule.igniters', 'Igniter plugs', 2, 'count', ['saravanamuttoo'], 'Two, for redundancy.');
   A('core.rule.struts', 'Intermediate case struts', 8, 'count', ['saravanamuttoo'], 'A typical frame between the fan and the core carries the No. 3 bearing loads out to the case.');
+  A('core.rule.tecStruts', 'Turbine exhaust case struts', 10, 'count', ['saravanamuttoo', 'mattingly'], 'Aerofoil struts carry the rear bearing out to the case and take the last swirl out of the turbine exit flow.');
   A('core.rule.mixerLen', 'Tail cone length over its base radius', 3, '-', ['mattingly'], 'A slender centre body keeps the core flow attached into the augmentor.');
   A('core.rule.gutters', 'Augmentor flameholder gutters', 12, 'count', ['mattingly'], 'Radial V-gutters hold the afterburner flame.');
   A('core.rule.sprayRings', 'Augmentor spray rings', 3, 'count', ['mattingly'], 'Concentric fuel rings, lit in turn.');
@@ -191,6 +194,20 @@ export function designCore(e: EngineDesign): CoreDesign {
   hptCase.x.push(split); hptCase.r.push(hptCase.r[hptCase.r.length - 1]);
   lptCase.x.unshift(split); lptCase.r.unshift(hptCase.r[hptCase.r.length - 1]);
 
+  // Turbine exhaust case: the outer wall carries on at the LP case radius back to the mixer, and the
+  // hub falls from the last LP turbine hub to the tail cone.
+  const mixD = e.ducts.find((d) => d.id === 'mixer')!, lpLast = of('lpt').at(-1)!;
+  const tx0 = lptCase.x[lptCase.x.length - 1], tx1 = mixD.x0, rOut = lptCase.r[lptCase.r.length - 1];
+  const tecInner = goose(lpLast.rh, mixD.r0[0], tx0, tx1); tecInner.r = tecInner.r.map((r) => r - caseT);
+  const tsx = tx0 + 0.45 * (tx1 - tx0);
+  const tsr0 = lpLast.rh + (mixD.r0[0] - lpLast.rh) * (0.5 - 0.5 * Math.cos(Math.PI * 0.45)) - caseT;
+  const tec: CoreDesign['tec'] = {
+    inner: tecInner,
+    outer: { x: [tx0, tx1], r: [rOut, rOut], t: caseT },
+    struts: { n: R('tecStruts'), x: tsx, w: 0.5 * (tx1 - tx0), t: 0.02, r0: tsr0, r1: rOut },
+  };
+  D('core.tec.L', 'Turbine exhaust case length', tx1 - tx0, 'm', ['eng.mod.tec.L', ...LAY], 'LP turbine case flange to the mixer.');
+
   // Shafts: the HP drum from the last compressor disc to the HP turbine disc, and the rest of the
   // LP shaft from the fan back to the LP turbine.
   const dC = discs.filter((d) => d.row.startsWith("hpc")).at(-1)!, dT = discs.find((d) => d.row.startsWith('hpt'))!;
@@ -241,5 +258,5 @@ export function designCore(e: EngineDesign): CoreDesign {
   D('core.lpt.P', 'LP turbine power', cyc.power.lpt, 'W', LAY, 'Drives the fan and, in STOVL mode, the lift fan.');
   D('core.lpt.Tt5', 'LP turbine exit total temperature', cyc.st['5'].Tt, 'K', LAY, 'The cycle’s station 5.');
 
-  return { rows, discs, inter, hpcCase, burner, hptCase, lptCase, shafts: { hp, lp: { x0: sh.x1, x1: lpEnd, ro: sh.ro, ri: sh.ri } }, aug, nozzle, bypass, hpOmega };
+  return { rows, discs, inter, hpcCase, burner, hptCase, lptCase, tec, shafts: { hp, lp: { x0: sh.x1, x1: lpEnd, ro: sh.ro, ri: sh.ri } }, aug, nozzle, bypass, hpOmega };
 }

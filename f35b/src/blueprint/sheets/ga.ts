@@ -11,7 +11,7 @@ export function gaSheet(e: EngineDesign): Sheet {
   const sil = engineSilhouette(e);
 
   // Half section over half elevation.
-  const sv = b.view('Half section, half elevation', 'section', [90, 290], 10, [40, 225, 470, 400]);
+  const sv = b.view('Half section, half elevation', 'section', [62, 290], 10, [20, 225, 590, 400]);
   fanSection(sv, f, { bearings: true });
   // Core gas path.
   const core = e.rows, hpc = core.filter((r) => r.kind === 'hpc');
@@ -43,7 +43,7 @@ export function gaSheet(e: EngineDesign): Sheet {
   sv.line([sil[0][0], -sil[0][1]], [sil[1][0], -sil[1][1]]);
   sv.line([e.nozzle.x9, 0], [e.nozzle.x9, -sil[sil.length - 1][1]]);
   for (const m of modules(e).slice(1)) sv.line([m.x0, 0], [m.x0, -silhouetteAt(sil, m.x0)], 'thin');
-  sv.centre(e.x0 - 0.15, e.x9 + 0.15);
+  sv.centre(e.x0 - 0.1, e.x9 + 0.1);
   sv.label('Half section, half elevation', [255, 222]);
 
   // Station dimensions from the first fan rotor's leading edge, then the overall length.
@@ -58,7 +58,7 @@ export function gaSheet(e: EngineDesign): Sheet {
   sv.note([f.rotors[0].xc, f.rt * 0.7], 8, -48, 'Fan ', 'fan.omega');
 
   // View on the inlet.
-  const fv = b.view('View on inlet', 'ortho', [528, 300], 10, [465, 230, 590, 370]);
+  const fv = b.view('View on inlet', 'ortho', [545, 150], 20, [500, 112, 590, 190]);
   fv.circle([0, 0], e.bypassOuter);
   fv.circle([0, 0], f.fanCase.ri, 'thin');
   fv.circle([0, 0], f.splitter.r, 'hidden');
@@ -69,12 +69,12 @@ export function gaSheet(e: EngineDesign): Sheet {
   fv.dimR([0, 0], e.bypassOuter, 50, 'eng.outerD', { diameter: true, len: 8 });
   fv.dimR([0, 0], f.rt, 205, 'fan.rtFig', { diameter: true, len: 14 });
   fv.note([0, f.igv.rh0 * 0.7], 12, -40, 'Guide vanes: ', 'fan.IGV.Z');
-  fv.label('View on inlet', [528, 236]);
+  fv.label('View on inlet', [545, 116]);
 
   // Exploded into modules.
   const mods = modules(e);
   const ev = b.view('Modules exploded', 'exploded', [45 - (f.fanCase.x0 * 1000) / 20, 150], 20, [40, 110, 400, 185]);
-  const gap = 0.5;
+  const gap = 0.3;
   mods.forEach((m, i) => {
     const dx = i * gap;
     const xs = [m.x0, ...sil.map(([x]) => x).filter((x) => x > m.x0 && x < m.x1), m.x1];
@@ -91,7 +91,7 @@ export function gaSheet(e: EngineDesign): Sheet {
     drawingNo: 'F135-R-GA-01', sheetNo: '1 of 5', scale: '1:10, 1:20',
     parts: mods.map((m, i) => ({ item: i + 1, name: m.name, qty: 1, material: m.id === 'fan' ? 'Ti-6Al-4V' : 'later session', mass: m.id === 'fan' ? b.fig('fan.mass') : undefined })),
     notes: [
-      `Engine length ${b.fig('eng.length')} against ${b.fig('eng.lengthPub')} published: behind the fan this is still the engine lab's first layout.`,
+      `Engine length ${b.fig('eng.length')} against ${b.fig('eng.lengthPub')} published: the modules restacked behind the fan from typical-practice proportions.`,
       `Case ${b.fig('eng.outerD')} across against ${b.fig('eng.maxDpub')} published maximum diameter.`,
       `LP shaft first bending critical speed ${b.fig('eng.lpShaft.omegaC')}, ${b.fig('eng.lpShaft.ratio', 2)} of the maximum: in the running range, to be moved.`,
       `Fan module on sheets FAN-01 to FAN-04. Core, turbines, augmentor, 3BSM and lift system follow.`,

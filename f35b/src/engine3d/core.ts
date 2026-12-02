@@ -111,7 +111,15 @@ export function buildEngine(fan: FanDesign, parts: FanParts, eng: EngineDesign, 
     return m;
   };
   turbine('hpt', 'HP turbine', 'One stage on the HP spool. It drives the compressor.', core.hptCase);
-  turbine('lpt', 'LP turbine', 'Two stages on the LP spool. They drive the fan, and the lift fan in STOVL mode.', core.lptCase);
+  const lpt = turbine('lpt', 'LP turbine', 'Two stages on the LP spool. They drive the fan, and the lift fan in STOVL mode.', core.lptCase);
+
+  // Turbine exhaust case: the rear frame behind the LP turbine, part of the LP turbine module.
+  const T = core.tec;
+  const tec = node(lpt, 'tec', 'Turbine exhaust case', { sys: 'case', figs: ['core.tec.', 'core.rule.tecStruts', 'eng.mod.tec.'], about: 'The rear frame. Its struts carry the rear bearing out to the case and straighten the gas leaving the turbine before it reaches the mixer.' });
+  shellLeaf(tec, 'outer', 'Exhaust case outer wall', T.outer, 'case', { out: [0, 1, 0], about: 'Carries on from the LP turbine case to the mixer.' });
+  shellLeaf(tec, 'inner', 'Exhaust case hub', T.inner, 'case', { about: 'The hub falls from the turbine to the tail cone.' });
+  const ts = T.struts;
+  ring(tec, 'struts', `${ts.n} struts`, ts.n, geo('tec.strut', () => radialBar(ts.x, ts.r0, ts.r1, ts.w, ts.t)), 'nickel', (k) => `Strut ${k + 1} of ${ts.n}`, { figs: ['core.rule.tecStruts'], about: 'Aerofoil struts across the hot stream. Oil and air lines run through them to the rear bearing.' });
 
   // Shaft line behind the fan.
   const S = core.shafts;
@@ -122,7 +130,7 @@ export function buildEngine(fan: FanDesign, parts: FanParts, eng: EngineDesign, 
   // Augmentor: mixer, tail cone, flameholder, spray rings, liner and case.
   const AU = core.aug;
   const aug = node(root, 'aug', 'Augmentor', { sys: 'hot', figs: ['core.aug.'], about: 'The afterburner. The core and bypass streams mix, more fuel burns behind the flameholder, and thrust rises by about half.' });
-  shellLeaf(aug, 'mixer', 'Mixer', AU.mixer, 'nickel', { note: 'A real mixer is lobed to mix the two streams quickly; this one is a plain cone.', about: 'Brings the hot core stream and the cool bypass stream together.' });
+  shellLeaf(aug, 'mixer', 'Mixer', AU.mixer, 'nickel', { note: 'Whether the F135 mixer is lobed is not public, so it is drawn as a plain annular splitter. Many afterburning turbofans mix this way and leave the rest to the augmentor.', about: 'Brings the hot core stream and the cool bypass stream together.' });
   const tc = AU.tailCone;
   leaf(aug, 'cone', 'Tail cone', geo('aug.cone', () => revolve([[tc.x0, 0], [tc.x0, tc.r], [tc.x1, 0]], 96)), 'nickel', I, { figs: ['core.rule.mixerLen'], about: 'The centre body behind the turbine. It closes the hub smoothly so the flow stays attached.' });
   const gu = AU.gutters;
