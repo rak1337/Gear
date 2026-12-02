@@ -30,7 +30,14 @@ describe('hatching', () => {
 
 describe('the drawing set', () => {
   it('has the general arrangement, the fan sheets and a sheet per core module, with distinct ids', () => {
-    expect(all.map((s) => s.id)).toEqual(['GA-01', 'FAN-01', 'FAN-02', 'FAN-03', 'FAN-04', 'HPC-01', 'COMB-01', 'HPT-01', 'LPT-01', 'AUG-01', '3BSM-01', 'LIFT-01']);
+    expect(all.map((s) => s.id)).toEqual(['GA-01', 'FAN-01', 'FAN-02', 'FAN-03', 'FAN-04', 'HPC-01', 'COMB-01', 'HPT-01', 'LPT-01', 'AUG-01', '3BSM-01', 'LIFT-01', 'LIFT-02']);
+  });
+
+  it('numbers the sheets 1 to N of N in drawing-set order', () => {
+    all.forEach((s, i) => {
+      const no = s.entities.find((e) => e.t === 'text' && /^\d+ of \d+$/.test(e.s));
+      expect(no && no.t === 'text' ? no.s : '', s.id).toBe(`${i + 1} of ${all.length}`);
+    });
   });
 
   describe.each(all.map((s) => [s.id, s] as [string, Sheet]))('%s', (_, s) => {

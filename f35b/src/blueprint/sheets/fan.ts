@@ -66,7 +66,7 @@ export function fanAssembly(f: FanDesign): Sheet {
   ev.label('Exploded', [262, 72]);
 
   return b.finish({
-    drawingNo: 'F135-R-FAN-01', sheetNo: '2 of 5', scale: '1:5, 1:10',
+    drawingNo: 'F135-R-FAN-01', sheetNo: '2 of 13', scale: '1:5, 1:10',
     parts,
     notes: [
       `Spool ${b.fig('fan.rpm')} at design; tip diameter ${b.fig('fan.rtFig')}. Module ${b.fig('fan.mass')} without frames or fasteners.`,
@@ -207,8 +207,8 @@ function bladeSheet(f: FanDesign, id: string, title: string, subtitle: string, r
   });
 }
 
-export const fanBlades = (f: FanDesign) => bladeSheet(f, 'FAN-02', 'Fan rotor blades', 'Rotors 1 to 3: meridional view, sections at hub, mid-span and tip', f.rotors, '3 of 5');
-export const fanVanes = (f: FanDesign) => bladeSheet(f, 'FAN-03', 'Fan guide vanes and stators', 'Inlet guide vanes and stators 1 to 3', [f.igv, ...f.stators], '4 of 5');
+export const fanBlades = (f: FanDesign) => bladeSheet(f, 'FAN-02', 'Fan rotor blades', 'Rotors 1 to 3: meridional view, sections at hub, mid-span and tip', f.rotors, '3 of 13');
+export const fanVanes = (f: FanDesign) => bladeSheet(f, 'FAN-03', 'Fan guide vanes and stators', 'Inlet guide vanes and stators 1 to 3', [f.igv, ...f.stators], '4 of 13');
 
 export function fanStructure(f: FanDesign): Sheet {
   const b = new SheetBuilder(f.F, 'FAN-04', 'Fan discs, shaft, bearings and case', 'LP spool front: rotor discs, drive shaft and stub, No. 1 and No. 2 bearings, case walls', 'A2');
@@ -275,7 +275,7 @@ export function fanStructure(f: FanDesign): Sheet {
   b.table(404, 156, [['Brg', 12], ['Bore', 22], ['OD', 22], ['Elems', 14], ['DN', 26], ['Fr', 24], ['L10', 30]], f.bearings.map((br) => [br.id, { fig: `fan.${br.id}.d` }, { fig: `fan.${br.id}.D` }, { fig: `fan.${br.id}.Z`, d: 0 }, { fig: `fan.${br.id}.DN`, d: 0 }, { fig: `fan.${br.id}.Fr` }, br.kind === 'ball' ? { fig: `fan.${br.id}.L10` } : '—']));
 
   return b.finish({
-    drawingNo: 'F135-R-FAN-04', sheetNo: '5 of 5', scale: '1:1, 1:4, 1:6, 1:8',
+    drawingNo: 'F135-R-FAN-04', sheetNo: '5 of 13', scale: '1:1, 1:4, 1:6, 1:8',
     parts: [
       ...f.discs.map((d, i) => ({ item: i + 1, name: `Disc ${d.stage}`, qty: 1, material: TI, mass: b.fig(`fan.D${d.stage}.mass`, 1) })),
       { item: 4, name: 'LP shaft, front', qty: 1, material: IN, mass: b.fig('fan.shaft.mass', 1) },

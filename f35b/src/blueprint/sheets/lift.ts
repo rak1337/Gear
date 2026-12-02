@@ -204,3 +204,94 @@ export function liftFanSheet(e: EngineDesign, L: LiftDesign, sheetNo: string): S
     ],
   });
 }
+
+/** LIFT-02: the drive to the lift fan and a roll post. Driveshaft, clutch, bevel gearbox, roll post nozzle. */
+export function liftDriveSheet(e: EngineDesign, L: LiftDesign, sheetNo: string): Sheet {
+  const F = e.fan.F, s = L.shaft, c = L.clutch, g = L.gear, rp = L.rollPost;
+  const b = new SheetBuilder(F, 'LIFT-02', 'Lift fan drive and roll posts', 'Driveshaft from the front of the LP spool, clutch and bevel gearbox at the fan, and a roll post nozzle', 'A2');
+  const box = (x0: number, y0: number, x1: number, y1: number): P[] => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+
+  // Driveshaft in section: a hollow tube with a flexible diaphragm coupling at each end.
+  const cpl = s.ro * 2.2, cw = 0.03;
+  const sv = fitView(b, 'Driveshaft, section A-A', 'section', [[[-cw * 2, -cpl], [s.L + cw * 2, cpl]]], [30, 300, 585, 405], 4);
+  sv.cut(box(0, s.ri, s.L, s.ro), 45, 1); sv.cut(box(0, -s.ro, s.L, -s.ri), 45, 1);
+  for (const x of [0, s.L]) {
+    const d = x === 0 ? -1 : 1;
+    sv.cut(box(x + (d < 0 ? -cw : 0), s.ri, x + (d < 0 ? 0 : cw), cpl), -45, 0.8);
+    sv.cut(box(x + (d < 0 ? -cw : 0), -cpl, x + (d < 0 ? 0 : cw), -s.ri), -45, 0.8);
+  }
+  sv.centre(-cw * 3, s.L + cw * 3);
+  sv.dimX(0, s.L, cpl, cpl, 6, 'lift.layout.L');
+  sv.note([s.L * 0.3, s.ro], 8, 10, 'Tube R', 'lift.shaft.ro');
+  sv.label('Driveshaft, section A-A', [307, 307], `Scale 1:${sv.scale}, engine end on the right`);
+
+  // Clutch pack in section, about the shaft axis.
+  const stack = c.plates * 2 * c.plateT + c.plateT;
+  const cv = fitView(b, 'Clutch, section B-B', 'section', [[[-0.03, -c.ro - 0.02], [stack + 0.03, c.ro + 0.02]]], [30, 200, 150, 295], 4);
+  for (let i = 0; i < c.plates * 2 + 1; i++) {
+    const x = i * c.plateT, friction = i % 2 === 1;
+    for (const sgn of [1, -1]) {
+      const p = friction ? box(x, sgn * c.ri, x + c.plateT * 0.9, sgn * c.ro) : box(x, sgn * (c.ri * 0.7), x + c.plateT * 0.9, sgn * (c.ro * 0.92));
+      if (friction) cv.cut(p, 45, 0.6); else cv.poly(p, true);
+    }
+  }
+  cv.poly(box(-0.02, -c.ro - 0.012, stack + 0.02, c.ro + 0.012), true, 'thin');
+  cv.centre(-0.03, stack + 0.03);
+  cv.dimY(0, c.ro, stack, stack, 8, 'lift.rule.clutchRo', { prefix: 'R' });
+  cv.note([stack / 2, c.ri], 10, -16, 'Plates ×', 'lift.clutch.plates', 0);
+  cv.label('Clutch, section B-B', [90, 206]);
+
+  // Bevel gearbox: the pinion on the shaft axis (horizontal), the gear on the fan axis (vertical).
+  const fw = g.rp * 0.6;
+  const pinion: P[] = [[g.rg, g.rp], [g.rg + fw, g.rp * 0.75], [g.rg + fw, -g.rp * 0.75], [g.rg, -g.rp]];
+  const gear: P[] = [[-g.rg, g.rp + 0.004], [g.rg, g.rp + 0.004], [g.rg * 0.8, g.rp + 0.004 + fw], [-g.rg * 0.8, g.rp + 0.004 + fw]];
+  const gv = fitView(b, 'Bevel gearbox', 'ortho', [pinion, gear, [[g.rg + fw + 0.1, 0]]], [160, 200, 290, 295], 4);
+  gv.cut(pinion, 45, 0.8); gv.cut(gear, -45, 0.8);
+  gv.poly(box(g.rg + fw, -s.ro, g.rg + fw + 0.1, s.ro), true);
+  gv.line([0, -0.01], [0, g.rp + fw + 0.03], 'center');
+  gv.line([g.rg - 0.01, 0], [g.rg + fw + 0.12, 0], 'center');
+  gv.dimX(0, g.rg, g.rp + fw + 0.004, g.rp + fw + 0.004, 6, 'lift.gear.rg', { prefix: 'R' });
+  gv.dimY(0, g.rp, g.rg + fw, g.rg + fw, 6, 'lift.rule.pinion', { prefix: 'R' });
+  gv.label('Bevel gearbox', [225, 206]);
+
+  // Roll post: bypass duct out to a downward nozzle with its shut-off valve.
+  const dR = rp.d, duct = dR * 1.4;
+  const pv = fitView(b, 'Roll post, section C-C', 'section', [[[-duct, -dR * 1.6], [duct * 3.2, duct]]], [300, 200, 445, 295], 4);
+  pv.poly([[-duct, duct / 2], [duct * 2.5, duct / 2], [duct * 2.5 + dR / 2, -dR * 1.4], [duct * 2.5 - dR / 2, -dR * 1.4], [duct * 2.5 - dR / 2, -duct / 2], [-duct, -duct / 2]], true);
+  pv.line([duct * 2.5 - dR / 2, -dR * 0.6], [duct * 2.5 + dR / 2, -dR * 0.3], 'outline');
+  pv.dimX(duct * 2.5 - dR / 2, duct * 2.5 + dR / 2, -dR * 1.4, -dR * 1.4, -6, 'lift.roll.d', { prefix: 'Ø' });
+  pv.note([duct * 2.5, -dR * 0.45], -34, -14, 'Valve; thrust ', 'lift.roll.T');
+  pv.label('Roll post, C-C', [372, 206]);
+
+  // Exploded drive line, left to right: gearbox, clutch, coupling, shaft, coupling.
+  const xs: { pts: P[]; name: string; qty: number | string; material: string }[] = [
+    { pts: gear, name: 'Bevel gear, fan axis', qty: 2, material: 'Carburised steel' },
+    { pts: pinion, name: 'Bevel pinion', qty: 1, material: 'Carburised steel' },
+    { pts: box(0, -c.ro, stack, c.ro), name: 'Clutch pack', qty: b.fig('lift.clutch.plates', 0), material: 'Carbon friction plates, steel' },
+    { pts: box(0, -cpl, cw, cpl), name: 'Diaphragm coupling', qty: 2, material: 'Steel' },
+    { pts: box(0, -s.ro, s.L * 0.25, s.ro), name: 'Driveshaft tube', qty: 1, material: 'Ti-6Al-4V' },
+    { pts: box(-duct, -duct / 2, duct * 2.5, duct / 2), name: 'Roll post duct and nozzle', qty: 2, material: 'Titanium alloy' },
+  ];
+  let x = 0;
+  const laid = xs.map((q) => { const minX = Math.min(...q.pts.map((p) => p[0])), maxX = Math.max(...q.pts.map((p) => p[0])), dx = x - minX; x += maxX - minX + 0.06; return q.pts.map(([px, py]) => [px + dx, py] as P); });
+  const ev = fitView(b, 'Exploded', 'exploded', laid, [30, 105, 390, 195], 4);
+  laid.forEach((pts, i) => { ev.poly(pts, true); const top = pts.reduce((m, p) => (p[1] > m[1] ? p : m)); const pa = ev.p(...top); b.balloon(pa, [pa[0], Math.min(188, pa[1] + 8)], i + 1); });
+  ev.label('Exploded', [210, 112], `Scale 1:${ev.scale}, driveshaft shown cut short`);
+
+  b.text([455, 293], 'Drive data', { h: 3, bold: true });
+  const row = (label: string, id: string, d?: number) => [label, { fig: id, d }];
+  b.table(455, 290, [['Quantity', 96], ['Value', 34]], [
+    row('Shaft power', 'lift.P'), row('Shaft speed', 'fan.omega'), row('Shaft torque', 'lift.shaft.T'), row('Torque per rotor', 'lift.gear.Qeach'),
+    row('Gearbox ratio', 'lift.gear.ratio', 2), row('Clutch faces', 'lift.clutch.faces', 0), row('Roll post area', 'lift.roll.A', 4), row('Roll post thrust', 'lift.roll.T'),
+  ], 5);
+
+  return b.finish({
+    drawingNo: 'F135-R-LIFT-02', sheetNo, scale: `1:${sv.scale}, 1:${cv.scale}, 1:${gv.scale}, 1:${pv.scale}, 1:${ev.scale}`,
+    parts: xs.map((q, i) => ({ item: i + 1, name: q.name, qty: q.qty, material: q.material })),
+    notes: [
+      `Shaft runs at LP spool speed and carries ${b.fig('lift.shaft.T')}; tube sized at the titanium shear limit over ${b.fig('lift.rule.proof', 1)}.`,
+      `Clutch: ${b.fig('lift.clutch.faces', 0)} dry faces at ${b.fig('lift.rule.mu', 2)} friction carry the proof torque; it engages at speed for conversion.`,
+      `Roll post thrust is the trade-press figure, taken as each post; nozzle area from the cycle's bypass state, not the hover state.`,
+    ],
+  });
+}

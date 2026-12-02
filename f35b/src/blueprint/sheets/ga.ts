@@ -88,7 +88,7 @@ export function gaSheet(e: EngineDesign): Sheet {
   ev.label('Modules exploded', [220, 112]);
 
   return b.finish({
-    drawingNo: 'F135-R-GA-01', sheetNo: '1 of 5', scale: '1:10, 1:20',
+    drawingNo: 'F135-R-GA-01', sheetNo: '1 of 13', scale: '1:10, 1:20',
     parts: mods.map((m, i) => ({ item: i + 1, name: m.name, qty: 1, material: m.id === 'fan' ? 'Ti-6Al-4V' : 'later session', mass: m.id === 'fan' ? b.fig('fan.mass') : undefined })),
     notes: [
       `Engine length ${b.fig('eng.length')} against ${b.fig('eng.lengthPub')} published: the modules restacked behind the fan from typical-practice proportions.`,
