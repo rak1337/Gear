@@ -1,6 +1,6 @@
 /* Engine lab: the same manual-sheet language as the viewer, on a lighter studio backdrop so the
    metal and the heat colours read. */
-body.lab { background: radial-gradient(120% 90% at 50% 40%, #d9dddf 0%, #b6bdc1 70%, #a3abb0 100%); }
+body.lab { background: radial-gradient(120% 90% at 50% 40%, light-dark(#d9dddf, #2c3438) 0%, light-dark(#b6bdc1, #1b2125) 70%, light-dark(#a3abb0, #12171a) 100%); }
 .stage { position: fixed; inset: 0; }
 #lab { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
 #lab:active { cursor: grabbing; }
@@ -54,8 +54,8 @@ body.lab { background: radial-gradient(120% 90% at 50% 40%, #d9dddf 0%, #b6bdc1 
 .fig .value small { font-size: 12px; font-weight: 500; color: var(--ink-2); }
 .fig.big .value { font-size: 30px; line-height: 1.05; font-weight: 720; font-variation-settings: 'wdth' 75; }
 .warnings .warn { margin: 10px 0 4px; font-size: 13.5px; }
-.warn.ok { color: #2d6a3e; }
-.warn.bad { color: #a3341c; }
+.warn.ok { color: var(--ok); }
+.warn.bad { color: var(--bad); }
 .warnings ul { margin: 0; padding-left: 18px; font-size: 13px; color: var(--ink-2); }
 .ts-wrap { width: 100%; }
 .ts { width: 100%; display: block; }
@@ -72,7 +72,7 @@ body.lab { background: radial-gradient(120% 90% at 50% 40%, #d9dddf 0%, #b6bdc1 
 .design-point { border-top: 1px solid var(--rule); padding-top: 8px; }
 
 /* Part card */
-.part-card { border: 1px solid var(--ink); border-radius: 3px; padding: 10px 12px; margin: 4px 0 8px; background: rgba(255, 255, 255, 0.35); }
+.part-card { border: 1px solid var(--ink); border-radius: 3px; padding: 10px 12px; margin: 4px 0 8px; background: var(--veil); }
 .part-card h3 { margin: 0 0 6px; }
 .part-card dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 0; font-size: 13px; }
 .part-card dt { color: var(--ink-2); }
@@ -84,7 +84,7 @@ body.lab { background: radial-gradient(120% 90% at 50% 40%, #d9dddf 0%, #b6bdc1 
 .tag {
   position: absolute; left: 0; top: 0; display: flex; gap: 5px; align-items: baseline; white-space: nowrap;
   font-size: 11px; line-height: 1; padding: 3px 5px; margin: -9px 0 0 6px; color: var(--ink);
-  background: rgba(232, 235, 236, 0.86); border: 1px solid var(--rule); border-radius: 2px;
+  background: var(--sheet); border: 1px solid var(--rule); border-radius: 2px;
   font-variant-numeric: tabular-nums;
 }
 .tag::before { content: ''; position: absolute; left: -6px; top: calc(50% + var(--lift, 0px)); width: 5px; height: 5px; margin-top: -2.5px; border-radius: 50%; background: var(--ink); }

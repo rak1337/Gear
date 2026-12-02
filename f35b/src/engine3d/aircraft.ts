@@ -1,6 +1,7 @@
 import '@fontsource-variable/archivo/wdth.css';
 import '../view/style.css';
 import './engine.css';
+import { themeButton } from '../view/theme';
 import * as THREE from 'three';
 import { buildAirframe } from '../model/airframe';
 import { defaultMaterials } from '../model/materials';
@@ -50,3 +51,6 @@ mountExplorer({
   // The engine in the jet is drawn coarse; the engine explorer has every blade, bolt and roller.
   links: (p) => (p.id.startsWith('jet/propulsion/f135') ? [{ label: 'Every bolt of the F135', href: 'engine.html' }] : []),
 });
+
+// Theme switch at the end of the page links.
+{ const nav = document.querySelector('p.crumbs, p.nav'); if (nav) { if (nav.matches('.crumbs')) nav.append(' · '); nav.append(themeButton('theme-btn')); } }

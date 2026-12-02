@@ -3,6 +3,7 @@
 
 import * as THREE from 'three';
 import { NoteStore, browserStorage, type PartRef } from '../notes/store';
+import { themeButton } from './theme';
 import { notebook } from '../notes/panel';
 
 /** Readable names for the named objects in the model, by the name's first segment. */
@@ -73,6 +74,7 @@ export function mountNotes(o: { canvas: HTMLCanvasElement; camera: THREE.Camera;
   dock.insertBefore(labLink, after);
   dock.insertBefore(Object.assign(document.createElement('a'), { href: 'blueprints.html', className: 'land lab-link', textContent: 'Blueprints' }), after);
   dock.insertBefore(Object.assign(document.createElement('a'), { href: 'aircraft.html', className: 'land lab-link', textContent: 'Studio explorer' }), after);
+  dock.insertBefore(themeButton('land'), after);
   label();
 
   // Click to pick; a drag orbits the camera and picks nothing.

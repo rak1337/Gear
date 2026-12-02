@@ -1,6 +1,7 @@
 import '@fontsource-variable/archivo/wdth.css';
 import '../view/style.css';
 import './lab.css';
+import { themeButton } from '../view/theme';
 import { runCycle, type CycleResult } from './cycle';
 import { constantGas, variableGas } from './gas';
 import { layout, type Layout } from './hardware';
@@ -180,3 +181,6 @@ Object.assign(window, {
     },
   },
 });
+
+// Theme switch at the end of the page links.
+{ const nav = document.querySelector('p.crumbs, p.nav'); if (nav) { if (nav.matches('.crumbs')) nav.append(' · '); nav.append(themeButton('theme-btn')); } }

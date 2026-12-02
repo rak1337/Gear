@@ -3,6 +3,7 @@
 import '@fontsource-variable/archivo/wdth.css';
 import '../view/style.css';
 import './blueprint.css';
+import { themeButton } from '../view/theme';
 import { sheets } from './sheets';
 import { toSVG } from './svg';
 import { toDXF } from './dxf';
@@ -98,3 +99,6 @@ $('#dl-svg').addEventListener('click', () => save(`F135-R-${cur.id}.svg`, toSVG(
 $('#dl-dxf').addEventListener('click', () => save(`F135-R-${cur.id}.dxf`, toDXF(cur), 'application/dxf'));
 
 show(all.find((s) => s.id === location.hash.slice(1)) ?? all[0]);
+
+// Theme switch at the end of the page links.
+{ const nav = document.querySelector('p.crumbs, p.nav'); if (nav) { if (nav.matches('.crumbs')) nav.append(' · '); nav.append(themeButton('theme-btn')); } }

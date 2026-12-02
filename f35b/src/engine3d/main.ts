@@ -1,6 +1,7 @@
 import '@fontsource-variable/archivo/wdth.css';
 import '../view/style.css';
 import './engine.css';
+import { themeButton } from '../view/theme';
 import { designFan } from '../spec/design/fan';
 import { designFanParts } from '../spec/design/fanParts';
 import { designEngine } from '../spec/design/engine';
@@ -47,3 +48,6 @@ mountExplorer({
   figures: (p) => figures(p).map((f) => ({ label: f.label.replace(/^[^:]*: /, ''), value: fmt(f), grade: f.grade, how: f.how })),
   more: 'more figures on the blueprint sheets',
 });
+
+// Theme switch at the end of the page links.
+{ const nav = document.querySelector('p.crumbs, p.nav'); if (nav) { if (nav.matches('.crumbs')) nav.append(' · '); nav.append(themeButton('theme-btn')); } }

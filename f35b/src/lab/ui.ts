@@ -6,6 +6,7 @@ import { INPUTS, PRESETS, TARGETS, F135, type InputKey, type InputSpec, type Pre
 import { sourceById, type Grade } from '../spec/sources';
 import { UNITS, claim, si } from '../spec/f35b';
 import { hover } from './hover';
+import { cssColor, onTheme } from '../view/theme';
 import { runCycle, stoichAbTemp, SFC_TO_LB_LBF_H, type CycleInputs, type CycleResult, type StationId } from './cycle';
 import { variableGas } from './gas';
 import { heat } from './scene';
@@ -208,8 +209,7 @@ function tsChart() {
     canvas.width = w * dpr; canvas.height = h * dpr; canvas.style.height = `${h}px`;
     const c = canvas.getContext('2d')!;
     c.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const css = getComputedStyle(document.body);
-    const ink = css.getPropertyValue('--ink').trim() || '#1d2329', ink2 = css.getPropertyValue('--ink-2').trim() || '#4a545c', rule = css.getPropertyValue('--rule').trim() || '#b9c0c4';
+    const ink = cssColor('--ink'), ink2 = cssColor('--ink-2'), rule = cssColor('--rule');
     const font = getComputedStyle(document.documentElement).fontFamily;
     c.clearRect(0, 0, w, h);
     const pts = (ids: StationId[]) => ids.map((id) => r.st[id]).filter((s) => s && (r.inputs.bpr > 0 || !['13', '16'].includes(s.id)));
@@ -283,6 +283,7 @@ function tsChart() {
     }
   };
   new ResizeObserver(() => last && draw(last)).observe(wrap);
+  onTheme(() => last && draw(last));
   return { el: wrap, draw };
 }
 

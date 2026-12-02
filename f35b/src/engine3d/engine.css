@@ -1,12 +1,12 @@
 /* The engine explorer: a bright product studio. Light grey sweep, white metal, one blue for the
    interface and orange for whatever is picked. Big condensed wordmark, mono caps for labels. */
 body.engine {
-  --blue: #1e5fd8;
+  --blue: light-dark(#1e5fd8, #5b95f0);
   --orange: #ff6a1a;
-  --pill: rgba(255, 255, 255, 0.78);
-  --pill-line: rgba(29, 35, 41, 0.1);
+  --pill: light-dark(rgba(255, 255, 255, 0.78), rgba(30, 36, 42, 0.78));
+  --pill-line: light-dark(rgba(29, 35, 41, 0.1), rgba(255, 255, 255, 0.1));
   --mono: ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, monospace;
-  background: radial-gradient(110% 80% at 50% 45%, #fbfbfc 0%, #eceef0 55%, #dde0e3 100%);
+  background: radial-gradient(110% 80% at 50% 45%, light-dark(#fbfbfc, #3a4148) 0%, light-dark(#eceef0, #24292e) 55%, light-dark(#dde0e3, #16191c) 100%);
   transition: background 0.4s;
 }
 body.engine.look-blueprint {
@@ -18,7 +18,7 @@ body.engine.look-blueprint {
     linear-gradient(90deg, rgba(255, 255, 255, 0.07) 1px, transparent 1px) 0 0 / 32px 32px,
     radial-gradient(110% 80% at 50% 45%, #2a66b4 0%, #1c4d92 70%, #163f7a 100%);
 }
-body.engine.look-xray { background: radial-gradient(110% 80% at 50% 45%, #fdfeff 0%, #eef2f7 60%, #e1e7ef 100%); }
+body.engine.look-xray { background: radial-gradient(110% 80% at 50% 45%, light-dark(#fdfeff, #2b333d) 0%, light-dark(#eef2f7, #1c222a) 60%, light-dark(#e1e7ef, #12161b) 100%); }
 #view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
 #view.over { cursor: pointer; }
 #view:active { cursor: grabbing; }
@@ -54,7 +54,7 @@ body.engine.look-xray { background: radial-gradient(110% 80% at 50% 45%, #fdfeff
   padding: 7px 13px; border-radius: 999px; cursor: pointer; white-space: nowrap;
   transition: background 0.15s, color 0.15s;
 }
-.pill button:hover { background: rgba(30, 95, 216, 0.09); }
+.pill button:hover { background: light-dark(rgba(30, 95, 216, 0.09), rgba(158, 196, 255, 0.14)); }
 .pill button[aria-pressed='true'] { background: var(--blue); color: #fff; }
 .look-blueprint .pill button[aria-pressed='true'] { background: #fff; color: #163f7a; }
 .pill button:disabled { opacity: 0.38; cursor: default; background: none; }

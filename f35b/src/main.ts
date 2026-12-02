@@ -1,5 +1,6 @@
 import '@fontsource-variable/archivo/wdth.css';
 import './view/style.css';
+import './view/theme';
 import * as THREE from 'three';
 import { createStage } from './view/stage';
 import { buildAirframe } from './model/airframe';
