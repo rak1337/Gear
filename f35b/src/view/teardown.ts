@@ -7,6 +7,7 @@ import { claim } from '../spec/f35b';
 import type { Grade } from '../spec/sources';
 import type { PartNode } from '../model/teardown';
 import type { Explode } from './explode';
+import { partHash } from '../engine3d/link';
 
 const GRADE_NAME: Record<Grade, string> = { official: 'Official', analyst: 'Analyst', approx: 'Approx.' };
 const LIST_MAX = 80;
@@ -122,6 +123,7 @@ export function mountTeardown(o: {
       sel !== x.root ? button(x.isolated === sel ? 'Show the rest' : 'Isolate', () => { x.isolate(x.isolated === sel ? null : sel); render(); }, 'td-btn', 'I') : '',
       sel !== x.root ? button(hiddenSel ? 'Unhide' : 'Hide', () => { if (hiddenSel) x.unhide(sel); else hide(sel); }, 'td-btn', 'H') : '',
       button('Frame', () => o.frame(x.box(sel)), 'td-btn', 'F'),
+      el('a', { class: 'td-btn td-studio', href: `aircraft.html${partHash.write(sel.id)}`, title: 'The same part in the studio explorer' }, 'Open in studio'),
     );
     if (broken) {
       listHead.textContent = 'Parts';

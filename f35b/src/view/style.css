@@ -206,3 +206,4 @@ a:hover { text-decoration-color: currentColor; }
   .td-hint { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .td-btn { transition: none; } }
+a.td-btn { text-decoration: none; display: inline-block; }

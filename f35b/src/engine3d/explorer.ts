@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import type { Grade } from '../spec/sources';
 import { leaves, walkParts, type Part, type System } from './tree';
+import { partAt, partHash } from './link';
 import { EngineScene, type Look } from './scene';
 
 /** One line of a part card: a figure, already formatted, with its grade. */
@@ -54,7 +55,16 @@ export function mountExplorer(c: ExplorerConfig) {
     view.select(p);
     if (view.isolated() && p && !pathOf(p).includes(view.isolated()!)) isolate(null);
     if (frame && p) view.frame(view.boxOf(p, true));
+    // Keep the hash on the picked part, so the address links to it.
+    history.replaceState(null, '', p && p !== root ? partHash.write(p.id) : location.pathname + location.search);
     render();
+  }
+  /** Open every assembly on the way down to a part, then pick and frame it. */
+  function goTo(id: string | null) {
+    const p = id ? partAt(root, id) : null;
+    if (!p || p === root) return;
+    for (let q = p.parent; q; q = q.parent) view.open(q);
+    select(p, true);
   }
   function breakApart(p: Part | null = sel ?? root) {
     if (!p || !p.children.length) return;
@@ -187,6 +197,8 @@ export function mountExplorer(c: ExplorerConfig) {
   addEventListener('resize', resize);
   resize();
   view.frame(view.boxOf(root), 1.05);
+  goTo(partHash.read(location.hash));
+  addEventListener('hashchange', () => goTo(partHash.read(location.hash)));
   render();
   let last = performance.now();
   function loop(t: number) {
