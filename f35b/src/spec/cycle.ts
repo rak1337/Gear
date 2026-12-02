@@ -48,9 +48,10 @@ export const INPUTS: InputSpec[] = [
   { key: 'bpr', group: 'cycle', label: 'Bypass ratio', value: 0.56, min: 0, max: 3, step: 0.01, unit: '', grade: 'analyst', sources: ['wiki-f135'], note: '0.56 in wing-borne flight, 0.51 in powered lift.' },
   { key: 'opr', group: 'cycle', label: 'Overall pressure ratio', value: 28, min: 2, max: 50, step: 0.5, unit: '', grade: 'analyst', sources: ['wiki-f135'], note: '28 in wing-borne flight, 29 in powered lift.' },
   { key: 'fanPR', group: 'cycle', label: 'Fan pressure ratio', value: 4, min: 1.05, max: 6, step: 0.05, unit: '', grade: 'approx', sources: ['mattingly'], note: 'Not public. By default it is solved so the bypass and core streams meet the mixer at equal pressure.' },
-  { key: 'tit', group: 'cycle', label: 'Turbine inlet temperature', value: 2260, min: 1100, max: 2400, step: 10, unit: '°C', show: K, grade: 'approx', sources: ['wiki-f135', 'mattingly'], note: '3,600 °F as quoted by secondary sources. No primary source is public.' },
-  { key: 'abTemp', group: 'cycle', label: 'Afterburner temperature', value: 2200, min: 1200, max: 2600, step: 10, unit: '°C', show: K, grade: 'approx', sources: ['mattingly', 'gri-mech'], note: 'Not public. A typical maximum. The afterburner runs out of oxygen at about 2,300 K at the default settings. Dissociation is not modelled, so the true flame is cooler for the same fuel.' },
-  { key: 'flow', group: 'cycle', label: 'Corrected air flow', value: 133.4, min: 5, max: 250, step: 0.5, unit: 'kg/s', grade: 'approx', sources: ['fitted'], note: 'Not public. Fitted so the default gives the published 41,000 lbf with afterburner at sea level, static.' },
+  { key: 'tit', group: 'cycle', label: 'Maximum turbine inlet temperature', value: 2260, min: 1100, max: 2400, step: 10, unit: '°C', show: K, grade: 'analyst', sources: ['wiki-f135'], note: '3,600 °F as quoted by secondary sources, read as the maximum. No primary source is public.' },
+  { key: 'throttleRatio', group: 'cycle', label: 'Throttle ratio', value: 1.1, min: 1, max: 1.3, step: 0.01, unit: '', grade: 'approx', sources: ['mattingly'], note: 'Not public. The inlet temperature ratio θ0 at which the turbine reaches its maximum; below it, turbine temperature falls as θ0/TR. Fighters run 1.05 to 1.2.' },
+  { key: 'abTemp', group: 'cycle', label: 'Afterburner temperature', value: 2230, min: 1200, max: 2600, step: 10, unit: '°C', show: K, grade: 'approx', sources: ['fitted', 'gri-mech'], note: 'Not public. Fitted so military power gives the published 27,000 lbf once the air flow gives 41,000 lbf lit. Dissociation is not modelled, so the true flame is cooler for the same fuel.' },
+  { key: 'flow', group: 'cycle', label: 'Corrected air flow', value: 140.9, min: 5, max: 250, step: 0.5, unit: 'kg/s', grade: 'approx', sources: ['fitted'], note: 'Not public. Fitted so the default gives the published 41,000 lbf with afterburner at sea level, static.' },
   { key: 'fanStages', group: 'hardware', label: 'Fan stages', value: 3, min: 0, max: 4, step: 1, unit: '', grade: 'analyst', sources: ['aft-f135', 'wiki-f135'], note: 'With no fan the engine is a turbojet.' },
   { key: 'hpcStages', group: 'hardware', label: 'Compressor stages', value: 6, min: 0, max: 14, step: 1, unit: '', grade: 'analyst', sources: ['aft-f135', 'wiki-f135'] },
   { key: 'hptStages', group: 'hardware', label: 'HP turbine stages', value: 1, min: 1, max: 3, step: 1, unit: '', grade: 'analyst', sources: ['aft-f135', 'wiki-f135'] },
@@ -68,6 +69,7 @@ export const INPUTS: InputSpec[] = [
   { key: 'piMixer', group: 'loss', label: 'Mixer pressure ratio', value: 0.98, min: 0.85, max: 1, step: 0.005, unit: '', grade: 'approx', sources: ['mattingly'], note: 'Friction only; the mixing loss itself is computed.' },
   { key: 'piAbWet', group: 'loss', label: 'Afterburner pressure ratio, lit', value: 0.95, min: 0.8, max: 1, step: 0.005, unit: '', grade: 'approx', sources: ['mattingly'], note: 'Not public. Textbook-typical.' },
   { key: 'piAbDry', group: 'loss', label: 'Afterburner pressure ratio, unlit', value: 0.98, min: 0.85, max: 1, step: 0.005, unit: '', grade: 'approx', sources: ['mattingly'], note: 'Not public. Textbook-typical.' },
+  { key: 'cfg', group: 'loss', label: 'Nozzle thrust coefficient', value: 0.98, min: 0.9, max: 1, step: 0.005, unit: '', grade: 'approx', sources: ['mattingly'], note: 'Not public. Gross thrust over the ideal, fully expanded figure: friction, divergence and leakage.' },
   { key: 'piNozzle', group: 'loss', label: 'Nozzle pressure ratio', value: 0.98, min: 0.85, max: 1, step: 0.005, unit: '', grade: 'approx', sources: ['mattingly'], note: 'Not public. The 3-bearing swivel duct probably loses more.' },
   { key: 'cooling', group: 'loss', label: 'Turbine cooling air', value: 0.2, min: 0, max: 0.3, step: 0.01, unit: '%', show: (v) => v * 100, grade: 'approx', sources: ['mattingly', 'walsh'], note: 'Not public. Fraction of core air taken from the compressor exit.' },
   { key: 'mixMach', group: 'loss', label: 'Mixer core Mach', value: 0.4, min: 0.2, max: 0.8, step: 0.01, unit: '', grade: 'approx', sources: ['mattingly'], note: 'Not public. Textbook-typical.' },
@@ -96,11 +98,11 @@ export const PRESETS: Preset[] = [
   { id: 'f135', label: 'F135-PW-600', note: 'Public figures where they exist, textbook values elsewhere.', inputs: defaults() },
   {
     id: 'turbojet', label: 'Simple turbojet', note: 'No fan: an 8-stage compressor, one turbine, a lower temperature, like an engine from the 1950s.',
-    inputs: { ...defaults(), fanStages: 0, bpr: 0, fanPR: 1, fanMode: 'set', opr: 8, hpcStages: 8, hptStages: 1, lptStages: 0, tit: 1200, abTemp: 1900, flow: 50, cooling: 0, eHpc: 0.86, eHpt: 0.86 },
+    inputs: { ...defaults(), fanStages: 0, bpr: 0, fanPR: 1, fanMode: 'set', throttleRatio: 1, opr: 8, hpcStages: 8, hptStages: 1, lptStages: 0, tit: 1200, abTemp: 1900, flow: 50, cooling: 0, eHpc: 0.86, eHpt: 0.86 },
   },
   {
     id: 'blank', label: 'Blank engine', note: 'One compressor stage and one turbine stage, almost nothing happening. Build it up.',
-    inputs: { ...defaults(), fanStages: 0, bpr: 0, fanPR: 1, fanMode: 'set', opr: 1.3, hpcStages: 1, hptStages: 1, lptStages: 0, tit: 1100, flow: 10, cooling: 0 },
+    inputs: { ...defaults(), fanStages: 0, bpr: 0, fanPR: 1, fanMode: 'set', throttleRatio: 1, opr: 1.3, hpcStages: 1, hptStages: 1, lptStages: 0, tit: 1100, flow: 10, cooling: 0 },
   },
 ];
 

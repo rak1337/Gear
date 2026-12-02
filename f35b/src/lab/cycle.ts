@@ -37,8 +37,11 @@ export interface CycleInputs {
   fanMode: FanMode;
   /** Overall pressure ratio, fan and compressor together. */
   opr: number;
-  /** Burner exit (turbine inlet) total temperature, K. */
+  /** Maximum burner exit (turbine inlet) total temperature, K. */
   tit: number;
+  /** Throttle ratio θ0 at which the engine reaches `tit` (Mattingly, ch. 8). With a colder inlet
+   *  it runs at tit·θ0/TR, its compressor at full pressure ratio. */
+  throttleRatio: number;
   afterburner: boolean;
   /** Afterburner exit total temperature, K. */
   abTemp: number;
@@ -64,6 +67,8 @@ export interface CycleInputs {
   piAbWet: number;
   piAbDry: number;
   piNozzle: number;
+  /** Nozzle gross thrust coefficient: actual over ideal gross thrust of the main nozzle. */
+  cfg: number;
   /** Fraction of core air taken from the compressor exit to cool the HP turbine. */
   cooling: number;
   /** Mach number of the core stream entering the mixer. */
@@ -233,11 +238,12 @@ function cycleAt(inp: CycleInputs, fanPR: number, gas: Gas): CycleResult {
   // 4: burner. Cooling air leaves first.
   const mCool = mCore * inp.cooling;
   const mBurnAir = mCore - mCool;
+  const tt4 = inp.tit * Math.min(1, Tt0 / 288.15 / inp.throttleRatio);
   let f4 = 0;
-  if (inp.tit <= Tt3) warn('tit', 'Turbine inlet temperature is at or below the compressor exit temperature: the burner adds no heat.');
-  else f4 = burnTo(gas, gas.h(Tt3, 0), 0, inp.tit, inp.etaBurner, inp.lhv);
+  if (tt4 <= Tt3) warn('tit', 'Turbine inlet temperature is at or below the compressor exit temperature: the burner adds no heat.');
+  else f4 = burnTo(gas, gas.h(Tt3, 0), 0, tt4, inp.etaBurner, inp.lhv);
   if (f4 > 0.0676) warn('stoich', 'The burner needs more fuel than kerosene can burn with this air (stoichiometric fuel-air ratio is about 0.068).');
-  const Tt4 = f4 > 0 ? inp.tit : Tt3;
+  const Tt4 = f4 > 0 ? tt4 : Tt3;
   const fuelBurner = f4 * mBurnAir;
   const m4 = mBurnAir + fuelBurner;
   put('4', Tt4, pt3 * inp.piBurner, m4, f4);
@@ -361,7 +367,7 @@ function cycleAt(inp: CycleInputs, fanPR: number, gas: Gas): CycleResult {
   put('8', Tt7, pt9, m7, f7, { T: T8, p: p8, V: V8, M: V8 / Math.sqrt(gamma(gas, T8, f7) * R7 * T8), A: A8 });
   put('9', Tt7, pt9, m7, f7, { T: T9, p: p9, V: V9, M: V9 / Math.sqrt(gamma(gas, T9, f7) * R7 * T9), A: A9 });
 
-  const gross = m7 * V9 + (p9 - amb.p) * A9;
+  const gross = inp.cfg * (m7 * V9 + (p9 - amb.p) * A9);
   const ram = m0 * V0;
   const thrust = gross + rollThrust - ram;
   const fuel = fuelBurner + fuelAb;

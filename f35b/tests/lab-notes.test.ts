@@ -84,7 +84,7 @@ describe('hypotheses', () => {
 
 describe('describeChange', () => {
   it('names an input by its label, not its key', () => {
-    expect(describeChange({ key: 'tit', op: 'scale', value: 1.05 })).toBe('turbine inlet temperature × 1.05');
+    expect(describeChange({ key: 'tit', op: 'scale', value: 1.05 })).toBe('maximum turbine inlet temperature × 1.05');
     expect(describeChange({ key: 'bpr', op: 'set', value: 1 })).toBe('bypass ratio = 1');
     expect(describeChange({ key: 'afterburner', op: 'set', value: 1 })).toBe('afterburner on');
   });

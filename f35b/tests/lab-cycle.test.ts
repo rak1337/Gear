@@ -51,7 +51,7 @@ describe('gas properties', () => {
 function ideal(mach: number): CycleInputs {
   return {
     ...F135(), mach, altitude: 0, fanStages: 0, bpr: 0, fanPR: 1, fanMode: 'set', lptStages: 0,
-    opr: 12, tit: 1600, eFan: 1, eHpc: 1, eHpt: 1, eLpt: 1, etaBurner: 1, etaAb: 1, etaMech: 1,
+    opr: 12, tit: 1600, throttleRatio: 1, cfg: 1, eFan: 1, eHpc: 1, eHpt: 1, eLpt: 1, etaBurner: 1, etaAb: 1, etaMech: 1,
     piInlet: 1, piBurner: 1, piBypass: 1, piMixer: 1, piAbWet: 1, piAbDry: 1, piNozzle: 1,
     cooling: 0, lhv: 1e12, nozzle: 'ideal', afterburner: false, flow: 50,
   };
@@ -202,37 +202,21 @@ describe('F135-PW-600 defaults', () => {
     expect(wet.thrust).toBeGreaterThan(TARGETS.official.value);
   });
 
-  it('come within 10 % of the published military thrust', () => {
-    // Military power lands high. Typical customer bleed (2 %) and accessory power (300 kW) were
-    // tried and close only about one point of it, so they are not modelled; see the next test.
+  it('come within 1 % of the published military thrust', () => {
+    // Military power runs below the maximum turbine temperature at sea level (the throttle ratio),
+    // and the afterburner temperature is fitted to this figure; see tests/lab-throttle.test.ts.
     const dry = runCycle(F135());
-    expect(rel(dry.thrust, TARGETS.dry.value)).toBeLessThan(0.1);
-    expect(dry.thrust).toBeGreaterThan(TARGETS.dry.value);
+    expect(rel(dry.thrust, TARGETS.dry.value)).toBeLessThan(0.01);
   });
 
-  it('owe the military-power gap to a smaller afterburner boost than published', () => {
-    // With the flow fitted to the wet figure, dry lands high exactly when the model's wet over dry
-    // ratio falls short of the published one. The afterburner is held to 2,200 K; that is the
-    // stated cause in the lab's calibration note.
-    const dry = runCycle(F135()), wet = runCycle({ ...F135(), afterburner: true });
-    const model = wet.thrust / dry.thrust, pub = TARGETS.wet.value / TARGETS.dry.value;
-    expect(model).toBeLessThan(pub);
-    expect(wet.inputs.abTemp).toBe(2200);
-  });
-
-  it('cannot close that gap with a hotter afterburner: it runs out of oxygen first', () => {
-    // The stated cause in the calibration note. At the stoichiometric limit the boost still falls
-    // short of the published ratio.
-    const dry = runCycle(F135()), pub = TARGETS.wet.value / TARGETS.dry.value;
+  it('run the afterburner short of its stoichiometric limit', () => {
+    // The limit is where the afterburner needs more fuel than the oxygen left can burn.
     const at = (T: number) => runCycle({ ...F135(), afterburner: true, abTemp: T });
     const Tmax = stoichAbTemp(F135());
-    expect(Tmax).toBeGreaterThan(2250);
-    expect(Tmax).toBeLessThan(2400);
     expect(at(Tmax - 1).warnings.map((w) => w.code)).not.toContain('stoich');
     expect(at(Tmax + 1).warnings.map((w) => w.code)).toContain('stoich');
     expect(at(Tmax).st['7'].f).toBeCloseTo(0.0676, 4);
-    expect(at(Tmax).thrust / dry.thrust).toBeLessThan(pub);
-    expect(at(Tmax).thrust / dry.thrust).toBeGreaterThan(at(2200).thrust / dry.thrust);
+    expect(F135().abTemp).toBeLessThan(Tmax);
   });
 
   it('have a plausible fan-face flow per unit area and fuel burn', () => {

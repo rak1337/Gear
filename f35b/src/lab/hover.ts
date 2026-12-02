@@ -21,6 +21,8 @@ export interface HoverResult {
   total: number;
   /** The swivel nozzle's thrust if the published roll post figure were for both posts, N. */
   nozzleIfBoth: number;
+  /** Which reading of the roll post figure brings the swivel nozzle closer to its published thrust. */
+  favours: 'each' | 'both';
 }
 
 export function hoverInputs(base: CycleInputs = F135()): CycleInputs {
@@ -42,5 +44,7 @@ export function hover(base: CycleInputs = F135()): HoverResult {
   const rollFrac = bleedFor(inp, 2 * si('rollPost')), cycle = runCycle({ ...inp, rollFrac });
   const nozzle = cycle.gross, rollEach = cycle.roll.thrust / 2, liftFan = si('fanThrust');
   const nozzleIfBoth = runCycle({ ...inp, rollFrac: bleedFor(inp, si('rollPost')) }).gross;
-  return { cycle, rollFrac, nozzle, rollEach, liftFan, total: liftFan + nozzle + 2 * rollEach, nozzleIfBoth };
+  const off = (n: number) => Math.abs(n / si('nozzleLift') - 1);
+  const favours = off(nozzle) <= off(nozzleIfBoth) ? 'each' : 'both';
+  return { cycle, rollFrac, nozzle, rollEach, liftFan, total: liftFan + nozzle + 2 * rollEach, nozzleIfBoth, favours };
 }
