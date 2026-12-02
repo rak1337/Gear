@@ -165,8 +165,8 @@ export function designCore(e: EngineDesign): CoreDesign {
   }
 
   // Discs: rim under the blades, a web, and a bore that clears the LP shaft running through.
-  const sh = e.fan.shaft, boreIn = sh.ro + F.v('boreClear');
-  D('core.disc.boreIn', 'Core disc bore radius', boreIn, 'm', ['fan.shaft.ro', 'boreClear'], 'The LP shaft passes through every core disc.');
+  const sh = e.lpShaft, joint = e.fan.shaft.x1, boreIn = sh.ro + F.v('boreClear');
+  D('core.disc.boreIn', 'Core disc bore radius', boreIn, 'm', ['eng.lpShaft.ro', 'boreClear'], 'The LP shaft passes through every core disc.');
   const discs: CoreDisc[] = rows.filter((r) => r.kind === 'rotor').map((r) => {
     const rimW = (r.x1 - r.x0) * F.v('rimWidth'), depth = rimW * F.v('rimDepth');
     const rimIn = r.rh - Math.max(depth, 0.012), webIn = boreIn + 0.25 * (rimIn - boreIn);
@@ -257,8 +257,8 @@ export function designCore(e: EngineDesign): CoreDesign {
   const rHP = boreIn + 0.02;
   const hp: Shell = { x: [discs[0].xc, dC.xc, dC.xc + 0.06, dT.xc - 0.06, dT.xc], r: [discs[0].rimIn - 0.006, dC.rimIn - 0.006, rHP, rHP, dT.webIn], t: 0.005 };
   D('core.hp.shaftR', 'HP shaft radius', rHP, 'm', ['core.disc.boreIn'], 'Runs just outside the LP shaft, under the combustor.');
-  const lpEnd = Math.max(...of('lpt').map((r) => r.x1)) + 0.04;
-  D('core.lp.L', 'LP shaft length behind the fan', lpEnd - sh.x1, 'm', ['eng.lpt.x1', 'fan.shaft.ro'], 'From the fan shaft joint to behind the last LP turbine disc.');
+  const lpEnd = Math.max(Math.max(...of('lpt').map((r) => r.x1)) + 0.04, sh.x1 + 0.03);
+  D('core.lp.L', 'LP shaft length behind the fan', lpEnd - joint, 'm', ['eng.lpt.x1', 'eng.B5.x'], 'From the fan shaft joint back through the rear bearing.');
 
   // Augmentor: mixer, tail cone, flameholder, spray rings, a cooled liner and its case.
   const mix = e.ducts.find((d) => d.id === 'mixer')!, ab = e.ducts.find((d) => d.id === 'afterburner')!, nz = e.nozzle;
@@ -314,5 +314,5 @@ export function designCore(e: EngineDesign): CoreDesign {
   D('core.lpt.P', 'LP turbine power', cyc.power.lpt, 'W', LAY, 'Drives the fan and, in STOVL mode, the lift fan.');
   D('core.lpt.Tt5', 'LP turbine exit total temperature', cyc.st['5'].Tt, 'K', LAY, 'The cycle’s station 5.');
 
-  return { rows, discs, inter, hpcCase, burner, hptCase, lptCase, tec, shafts: { hp, lp: { x0: sh.x1, x1: lpEnd, ro: sh.ro, ri: sh.ri } }, aug, nozzle, bypass, hpOmega };
+  return { rows, discs, inter, hpcCase, burner, hptCase, lptCase, tec, shafts: { hp, lp: { x0: joint, x1: lpEnd, ro: sh.ro, ri: sh.ri } }, aug, nozzle, bypass, hpOmega };
 }

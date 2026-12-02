@@ -27,7 +27,8 @@ export interface EngineDesign {
   x0: number; x9: number;
   /** The engine end to end, nose to nozzle exit, in touching axial pieces. */
   modules: EngineModule[];
-  lpShaft: { x0: number; x1: number; ro: number; ri: number; omegaC: number };
+  /** The LP shaft behind the fan joint, sized for torque and stiffness, on its three bearings. */
+  lpShaft: { x0: number; x1: number; ro: number; ri: number; omegaC: number; bearings: { id: string; x: number }[] };
 }
 
 export function designEngine(fan: FanDesign = designFan()): EngineDesign {
@@ -138,19 +139,36 @@ export function designEngine(fan: FanDesign = designFan()): EngineDesign {
   const mx = claim('engMax');
   F.add('eng.maxDpub', 'Maximum diameter, published', si('engMax'), 'm', mx.grade, mx.sources, '46 in, both variants.');
 
-  // LP shaft from the No. 2 bearing to behind the LP turbine, pinned at both ends: first bending
-  // critical speed ω = (π/L)² √(EI/ρA).
+  // LP shaft behind the fan: carried by the fan's No. 2 ball bearing, an intershaft roller bearing
+  // under the HP turbine disc and a rear roller bearing in the turbine exhaust case. Each span is a
+  // pinned-pinned tube, ω = (π/L)² √(EI/ρA); the two-span shaft's first mode lies between the two
+  // spans' own, so checking the longer span is the safe side. The tube behind the fan joint is
+  // sized for torque or for stiffness, whichever needs more: its first critical has to sit a
+  // separation margin above the maximum speed.
+  const margin = F.add('eng.rule.critMargin', 'Shaft first critical over maximum speed, at least', 1.2, '-', 'approx', ['shigley', 'fitted'], 'A 20 % separation margin keeps the first bending mode out of the running range; a stated practice rule, not an F135 figure.');
   const b2 = fan.bearings.find((b) => b.kind === 'ball')!;
-  const s = fan.shaft, L = last('lpt').x + last('lpt').chord - b2.x;
-  const I = (Math.PI / 4) * (s.ro ** 4 - s.ri ** 4), A = Math.PI * (s.ro ** 2 - s.ri ** 2);
-  const omegaC = (Math.PI / L) ** 2 * Math.sqrt((F.v('in718.E') * I) / (F.v('in718.rho') * A));
-  F.derive('eng.lpShaft.L', 'LP shaft bearing span', L, 'm', ['eng.lpt.x1', 'fan.B2.d'], 'No. 2 bearing to the rear of the LP turbine.');
-  F.derive('eng.lpShaft.omegaC', 'LP shaft first bending critical speed', omegaC, 'rad/s', ['eng.lpShaft.L', 'fan.shaft.ro', 'fan.shaft.ri', 'in718.E', 'in718.rho'], 'Pinned-pinned tube: ω = (π/L)² √(EI/ρA).');
-  F.derive('eng.lpShaft.ratio', 'LP shaft critical over maximum speed', omegaC / F.v('fan.omegaMax'), '-', ['eng.lpShaft.omegaC', 'fan.omegaMax'], 'Critical speed over maximum speed; near 1 puts the first bending mode in the running range, which the LP turbine session has to move.');
+  const hptRows = of('hpt');
+  const x4 = hptRows[hptRows.length - 1].x;
+  const x5 = (xLpt1 + m0) / 2;
+  F.derive('eng.B4.x', 'Intershaft bearing station, No. 4', x4, 'm', ['eng.hpt.x0', ...lab], 'Under the HP turbine disc: the LP shaft rides inside the HP spool on a roller bearing.');
+  F.derive('eng.B5.x', 'Rear LP bearing station, No. 5', x5, 'm', ['eng.lpt.x1', 'eng.rule.tec', ...lab], 'Mid-way along the turbine exhaust case, whose struts carry it out to the case.');
+  const L1 = F.derive('eng.lpShaft.L1', 'LP shaft front span, No. 2 to No. 4', x4 - b2.x, 'm', ['eng.B4.x', 'fan.B2.d'], 'Fan ball bearing to the intershaft bearing.');
+  const L2 = F.derive('eng.lpShaft.L2', 'LP shaft rear span, No. 4 to No. 5', x5 - x4, 'm', ['eng.B4.x', 'eng.B5.x'], 'Intershaft bearing to the rear bearing.');
+  const L = F.derive('eng.lpShaft.L', 'LP shaft longest bearing span', Math.max(L1, L2), 'm', ['eng.lpShaft.L1', 'eng.lpShaft.L2'], 'The longer span sets the lowest bending mode.');
+  const k = F.v('shaftRatio'), E = F.v('in718.E'), rhoS = F.v('in718.rho');
+  const roStiff = F.derive('eng.lpShaft.roStiff', 'LP shaft radius the stiffness needs', (2 * margin * F.v('fan.omegaMax') * (L / Math.PI) ** 2) / (Math.sqrt(E / rhoS) * Math.sqrt(1 + k * k)), 'm', ['eng.lpShaft.L', 'eng.rule.critMargin', 'fan.omegaMax', 'shaftRatio', 'in718.E', 'in718.rho'], 'Solves ω = (π/L)² √(E/ρ) · ro √(1 + k²) / 2 for ro at the margin times maximum speed.');
+  const s = fan.shaft;
+  const ro = F.derive('eng.lpShaft.ro', 'LP shaft outer radius behind the fan', Math.max(s.ro, roStiff), 'm', ['fan.shaft.ro', 'eng.lpShaft.roStiff'], 'The larger of the torque size and the stiffness size; it joins the fan shaft at a spline.');
+  const ri = F.derive('eng.lpShaft.ri', 'LP shaft bore radius behind the fan', k * ro, 'm', ['eng.lpShaft.ro', 'shaftRatio'], 'Outer radius times the bore ratio.');
+  const I = (Math.PI / 4) * (ro ** 4 - ri ** 4), A = Math.PI * (ro ** 2 - ri ** 2);
+  const omegaC = (Math.PI / L) ** 2 * Math.sqrt((E * I) / (rhoS * A));
+  F.derive('eng.lpShaft.omegaC', 'LP shaft first bending critical speed', omegaC, 'rad/s', ['eng.lpShaft.L', 'eng.lpShaft.ro', 'eng.lpShaft.ri', 'in718.E', 'in718.rho'], 'Pinned-pinned tube over the longer span: ω = (π/L)² √(EI/ρA).');
+  F.derive('eng.lpShaft.ratio', 'LP shaft critical over maximum speed', omegaC / F.v('fan.omegaMax'), '-', ['eng.lpShaft.omegaC', 'fan.omegaMax'], 'Above the margin, the shaft runs subcritical: the first bending mode stays out of the running range.');
+  const bearings = [{ id: 'B2', x: b2.x }, { id: 'B4', x: x4 }, { id: 'B5', x: x5 }];
 
   return {
     fan, lay, rows, ducts, nozzle, coreOuter: lay.coreOuter, bypassOuter, outerFan,
     x0: fan.nose.x0, x9: nozzle.x9, modules,
-    lpShaft: { x0: b2.x, x1: b2.x + L, ro: s.ro, ri: s.ri, omegaC },
+    lpShaft: { x0: b2.x, x1: x5, ro, ri, omegaC, bearings },
   };
 }

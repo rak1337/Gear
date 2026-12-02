@@ -37,6 +37,12 @@ export function gaSheet(e: EngineDesign): Sheet {
   sv.poly([[mix.x1, (mix.r0[1] + mix.r1[1]) / 2], [ab.x0, e.nozzle.r7], [e.nozzle.x0, e.nozzle.r7], [e.nozzle.x8, e.nozzle.r8], [e.nozzle.x9, Math.max(e.nozzle.r9, e.nozzle.r8)]], false);
   // LP shaft through the core.
   sv.cut([[f.shaft.x1, e.lpShaft.ri], [e.lpShaft.x1, e.lpShaft.ri], [e.lpShaft.x1, e.lpShaft.ro], [f.shaft.x1, e.lpShaft.ro]]);
+  // Its intershaft (No. 4) and rear (No. 5) bearings: outer race and roller.
+  const race = 0.012, w = 0.03;
+  for (const q of e.lpShaft.bearings.slice(1)) {
+    sv.poly([[q.x - w / 2, e.lpShaft.ro], [q.x + w / 2, e.lpShaft.ro], [q.x + w / 2, e.lpShaft.ro + 2 * race], [q.x - w / 2, e.lpShaft.ro + 2 * race]], true);
+    sv.circle([q.x, e.lpShaft.ro + race], race * 0.7);
+  }
   // Lower half: the outside.
   const low = sil.map(([x, r]) => [x, -r] as P);
   sv.poly(low, false);
@@ -54,7 +60,10 @@ export function gaSheet(e: EngineDesign): Sheet {
   sv.dimY(0, Math.max(e.nozzle.r9, e.nozzle.r8), e.nozzle.x9, e.nozzle.x9, 8, 'eng.r9', { prefix: 'R' });
   sv.note([e.nozzle.x8, e.nozzle.r8], -6, -14, 'Throat R', 'eng.r8');
   sv.note([1.0, e.coreOuter], 4, 9, 'Core case R', 'eng.coreR');
-  sv.note([(f.shaft.x1 + e.lpShaft.x1) / 2, e.lpShaft.ro], 10, 12, 'LP shaft span ', 'eng.lpShaft.L');
+  const [, b4, b5] = e.lpShaft.bearings;
+  sv.note([(e.lpShaft.bearings[0].x + b4.x) / 2, e.lpShaft.ri], -8, -16, 'LP shaft R', 'eng.lpShaft.ro');
+  sv.note([b4.x, e.lpShaft.ri], 6, -24, 'No. 4 intershaft brg, span ', 'eng.lpShaft.L1');
+  sv.note([b5.x, e.lpShaft.ri], 6, -12, 'No. 5 brg, span ', 'eng.lpShaft.L2');
   sv.note([f.rotors[0].xc, f.rt * 0.7], 8, -48, 'Fan ', 'fan.omega');
 
   // View on the inlet.
@@ -89,12 +98,12 @@ export function gaSheet(e: EngineDesign): Sheet {
 
   return b.finish({
     drawingNo: 'F135-R-GA-01', sheetNo: '1 of 13', scale: '1:10, 1:20',
-    parts: mods.map((m, i) => ({ item: i + 1, name: m.name, qty: 1, material: m.id === 'fan' ? 'Ti-6Al-4V' : 'later session', mass: m.id === 'fan' ? b.fig('fan.mass') : undefined })),
+    parts: mods.map((m, i) => ({ item: i + 1, name: m.name, qty: 1, material: m.id === 'fan' ? 'Ti-6Al-4V' : 'See module sheet', mass: m.id === 'fan' ? b.fig('fan.mass') : undefined })),
     notes: [
       `Engine length ${b.fig('eng.length')} against ${b.fig('eng.lengthPub')} published: the modules restacked behind the fan from typical-practice proportions.`,
       `Case ${b.fig('eng.outerD')} across against ${b.fig('eng.maxDpub')} published maximum diameter.`,
-      `LP shaft first bending critical speed ${b.fig('eng.lpShaft.omegaC')}, ${b.fig('eng.lpShaft.ratio', 2)} of the maximum: in the running range, to be moved.`,
-      `Fan module on sheets FAN-01 to FAN-04. Core, turbines, augmentor, 3BSM and lift system follow.`,
+      `LP shaft on bearings No. 2, 4 and 5; sized for stiffness to R ${b.fig('eng.lpShaft.ro')}, its first bending critical is ${b.fig('eng.lpShaft.omegaC')}, ${b.fig('eng.lpShaft.ratio', 2)} times the maximum speed.`,
+      `Modules on sheets FAN-01 to LIFT-02.`,
     ],
   });
 }
