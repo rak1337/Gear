@@ -244,7 +244,7 @@ function leaveTeardown() {
   convTarget = controls.mode === 'hover' ? SEQUENCE.total : 0;
 }
 const ui = buildUi(controls, applyControls, startLanding);
-const notes = mountNotes({ canvas, camera: stage.camera, root: craft, onEngine: () => ui.set({ view: 'engine' }) });
+const notes = mountNotes({ canvas, camera: stage.camera, scene: stage.scene, root: craft, onEngine: () => ui.set({ view: 'engine' }), marks: () => ['outside', 'cockpit', 'engine'].includes(controls.view) });
 applyControls(controls);
 conv = convTarget - 1e-6; // a linked hover starts converted
 const startView = pick('view', ['outside', 'engine', 'cockpit', 'sensors', 'materials', 'makers', 'teardown'] as const, 'outside');

@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { NoteStore, browserStorage, type PartRef } from '../notes/store';
 import { themeButton } from './theme';
+import { createHighlight } from './highlight';
 import { notebook } from '../notes/panel';
 
 /** Readable names for the named objects in the model, by the name's first segment. */
@@ -39,9 +40,10 @@ const solid = (o: THREE.Object3D) => {
   return !one || !one.transparent || one.opacity > 0.2;
 };
 
-export function mountNotes(o: { canvas: HTMLCanvasElement; camera: THREE.Camera; root: THREE.Object3D; onEngine(): void }) {
+export function mountNotes(o: { canvas: HTMLCanvasElement; camera: THREE.Camera; scene: THREE.Scene; root: THREE.Object3D; onEngine(): void; /** False in the views where colour already means something, or that mark their own selection. */ marks(): boolean }) {
   const store = new NoteStore(browserStorage());
   let picked: PartRef | null = null;
+  const mark = createHighlight(o.scene, o.root, (m) => partOf(m)?.id ?? null, o.marks);
   const book = notebook({
     store,
     part: () => picked,
@@ -61,7 +63,7 @@ export function mountNotes(o: { canvas: HTMLCanvasElement; camera: THREE.Camera;
 
   // A Notes button in the dock opens the sheet at the notebook.
   const btn = Object.assign(document.createElement('button'), { type: 'button', className: 'land notes-toggle' });
-  const label = () => { btn.textContent = picked ? `Notes · ${picked.label}` : 'Notes'; pickLine.textContent = picked ? `Picked: ${picked.label}. Click the aircraft to pick another part.` : 'Click a part of the aircraft to pin notes to it.'; };
+  const label = () => { btn.textContent = picked ? `Notes · ${picked.label}` : 'Notes'; pickLine.textContent = picked ? `Picked: ${picked.label}. Click another part to pick it, or the same one to clear.` : 'Click a part of the aircraft to pin notes to it.'; };
   btn.addEventListener('click', () => {
     document.body.classList.add('sheet-open');
     document.querySelector('.sheet-toggle')?.setAttribute('aria-expanded', 'true');
@@ -88,7 +90,8 @@ export function mountNotes(o: { canvas: HTMLCanvasElement; camera: THREE.Camera;
     const hit = ray.intersectObject(o.root, true).find((h) => shown(h.object) && solid(h.object));
     const p = hit ? partOf(hit.object) : null;
     if (!p && !hit) return;
-    picked = p;
+    picked = p && p.id === picked?.id ? null : p;
+    mark.set(picked?.id ?? null);
     label();
     book.refresh();
   });
