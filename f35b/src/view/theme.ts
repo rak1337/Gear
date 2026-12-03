@@ -6,7 +6,8 @@ export type ThemeChoice = 'auto' | 'light' | 'dark';
 const KEY = 'gear.theme';
 const ORDER: ThemeChoice[] = ['auto', 'light', 'dark'];
 const LABEL: Record<ThemeChoice, string> = { auto: 'Theme: system', light: 'Theme: light', dark: 'Theme: dark' };
-const media = matchMedia('(prefers-color-scheme: dark)');
+// No browser under the tests: the module still has to import, and reads as light.
+const media = typeof matchMedia === 'function' ? matchMedia('(prefers-color-scheme: dark)') : null;
 
 function stored(): ThemeChoice {
   try {
@@ -24,7 +25,7 @@ function apply() {
   window.dispatchEvent(new CustomEvent('themechange', { detail: { dark: isDark() } }));
 }
 
-export const isDark = () => (choice === 'auto' ? media.matches : choice === 'dark');
+export const isDark = () => (choice === 'auto' ? !!media?.matches : choice === 'dark');
 export const themeChoice = () => choice;
 
 export function setTheme(c: ThemeChoice) {
@@ -57,5 +58,7 @@ export function themeButton(className: string): HTMLButtonElement {
   return b;
 }
 
-media.addEventListener('change', () => { if (choice === 'auto') apply(); });
-apply();
+if (media) {
+  media.addEventListener('change', () => { if (choice === 'auto') apply(); });
+  apply();
+}
