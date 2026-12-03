@@ -213,14 +213,6 @@ export const SOURCES: Source[] = [
     grade: 'official',
   },
   {
-    id: 'wiki-liftsystem',
-    title: 'Rolls-Royce LiftSystem',
-    publisher: 'Wikipedia',
-    url: 'https://en.wikipedia.org/wiki/Rolls-Royce_LiftSystem',
-    grade: 'analyst',
-    note: 'Encyclopedia. Lists the lift-mode thrusts with the roll posts at 3,900 lbf combined and 41,900 lbf in all, citing the Rolls-Royce page.',
-  },
-  {
     id: 'wiki-das',
     title: 'AN/AAQ-37 Distributed Aperture System',
     publisher: 'Wikipedia',

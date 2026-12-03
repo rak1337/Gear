@@ -4,7 +4,7 @@
 
 import { INPUTS, PRESETS, TARGETS, F135, type InputKey, type InputSpec, type PresetId } from '../spec/cycle';
 import { sourceById, type Grade } from '../spec/sources';
-import { UNITS, ROLL_POSTS, claim, si } from '../spec/f35b';
+import { UNITS, claim, si } from '../spec/f35b';
 import { hover } from './hover';
 import { cssColor, onTheme } from '../view/theme';
 import { runCycle, stoichAbTemp, SFC_TO_LB_LBF_H, type CycleInputs, type CycleResult, type StationId } from './cycle';
@@ -150,10 +150,10 @@ function hoverCalibration(): HTMLElement {
       el('thead', {}, el('tr', {}, el('th', {}, ''), el('th', {}, 'Model'), el('th', {}, 'Published'), el('th', {}, 'Off by'))),
       el('tbody', {},
         row('Swivel nozzle', h.nozzle, si('nozzleLift'), c('nozzleLift')),
-        row('Roll posts, both', h.rollEach * ROLL_POSTS.n, si('rollPost'), c('rollPost'), false),
+        row('Roll post, each', h.rollEach, si('rollPost'), c('rollPost'), false),
         row('Lift fan', h.liftFan, si('fanThrust'), c('fanThrust'), false),
         row('All together', h.total, si('liftTotal'), c('liftTotal')))),
-    el('p', {}, `The same engine dry, standing still at sea level, with the powered-lift bypass ratio of ${h.cycle.inputs.bpr} and pressure ratio of ${h.cycle.inputs.opr}. The LP turbine now drives the fan and the lift fan's ${Math.round(si('shaftPower') / UNITS.HP).toLocaleString('en-US')} shp, so it takes more out of the core stream and the swivel nozzle gets less. ${Math.round(h.rollFrac * 100)} % of the bypass air goes out of the roll posts, the share that gives the pair the published roll post thrust. Read per post instead, as the trade press does, the swivel nozzle would be off by ${pct(h.nozzleIfEach, si('nozzleLift'))} rather than ${pct(h.nozzle, si('nozzleLift'))}, ${h.favours === 'both' ? 'so the cycle backs reading the figure as both posts' : 'so the cycle leans toward the per-post reading, against the model'}. The lift fan's own thrust is the published figure: its aerodynamics are not modelled.`));
+    el('p', {}, `The same engine dry, standing still at sea level, with the powered-lift bypass ratio of ${h.cycle.inputs.bpr} and pressure ratio of ${h.cycle.inputs.opr}. The LP turbine now drives the fan and the lift fan's ${Math.round(si('shaftPower') / UNITS.HP).toLocaleString('en-US')} shp, so it takes more out of the core stream and the swivel nozzle gets less. ${Math.round(h.rollFrac * 100)} % of the bypass air goes out of the roll posts, the share that gives each post its published thrust. Read as the thrust of both posts instead, the swivel nozzle would be off by ${pct(h.nozzleIfBoth, si('nozzleLift'))} rather than ${pct(h.nozzle, si('nozzleLift'))}, ${h.favours === 'each' ? 'so the cycle backs the trade press reading of the figure as per post' : 'so the cycle leans toward reading the figure as both posts, against the trade press. The model keeps the trade press reading'}. The lift fan's own thrust is the published figure: its aerodynamics are not modelled.`));
 }
 
 export interface ResultsPanel { el: HTMLElement; sync(r: CycleResult, s: LabState): void }

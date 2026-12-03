@@ -61,7 +61,7 @@ export const CLAIMS: Claim[] = [
   { id: 'swivel', group: 'lift', label: 'Swivel nozzle (3BSM)', si: 95 * DEG, shown: '95° in 2.5 s', grade: 'official', sources: ['rr-lift'] },
   { id: 'swivelTime', group: 'lift', label: 'Swivel time', si: 2.5, shown: '2.5 s', grade: 'official', sources: ['rr-lift'] },
   { id: 'nozzleLift', group: 'lift', label: 'Swivel nozzle thrust in hover', si: 18000 * LBF, shown: 'about 18,000 lbf (80 kN), dry', grade: 'analyst', sources: ['aft-f135'] },
-  { id: 'rollPost', group: 'lift', label: 'Roll posts', si: 1950 * LBF, shown: 'about 1,950 lbf (8.7 kN), both posts together, bypass air', grade: 'analyst', sources: ['rr-lift', 'wiki-liftsystem', 'aft-f135'], note: 'Rolls-Royce gives 1,950 lbf of bypass thrust without saying whether it is per post or for both. Read as both, it adds to the 20,000 lbf fan and 18,000 lbf nozzle to make Rolls-Royce’s 40,000 lbf; Wikipedia and the trade press read it per post, 3,900 lbf together and 41,900 lbf in all. The engine lab’s hover cycle also fits the swivel nozzle better read as both.' },
+  { id: 'rollPost', group: 'lift', label: 'Roll posts', si: 1950 * LBF, shown: 'about 1,950 lbf (8.7 kN) each, bypass air', grade: 'analyst', sources: ['rr-lift', 'aft-f135'], note: 'Rolls-Royce gives 1,950 lbf without saying whether it is per post or for both. Trade press says each.' },
   { id: 'auxInlet', group: 'lift', label: 'Auxiliary inlet', shown: 'About 60% of the air at the engine face in hover. Two doors, hinged outboard.', grade: 'official', sources: ['codeone'] },
   { id: 'bayDoors', group: 'lift', label: 'Weapons bay doors in hover', shown: 'Open about 45° to trap the fountain of rising air, adding about 10% lift', grade: 'official', sources: ['codeone'] },
   { id: 'vaneBox', group: 'lift', label: 'Lift fan nozzle', shown: 'Variable-area vane box under the fan', grade: 'official', sources: ['codeone'] },
@@ -132,9 +132,3 @@ export const STORES = {
   aim120: { length: 12 * FT, dia: 7 * IN, finSpan: 19 * IN },
   gbu32: { length: 119.5 * IN, dia: 14 * IN, finSpan: 19.6 * IN },
 };
-
-/** How the published roll post thrust is shared: read as the pair (see the rollPost claim's note). */
-export const ROLL_POSTS = { n: 2, reading: 'both' as 'both' | 'each', grade: 'approx' as const, sources: ['rr-lift', 'wiki-liftsystem'] };
-
-/** Thrust of one roll post, N, under that reading. */
-export const rollPostEach = (): number => si('rollPost') / (ROLL_POSTS.reading === 'both' ? ROLL_POSTS.n : 1);

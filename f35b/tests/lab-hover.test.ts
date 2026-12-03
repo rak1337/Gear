@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { runCycle } from '../src/lab/cycle';
 import { F135 } from '../src/spec/cycle';
 import { hover, HOVER } from '../src/lab/hover';
-import { si, claim, ROLL_POSTS, rollPostEach } from '../src/spec/f35b';
+import { si, claim } from '../src/spec/f35b';
 
 const LBF = 4.4482216;
 const base = runCycle(F135());
@@ -47,17 +47,8 @@ describe('powered lift (hover)', () => {
     expect(i.offtake).toBe(si('shaftPower'));
   });
 
-  it('reads the published roll post figure as both posts together', () => {
-    // 20,000 + 18,000 + 1,950 lbf makes Rolls-Royce's 40,000 lbf total only if 1,950 is the pair.
-    expect(ROLL_POSTS.reading).toBe('both');
-    expect(ROLL_POSTS.n).toBe(2);
-    expect(rollPostEach()).toBeCloseTo(si('rollPost') / 2, 9);
-    const sum = si('fanThrust') + si('nozzleLift') + si('rollPost');
-    expect(Math.abs(sum / si('liftTotal') - 1)).toBeLessThan(Math.abs((sum + si('rollPost')) / si('liftTotal') - 1));
-  });
-
-  it('bleeds just enough bypass air for that thrust, shared between the posts', () => {
-    expect(h.rollEach / rollPostEach()).toBeCloseTo(1, 3);
+  it('bleeds just enough bypass air for the published roll post thrust, per post', () => {
+    expect(h.rollEach / si('rollPost')).toBeCloseTo(1, 3);
     expect(h.rollFrac).toBeGreaterThan(0);
     expect(h.rollFrac).toBeLessThan(1);
   });
@@ -66,11 +57,12 @@ describe('powered lift (hover)', () => {
     expect(Math.abs(h.nozzle / si('nozzleLift') - 1)).toBeLessThan(0.1);
   });
 
-  it('fits the published swivel nozzle thrust better with that reading than with the per-post one', () => {
-    const both = Math.abs(h.nozzle / si('nozzleLift') - 1), per = Math.abs(h.nozzleIfEach / si('nozzleLift') - 1);
-    expect(h.nozzleIfEach).toBeLessThan(h.nozzle);
-    expect(h.favours).toBe(both <= per ? 'both' : 'each');
-    expect(h.favours).toBe('both');
+  it('says which reading of the roll post figure fits the published swivel nozzle thrust better', () => {
+    // Rolls-Royce does not say whether 1,950 lbf is per post or for both. The model takes the trade
+    // press reading (each) and reports which one the cycle favours.
+    const per = Math.abs(h.nozzle / si('nozzleLift') - 1), both = Math.abs(h.nozzleIfBoth / si('nozzleLift') - 1);
+    expect(h.nozzleIfBoth).toBeGreaterThan(h.nozzle);
+    expect(h.favours).toBe(per <= both ? 'each' : 'both');
   });
 
   it('adds up to about the published 40,000 lbf of vertical thrust', () => {
