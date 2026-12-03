@@ -29,8 +29,9 @@ body.engine.look-xray { background: radial-gradient(110% 80% at 50% 45%, light-d
 .mark .nav { margin: 0 0 10px; display: flex; gap: 14px; pointer-events: auto; color: inherit; opacity: 0.62; }
 .mark .nav { flex-wrap: wrap; row-gap: 3px; }
 .mark .nav > * { white-space: nowrap; }
-/* Stop short of the look buttons, which are centred at the top on wide screens. */
-@media (min-width: 901px) { .mark .nav { max-width: calc(50vw - 204px); } }
+/* The look buttons are centred at the top on wide screens: the links stop short of them, and the
+   title starts below them, since it can be long enough to reach them. */
+@media (min-width: 901px) { .mark .nav { max-width: calc(50vw - 204px); min-height: 40px; align-content: flex-start; } }
 .mark .nav a { text-decoration: none; }
 .mark .nav a:hover { opacity: 1; text-decoration: underline; }
 .mark h1 {
