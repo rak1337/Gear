@@ -64,6 +64,14 @@ export const SOURCES: Source[] = [
     grade: 'analyst',
   },
   {
+    id: 'rr-lift-datasheet',
+    title: 'Rolls-Royce LiftSystem datasheet, VCOMB 4202',
+    publisher: 'Rolls-Royce, 2023',
+    url: 'https://www.rolls-royce.com/~/media/Files/R/Rolls-Royce/documents/defence/VCOMB-4202-Rolls-Royce-LiftSystem-datasheet.pdf',
+    grade: 'official',
+    note: 'Public datasheet. Gives the thrust of the lift fan, the swivel module and each roll post.',
+  },
+  {
     id: 'aft-f135',
     title: 'F-35 Pratt & Whitney engine analysis',
     publisher: 'Airforce Technology',

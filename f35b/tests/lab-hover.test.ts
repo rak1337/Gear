@@ -57,12 +57,12 @@ describe('powered lift (hover)', () => {
     expect(Math.abs(h.nozzle / si('nozzleLift') - 1)).toBeLessThan(0.1);
   });
 
-  it('says which reading of the roll post figure fits the published swivel nozzle thrust better', () => {
-    // Rolls-Royce does not say whether 1,950 lbf is per post or for both. The model takes the trade
-    // press reading (each) and reports which one the cycle favours.
-    const per = Math.abs(h.nozzle / si('nozzleLift') - 1), both = Math.abs(h.nozzleIfBoth / si('nozzleLift') - 1);
-    expect(h.nozzleIfBoth).toBeGreaterThan(h.nozzle);
-    expect(h.favours).toBe(per <= both ? 'each' : 'both');
+  it('takes the roll post and swivel nozzle figures from the Rolls-Royce datasheet, per post', () => {
+    for (const id of ['rollPost', 'nozzleLift']) {
+      expect(claim(id).sources).toContain('rr-lift-datasheet');
+      expect(claim(id).grade).toBe('official');
+    }
+    expect(claim('rollPost').shown).toContain('each');
   });
 
   it('adds up to about the published 40,000 lbf of vertical thrust', () => {

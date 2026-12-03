@@ -84,7 +84,7 @@ describe('roll posts', () => {
     const r = L.rollPost;
     expect(r.A * (r.rho * r.V ** 2) + r.A * (r.p - r.p0)).toBeCloseTo(si('rollPost'), 3);
     expect(F.get('lift.roll.A').grade).toBe('approx');
-    expect(F.get('lift.roll.T').grade).toBe('analyst');
+    expect(F.get('lift.roll.T').grade).toBe('official');
   });
 });
 
