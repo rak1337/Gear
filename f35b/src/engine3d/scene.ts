@@ -3,6 +3,7 @@
 // metal, X-ray ghosts, a blueprint, and a quarter cutaway.
 
 import * as THREE from 'three';
+import { isDark } from '../view/theme';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { leaves, spoolOf, systemOf, walkParts, type Mat, type Part, type System } from './tree';
@@ -358,6 +359,10 @@ export class EngineScene {
 
   private draw() {
     const r = this.renderer, look = this.look, cutOn = look === 'cutaway';
+    // The ghost shell needs a paler, stronger blue to show against the dark studio.
+    const pale = isDark() && look !== 'blueprint';
+    this.ghostMat.uniforms.color.value.set(pale ? 0xb6d8ff : 0x3d7cf0);
+    this.ghostMat.uniforms.opacity.value = pale ? 0.3 : 0.2;
     cut.cutOn.value = cutOn ? 1 : 0;
     const clip = cutOn ? planes : [];
     for (const m of [...Object.values(this.studio), this.blue, this.ghostMat, this.normalMat]) {
