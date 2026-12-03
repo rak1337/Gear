@@ -37,8 +37,9 @@ export const TARGETS = {
 
 /** The powered-lift (hover) point: dry, static, sea level, with the published powered-lift bypass
  *  and overall pressure ratios. The lift fan's shaft power and the roll post thrust come from the
- *  lift claims in f35b.ts. */
-export const HOVER = { bpr: 0.51, opr: 29, grade: 'analyst' as Grade, sources: ['wiki-f135'] };
+ *  lift claims in f35b.ts. The pressure ratio is published as a whole number, so it is good to
+ *  ±`oprRound`. */
+export const HOVER = { bpr: 0.51, opr: 29, oprRound: 0.5, grade: 'analyst' as Grade, sources: ['wiki-f135'] };
 
 
 const K = (v: number) => v - 273.15;

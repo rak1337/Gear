@@ -5,7 +5,7 @@
 import { INPUTS, PRESETS, TARGETS, F135, type InputKey, type InputSpec, type PresetId } from '../spec/cycle';
 import { sourceById, type Grade } from '../spec/sources';
 import { UNITS, claim, si } from '../spec/f35b';
-import { hover } from './hover';
+import { hover, HOVER } from './hover';
 import { cssColor, onTheme } from '../view/theme';
 import { runCycle, stoichAbTemp, SFC_TO_LB_LBF_H, type CycleInputs, type CycleResult, type StationId } from './cycle';
 import { variableGas } from './gas';
@@ -153,7 +153,7 @@ function hoverCalibration(): HTMLElement {
         row('Roll post, each', h.rollEach, si('rollPost'), c('rollPost'), false),
         row('Lift fan', h.liftFan, si('fanThrust'), c('fanThrust'), false),
         row('All together', h.total, si('liftTotal'), c('liftTotal')))),
-    el('p', {}, `The same engine dry, standing still at sea level, with the powered-lift bypass ratio of ${h.cycle.inputs.bpr} and pressure ratio of ${h.cycle.inputs.opr}. The LP turbine now drives the fan and the lift fan's ${Math.round(si('shaftPower') / UNITS.HP).toLocaleString('en-US')} shp, so it takes more out of the core stream and the swivel nozzle gets less. ${Math.round(h.rollFrac * 100)} % of the bypass air goes out of the roll posts, the share that gives each post its published thrust. That is a large share, and it leaves the swivel nozzle ${pct(h.nozzle, si('nozzleLift'))} against its published thrust. The lift fan's own thrust is the published figure: its aerodynamics are not modelled.`));
+    el('p', {}, `The same engine dry, standing still at sea level, with the powered-lift bypass ratio of ${h.cycle.inputs.bpr} and pressure ratio of ${h.cycle.inputs.opr}. The LP turbine now drives the fan and the lift fan's ${Math.round(si('shaftPower') / UNITS.HP).toLocaleString('en-US')} shp, so it takes more out of the core stream and the swivel nozzle gets less. ${Math.round(h.rollFrac * 100)} % of the bypass air goes out of the roll posts, the share that gives each post its published thrust. The fan and turbines are the same hardware as in normal flight, which sets the turbine temperature at ${Math.round(h.cycle.st['4'].Tt).toLocaleString('en-US')} K. The published pressure ratio is a rounded figure: anywhere from ${HOVER.opr - HOVER.oprRound} to ${HOVER.opr + HOVER.oprRound} rounds to ${HOVER.opr}, and across that range the swivel nozzle gives ${lbf(h.band[0])} to ${lbf(h.band[1])} lbf. The mixer’s areas are not held fixed, so treat these as estimates. The lift fan's own thrust is the published figure: its aerodynamics are not modelled.`));
 }
 
 export interface ResultsPanel { el: HTMLElement; sync(r: CycleResult, s: LabState): void }

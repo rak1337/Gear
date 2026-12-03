@@ -65,6 +65,8 @@ body.lab { background: radial-gradient(120% 90% at 50% 40%, light-dark(#d9dddf, 
 .calib thead th, .stations thead th { font-weight: 600; color: var(--ink-2); font-size: 12px; }
 .calib p { font-size: 12.5px; color: var(--ink-2); }
 .calib .chip { font-size: 10px; }
+.calib th:first-child { white-space: normal; }
+@media (min-width: 761px) and (max-width: 1180px) { .calib table { font-size: 12px; } .calib th, .calib td { padding: 4px 2px; } .calib .chip { font-size: 9px; gap: 3px; } }
 .stations th b { display: inline-block; min-width: 2.2em; }
 .stations th { white-space: normal; }
 .stations .sw span { display: inline-block; width: 10px; height: 10px; border-radius: 2px; }

@@ -73,3 +73,30 @@ describe('powered lift (hover)', () => {
     expect(h.total / LBF).toBeGreaterThan(35000);
   });
 });
+
+describe('hover on the engine\u2019s own hardware', () => {
+  const h = hover();
+  // Choked turbine throats: m √Tt / pt is fixed by the metal, whatever the engine is doing.
+  const throat = (r: typeof base, id: '4' | '45') => (r.st[id].m * Math.sqrt(r.st[id].Tt)) / r.st[id].pt;
+
+  it('keeps both turbine throats as they are in normal flight', () => {
+    for (const id of ['4', '45'] as const) expect(throat(h.cycle, id) / throat(base, id), id).toBeCloseTo(1, 4);
+  });
+
+  it('keeps the fan near its normal pressure ratio instead of picking a new one', () => {
+    expect(h.cycle.inputs.fanMode).toBe('set');
+    expect(Math.abs(h.cycle.fanPR / base.fanPR - 1)).toBeLessThan(0.1);
+  });
+
+  it('runs the turbine no hotter than its maximum', () => {
+    expect(h.cycle.st['4'].Tt).toBeLessThan(F135().tit);
+  });
+
+  it('gives the swivel nozzle thrust across the rounding of the published pressure ratio, which spans the published thrust', () => {
+    expect(HOVER.oprRound).toBe(0.5);
+    expect(h.band[0]).toBeLessThan(h.nozzle);
+    expect(h.band[1]).toBeGreaterThan(h.nozzle);
+    expect(h.band[0]).toBeLessThan(si('nozzleLift'));
+    expect(h.band[1]).toBeGreaterThan(si('nozzleLift'));
+  });
+});
