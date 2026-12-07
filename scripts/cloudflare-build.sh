@@ -6,7 +6,7 @@ cd "$(dirname "$0")/.."
 # Pin pnpm: older pnpm in the build image rejects the per-app pnpm-workspace.yaml files.
 PNPM="npx -y pnpm@10.28.0"
 rm -rf dist && mkdir -p dist
-for app in drone f35b; do
+for app in f35b drone; do
   (cd "$app" && $PNPM install --frozen-lockfile && $PNPM exec tsc --noEmit && $PNPM exec vite build --base "/$app/" --outDir "../dist/$app" --emptyOutDir)
 done
 cp -R site/. dist/
