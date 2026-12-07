@@ -1,0 +1,7 @@
+{
+  "name": "gear",
+  "version": "0.1.0",
+  "private": true,
+  "description": "gear.rakshak.dev: the drone simulator and the F-35B viewer.",
+  "license": "MIT"
+}

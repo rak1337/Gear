@@ -1,0 +1,12 @@
+# Static Worker for gear.rakshak.dev. Deployed by Cloudflare Workers Builds:
+# build `./scripts/cloudflare-build.sh`, deploy `npx wrangler deploy`.
+name = "gear"
+compatibility_date = "2026-11-01"
+
+[assets]
+directory = "./dist"
+not_found_handling = "404-page"
+
+[[routes]]
+pattern = "gear.rakshak.dev"
+custom_domain = true

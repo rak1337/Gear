@@ -1,6 +1,12 @@
 # Gear
 
-Two browser-based 3D explorers, built in TypeScript and three.js from the public record.
+Two browser-based 3D explorers, built in TypeScript and three.js from the public record. Live at
+**[gear.rakshak.dev](https://gear.rakshak.dev)**: [drone](https://gear.rakshak.dev/drone/) and
+[F-35B](https://gear.rakshak.dev/f35b/).
+
+| Drone simulator | F-35B viewer |
+| --- | --- |
+| ![The GX-4 drone drawn as an engineering sheet with live flight data](docs/drone.jpg) | ![The F-35B on a runway with its sourced airframe data](docs/f35b.jpg) |
 
 | Folder | What it is |
 | --- | --- |
@@ -24,6 +30,13 @@ pnpm dev        # drone: http://localhost:5174, f35b: http://localhost:5175 (wit
 pnpm test
 pnpm build
 ```
+
+## Deployment
+
+`gear.rakshak.dev` is a static Cloudflare Worker (`wrangler.toml`). Cloudflare Workers Builds runs
+`./scripts/cloudflare-build.sh`, which builds each explorer under its own path (`/drone/`, `/f35b/`),
+adds the landing page from `site/` and writes `/version.json`; open pages offer a reload when a new
+version is live.
 
 ## License
 
