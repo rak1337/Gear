@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.4.0 (2026-12-10)
+
+Phase 6 of the F-35B brief, How it is built.
+
+- **F-35B Build** view, in place of the Makers map: the jet as the parts that reach the final
+  assembly line in Fort Worth, coming together step by step. The four fuselage sections, the wings,
+  the tails, the F135 and the Rolls-Royce lift system, each labelled with who builds it and where.
+  The steps are the wing line, the mate, final assembly and the flight line. Play runs the sequence.
+- The fuselage is now split into four sections, not three. The centre wing from Lockheed Martin in
+  Marietta sits between the centre and aft fuselage. The joints follow the published mate stations
+  (270, 425 and 556 in), so the aft joint moved from 11.0 m to 12.0 m.
+
 ## 0.3.0 (2026-12-09)
 
 The F-35B viewer is complete: all five phases of its brief are built.

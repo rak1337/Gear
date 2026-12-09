@@ -6,7 +6,7 @@
 
 import * as THREE from 'three';
 import { si } from '../spec/f35b';
-import { WING, HTAIL, VTAIL, BOOM, BOOM_P, CHEEK, CHEEK_TOP_P, LAYOUT, DETAIL, pchip, sectionAt, type Section } from '../spec/geometry';
+import { WING, HTAIL, VTAIL, BOOM, BOOM_P, CHEEK, CHEEK_TOP_P, LAYOUT, DETAIL, SPLICE, pchip, sectionAt, type Section } from '../spec/geometry';
 import { SIDE, BELLY, lookup } from '../spec/drawing';
 import { loft, mirrorZ, liftingSurface, cutTube } from './mesh';
 import { buildFrames } from './structure';
@@ -68,8 +68,9 @@ function fuselage(): THREE.BufferGeometry {
   const stations = Array.from({ length: N + 1 }, (_, i) => { const u = i / N; return last * (u < 0.12 ? (u / 0.12) ** 1.6 * 0.12 : u); });
   // Weapons bays: put a ring exactly on each end of the bay, and on every ring along it move the
   // nearest belly vertex onto each bay edge, so the cut below follows the outline instead of the mesh.
+  // The mate joints get a ring each too, so the build view can cut the skin cleanly on them.
   const bay = DETAIL.bay;
-  for (const e of [bay.s0, bay.s1]) {
+  for (const e of [bay.s0, bay.s1, SPLICE.forward, SPLICE.centreWing, SPLICE.aft]) {
     let k = 1;
     for (let i = 1; i < N; i++) if (Math.abs(stations[i] - e) < Math.abs(stations[k] - e)) k = i;
     stations[k] = e;

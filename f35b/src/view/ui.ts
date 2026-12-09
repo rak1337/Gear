@@ -6,18 +6,19 @@ import { CLAIMS, claim, type Claim } from '../spec/f35b';
 import { SOURCES, sourceById, type Grade } from '../spec/sources';
 import { KEY, css, type KeyId } from './maps';
 import type { LandingPhase } from '../model/landing';
+import type { Step } from '../model/build';
 
 export type Mode = 'wing' | 'hover';
 export type Power = 'idle' | 'military' | 'afterburner';
-export type View = 'outside' | 'engine' | 'cockpit' | 'sensors' | 'fuel' | 'materials' | 'makers' | 'teardown';
+export type View = 'outside' | 'engine' | 'cockpit' | 'sensors' | 'fuel' | 'materials' | 'build' | 'teardown';
 export type Bays = 'closed' | 'open';
 export type Air = 'dry' | 'humid';
-export interface Controls { mode: Mode; power: Power; view: View; bays: Bays; air: Air }
+export interface Controls { mode: Mode; power: Power; view: View; bays: Bays; air: Air; step: Step }
 
 const GRADE_NAME: Record<Grade, string> = { official: 'Official', analyst: 'Analyst', approx: 'Approx.' };
 const GROUPS: [Claim['group'], string][] = [
   ['airframe', 'Airframe'], ['cockpit', 'Cockpit'], ['weapons', 'Weapons'], ['engine', 'Engine'], ['lift', 'Lift system'],
-  ['flight', 'Flight'], ['materials', 'Materials'], ['paint', 'Paint'], ['systems', 'Systems'],
+  ['flight', 'Flight'], ['materials', 'Materials'], ['build', 'How it is built'], ['paint', 'Paint'], ['systems', 'Systems'],
 ];
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, string> = {}, ...kids: (Node | string)[]) => {
@@ -82,6 +83,15 @@ function segmented<T extends string>(name: string, legend: string, options: [T, 
   return { fs, inputs };
 }
 
+const MAKER_KEY: KeyId[] = ['lockheed', 'northrop', 'marietta', 'bae', 'shared'];
+const BUILD: Record<Step, { lead: string; ids: string[]; key?: KeyId[] }> = {
+  parts: { lead: 'The parts arrive in Fort Worth: four fuselage sections and the wings, the engine from Pratt & Whitney and the lift system from Rolls-Royce.', ids: ['workshare', 'buildPaths'], key: MAKER_KEY },
+  wings: { lead: 'Wing line: the wings join the centre wing, which carries their attach points and the engine mounts.', ids: ['buildWings', 'buildCentreWing', 'wingLine'], key: MAKER_KEY },
+  mate: { lead: 'Mate: four sections, laser-aligned and joined at three joints, three times over.', ids: ['emas', 'mateStations', 'splices'], key: MAKER_KEY },
+  final: { lead: 'Final assembly: the tails, the engine and the lift system go in, with the systems, station by station.', ids: ['finalAssembly', 'buildEngine', 'buildLift'], key: MAKER_KEY },
+  done: { lead: 'Coatings, ground runs and acceptance flights, then delivery. Two smaller final assembly lines work in Italy and Japan.', ids: ['flightLine', 'faco', 'workshare'] },
+};
+
 const LANDING_LEAD: Record<LandingPhase, string> = {
   converting: 'Converting: the doors open, the lift fan clutches in and the swivel nozzle swings down.',
   decelerating: 'Slowing to a hover over the pad, nose a little up.',
@@ -95,7 +105,7 @@ function readoutClaims(c: Controls, landing: LandingPhase | null): { lead: strin
   if (landing) return { lead: LANDING_LEAD[landing], ids: ['landingProfile', 'liftTotal', 'bayDoors', c.air === 'humid' ? 'hoverVapour' : 'heatShimmer'] };
   if (c.view === 'teardown') return { lead: 'Take apart: pick a part and break it, then break its parts, down to single blades and radar modules.', ids: ['stages', 'radarModules'] };
   if (c.view === 'materials') return { lead: 'Materials, as far as they are published: composite skins over machined metal frames.', ids: ['composites', 'resin', 'bulkheads', 'coating'], key: ['composite', 'metal', 'acrylic', 'unknown'] };
-  if (c.view === 'makers') return { lead: 'Who builds it: three fuselage sections from three companies, joined in Fort Worth.', ids: ['workshare', 'splices'], key: ['lockheed', 'northrop', 'bae'] };
+  if (c.view === 'build') return BUILD[c.step];
   if (c.view === 'cockpit') return { lead: 'Cockpit, canopy open. One display, no head-up display: the helmet does that job.', ids: ['display', 'seat', 'inceptors'] };
   if (c.view === 'fuel') return { lead: 'Fuel, seen through the skin: a saddle over the engine, tanks either side of it and one in each wing. The layout is fitted; the amount is published.', ids: ['fuel', 'fuelTanks', 'fuelHeatSink', 'obiggs'] };
   if (c.view === 'sensors') return { lead: 'Sensors, seen through the skin: the radar array behind the radome, the targeting window under the nose and the six infrared camera windows.', ids: ['radarModules', 'radarArray', 'das', 'dasLayout'] };
@@ -113,17 +123,25 @@ export interface Ui {
   setConverting(on: boolean): void;
   /** The phase of a running vertical landing, or null when none runs. Locks the other controls. */
   setLanding(phase: LandingPhase | null): void;
+  /** Whether the build is playing, for the play button. */
+  setPlaying(on: boolean): void;
 }
 
-export function buildUi(initial: Controls, onChange: (c: Controls) => void, onLand: () => void): Ui {
+export function buildUi(initial: Controls, onChange: (c: Controls) => void, onLand: () => void, onPlay: () => void): Ui {
   const state = { ...initial };
   const sh = sheet();
   const readout = el('div', { class: 'readout', 'aria-live': 'polite' });
   const mode = segmented<Mode>('mode', 'Flight mode', [['wing', 'Wing-borne'], ['hover', 'Hover']], state.mode, (v) => apply({ mode: v }));
   const power = segmented<Power>('power', 'Engine', [['idle', 'Idle'], ['military', 'Military'], ['afterburner', 'Afterburner']], state.power, (v) => apply({ power: v }));
-  const view = segmented<View>('view', 'View', [['outside', 'Outside'], ['cockpit', 'Cockpit'], ['engine', 'Engine'], ['sensors', 'Sensors'], ['fuel', 'Fuel'], ['materials', 'Materials'], ['makers', 'Makers'], ['teardown', 'Take apart']], state.view, (v) => apply({ view: v }));
+  const view = segmented<View>('view', 'View', [['outside', 'Outside'], ['cockpit', 'Cockpit'], ['engine', 'Engine'], ['sensors', 'Sensors'], ['fuel', 'Fuel'], ['materials', 'Materials'], ['build', 'Build'], ['teardown', 'Take apart']], state.view, (v) => apply({ view: v }));
   const bays = segmented<Bays>('bays', 'Weapons bays', [['closed', 'Closed'], ['open', 'Open']], state.bays, (v) => apply({ bays: v }));
   const air = segmented<Air>('air', 'Air', [['dry', 'Dry'], ['humid', 'Humid']], state.air, (v) => apply({ air: v }));
+  const step = segmented<Step>('step', 'Build step', [['parts', 'Parts'], ['wings', 'Wings'], ['mate', 'Mate'], ['final', 'Final'], ['done', 'Flight line']], state.step, (v) => apply({ step: v }));
+  step.fs.classList.add('steps');
+  const play = el('button', { class: 'land play', type: 'button' }, 'Play the build');
+  play.addEventListener('click', onPlay);
+  step.fs.append(play);
+  let playing = false;
   const toggle = el('button', { class: 'sheet-toggle', type: 'button', 'aria-controls': 'sheet', 'aria-expanded': 'false' }, 'Specs and sources');
   toggle.addEventListener('click', () => {
     const open = document.body.classList.toggle('sheet-open');
@@ -131,7 +149,7 @@ export function buildUi(initial: Controls, onChange: (c: Controls) => void, onLa
   });
   const land = el('button', { class: 'land', type: 'button' }, 'Fly a vertical landing');
   land.addEventListener('click', onLand);
-  const dock = el('div', { class: 'dock' }, mode.fs, power.fs, view.fs, bays.fs, air.fs, land, readout, toggle);
+  const dock = el('div', { class: 'dock' }, mode.fs, power.fs, view.fs, bays.fs, air.fs, step.fs, land, readout, toggle);
   document.body.append(sh, dock);
 
   let converting = false;
@@ -145,6 +163,12 @@ export function buildUi(initial: Controls, onChange: (c: Controls) => void, onLa
     for (const [k, i] of view.inputs) i.checked = k === state.view;
     for (const [k, i] of bays.inputs) i.checked = k === state.bays;
     for (const [k, i] of air.inputs) i.checked = k === state.air;
+    for (const [k, i] of step.inputs) i.checked = k === state.step;
+    // The build view has its own controls: the jet is parked on the line, so flight ones go.
+    const build = state.view === 'build';
+    for (const e of [mode.fs, power.fs, bays.fs, air.fs, land]) e.hidden = build;
+    step.fs.hidden = !build;
+    play.textContent = playing ? 'Pause' : state.step === 'done' ? 'Play it again' : 'Play the build';
     // The swivel nozzle runs dry in hover.
     const ab = power.inputs.get('afterburner')!;
     ab.disabled = state.mode === 'hover' || converting;
@@ -177,5 +201,6 @@ export function buildUi(initial: Controls, onChange: (c: Controls) => void, onLa
     set: apply,
     setConverting(on) { if (on !== converting) { converting = on; render(); } },
     setLanding(phase) { if (phase !== landing) { landing = phase; render(); } },
+    setPlaying(on) { if (on !== playing) { playing = on; render(); } },
   };
 }

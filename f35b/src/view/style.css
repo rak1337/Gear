@@ -117,6 +117,7 @@ a:hover { text-decoration-color: currentColor; }
   transition: background-color 120ms ease;
 }
 .land:hover:not(:disabled) { background: var(--hover); }
+.steps .play { margin-left: 10px; }
 .land:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 :root[data-theme='light'] { color-scheme: light; }
 :root[data-theme='dark'] { color-scheme: dark; }
@@ -133,6 +134,17 @@ a:hover { text-decoration-color: currentColor; }
 .readout .value { font-weight: 560; font-variant-numeric: tabular-nums; }
 .sheet-toggle { display: none; }
 
+/* Build view: a label on each part while it waits to join, pinned to the part. */
+.build-labels { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+.build-label {
+  position: absolute; left: 0; top: 0; transform: translate(-50%, -100%);
+  background: var(--sheet); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  border: 1px solid var(--rule); border-left: 3px solid var(--key, var(--ink)); border-radius: 3px;
+  padding: 4px 8px; font-size: 12.5px; line-height: 1.3; white-space: nowrap;
+}
+.build-label .title { font-weight: 600; display: block; }
+.build-label .who { color: var(--ink-2); display: block; }
+.build-label .who:empty { display: none; }
 @media (max-width: 760px) {
   :root { font-size: 14px; }
   .dock { left: 8px; right: 8px; bottom: 8px; max-width: none; padding: 10px; gap: 8px 14px; }
@@ -140,6 +152,9 @@ a:hover { text-decoration-color: currentColor; }
   .dock > .seg:nth-of-type(3) { order: 1; }
   .dock > .seg:nth-of-type(2), .dock > .seg:nth-of-type(5) { order: 2; }
   .dock > .land { order: 2; padding: 7px 10px; font-size: 13.5px; }
+  .dock > .steps { order: 2; }
+  .build-label { font-size: 11px; padding: 3px 6px; }
+  .build-label .who { display: none; }
   .dock > .readout { order: 3; padding-top: 6px; }
   .dock > .sheet-toggle { order: 4; }
   .seg legend { padding-bottom: 3px; }

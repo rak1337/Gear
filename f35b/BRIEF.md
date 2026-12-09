@@ -46,5 +46,26 @@ including the War Thunder forum leaks. Where something isn't public, the app say
    structure), as far as it is published.
 5. **Flight**: performance envelope, vertical landing sequence, vapour and heat effects.
 
-All five phases are built as of 2026-12-09. The performance envelope is shown as not public: Lockheed
-publishes a top speed and a g limit, not the envelope itself.
+6. **How it is built**: the airframe as its major assemblies (forward, centre and aft fuselage,
+   wings, tails), who builds each one and where, and the order they come together on the final
+   assembly line. Shown as an exploded build sequence. Partners and sites come from Lockheed and
+   partner releases; the joint lines are approximations fitted to photographs.
+7. **Three variants**: the F-35A, B and C side by side, with what differs (wing and tail size, fuel,
+   lift fan against internal gun, tailhook and folding wings) and what is shared. Each difference
+   carries its official figure, and the silhouettes are checked by tests like the B's.
+8. **At sea**: the F-35B on a ski-jump carrier and on an amphibious assault ship, with the
+   ski-jump short take-off, the vertical landing on deck, and the rolling vertical landing. Deck and
+   ramp sizes come from the Royal Navy and the US Navy; the take-off and landing profiles are
+   approximations fitted to published video and figures.
+9. **Keeping it flying**: what the ground crew opens, how the engine comes out, and what the
+   maintenance system tracks, as far as it is published. No technical orders or maintenance manuals:
+   those are export-controlled.
+
+Phases 1 to 6 are built as of 2026-12-09. The performance envelope is shown as not public: Lockheed
+publishes a top speed and a g limit, not the envelope itself. The Build view replaces the old Makers
+map: the published mate stations fix the spacing of the joints, and only the forward one is fitted.
+Phases 7 to 9 are not started.
+
+Built beyond the phases: the F135 engine lab (`lab.html`), the F135 blueprints (`blueprints.html`),
+the part-by-part explorers for the jet and the engine (`aircraft.html`, `engine.html`), and the
+theory notebook shared by the viewer and the lab.
