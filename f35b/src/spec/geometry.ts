@@ -341,18 +341,35 @@ export const PANELS: SkinPanel[] = [
 /** Fore-and-aft seams: frame lines at these stations, m. */
 export const FRAMES = [1.55, 2.4, 4.7, 7.6, 9.3, 11.0, 12.4];
 
-/** Where the three fuselage sections meet, m aft of the nose (claim splices). The build split is
- *  official (claim workshare); the stations are not public and are fitted: the forward join just
- *  behind the canopy, the aft one at the frame just ahead of the fins. Approximation. */
-export const SPLICE = { forward: 4.75, aft: 11.0 };
+/** The three mate joints, in inches on the aircraft's station scale (claim mateStations): forward
+ *  to centre fuselage, centre fuselage to centre wing, centre wing to aft fuselage. Analyst. */
+export const MATE_FS = { forward: 270, centreWing: 425, aft: 556 } as const;
 
-export type Maker = 'lockheed' | 'northrop' | 'bae';
+/** Where the four fuselage sections meet, m aft of the nose (claim splices). The source measures the
+ *  stations from the nose, but 556 in would fall behind the end of the fuselage, so the datum must
+ *  lie ahead of it. The published spacing is kept and the forward joint is fitted just behind the
+ *  canopy; the aft joint then lands where the tail booms begin. Approximation. */
+export const SPLICE = (() => {
+  const forward = 4.75, IN = 0.0254;
+  return { forward, centreWing: forward + (MATE_FS.centreWing - MATE_FS.forward) * IN, aft: forward + (MATE_FS.aft - MATE_FS.forward) * IN };
+})();
+
+/** The four sections the mate joins (claims buildForward, buildCentre, buildCentreWing, buildAft). */
+export type Assembly = 'forward' | 'centre' | 'centreWing' | 'aft';
+export function assemblyAt(s: number): Assembly {
+  return s < SPLICE.forward ? 'forward' : s < SPLICE.centreWing ? 'centre' : s < SPLICE.aft ? 'centreWing' : 'aft';
+}
+
+/** Who builds what: Lockheed Martin in Fort Worth and in Marietta, Northrop Grumman, BAE Systems. */
+/** `shared`: the wings, from Lockheed Martin in Fort Worth and Leonardo in Italy (claim buildWings). */
+export type Maker = 'lockheed' | 'northrop' | 'marietta' | 'bae' | 'shared';
+export const ASSEMBLY_MAKER: Record<Assembly, Maker> = { forward: 'lockheed', centre: 'northrop', centreWing: 'marietta', aft: 'bae' };
 
 /** Who builds the fuselage section at station s (claim workshare). */
 export function makerAt(s: number): Maker {
-  return s < SPLICE.forward ? 'lockheed' : s < SPLICE.aft ? 'northrop' : 'bae';
+  return ASSEMBLY_MAKER[assemblyAt(s)];
 }
 
-/** Who builds each separate part (claim workshare): wings by Lockheed Martin, tails by BAE Systems.
+/** Who builds each separate part (claims buildWings, buildAft): wings shared between Lockheed Martin and Leonardo, tails by BAE Systems.
  *  Anything not listed follows the fuselage section it sits in. */
-export const PART_MAKER: Record<string, Maker> = { wing: 'lockheed', stabilator: 'bae', fin: 'bae', boom: 'bae' };
+export const PART_MAKER: Record<string, Maker> = { wing: 'shared', stabilator: 'bae', fin: 'bae', boom: 'bae' };

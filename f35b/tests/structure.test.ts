@@ -6,26 +6,28 @@ import { si } from '../src/spec/f35b';
 import { makerOf } from '../src/model/structure';
 
 describe('build split', () => {
-  it('runs nose to tail: Lockheed Martin, then Northrop Grumman, then BAE Systems', () => {
-    expect(SPLICE.forward).toBeLessThan(SPLICE.aft);
+  it('runs nose to tail: Lockheed Martin, Northrop Grumman, Lockheed Martin in Marietta, BAE Systems', () => {
+    expect(SPLICE.forward).toBeLessThan(SPLICE.centreWing);
+    expect(SPLICE.centreWing).toBeLessThan(SPLICE.aft);
     expect(makerAt(0)).toBe('lockheed');
-    expect(makerAt((SPLICE.forward + SPLICE.aft) / 2)).toBe('northrop');
+    expect(makerAt((SPLICE.forward + SPLICE.centreWing) / 2)).toBe('northrop');
+    expect(makerAt((SPLICE.centreWing + SPLICE.aft) / 2)).toBe('marietta');
     expect(makerAt(si('length'))).toBe('bae');
   });
 
-  it('keeps the cockpit forward, the bays in the centre and the tails aft', () => {
+  it('keeps the cockpit forward, the bays starting in the centre fuselage and the stabilators aft', () => {
     expect(SPLICE.forward).toBeGreaterThanOrEqual(LAYOUT.canopy.s1);
     expect(makerAt(DETAIL.bay.s0)).toBe('northrop');
-    expect(makerAt(DETAIL.bay.s1)).toBe('northrop');
-    expect(SPLICE.aft).toBeLessThanOrEqual(VTAIL.rootLE);
+    // The fins start ahead of the aft joint, over the centre wing: they are fitted at final assembly.
+    expect(SPLICE.aft).toBeGreaterThan(VTAIL.rootLE);
     expect(SPLICE.aft).toBeLessThanOrEqual(HTAIL.rootLE);
     expect(makerAt(LAYOUT.nozzle.s)).toBe('bae');
   });
 
-  it('gives every skin part a maker, with wings to Lockheed Martin and tails to BAE Systems', () => {
+  it('gives every skin part a maker, with wings shared and tails to BAE Systems', () => {
     const air = buildAirframe();
-    expect(PART_MAKER.wing).toBe('lockheed');
-    for (const [name, maker] of [['wing-stbd', 'lockheed'], ['wing-port', 'lockheed'], ['fin-stbd', 'bae'], ['stabilator-port', 'bae']] as const) {
+    expect(PART_MAKER.wing).toBe('shared');
+    for (const [name, maker] of [['wing-stbd', 'shared'], ['wing-port', 'shared'], ['fin-stbd', 'bae'], ['stabilator-port', 'bae']] as const) {
       const part = air.root.getObjectByName(name)!;
       part.traverse((o) => { if (o instanceof THREE.Mesh) expect(makerOf(o), name).toBe(maker); });
     }

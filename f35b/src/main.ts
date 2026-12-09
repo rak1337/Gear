@@ -13,7 +13,6 @@ import { DETAIL } from './spec/geometry';
 import { buildUi, type Controls } from './view/ui';
 import { displayTexture } from './view/display';
 import { mapMaterials } from './view/maps';
-import { makerOf } from './model/structure';
 import { landingPose, LANDING_TIMES } from './model/landing';
 import { buildShimmer, type HeatStream } from './fx/shimmer';
 import { buildVapour } from './fx/vapour';
@@ -22,6 +21,9 @@ import { buildPartTree } from './model/teardown';
 import { buildFuel } from './model/fuel';
 import { createExplode } from './view/explode';
 import { mountTeardown } from './view/teardown';
+import { KIT_LABEL, STEPS, buildParts, jigLift, kitOffset, progress, splitFuselage, type BuildPart, type Kit } from './model/build';
+import { ASSEMBLY_MAKER, type Assembly, type Maker } from './spec/geometry';
+import { css } from './view/maps';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#view')!;
 const stage = createStage(canvas);
@@ -67,19 +69,17 @@ function setXray(on: boolean) {
   air.bays.visible = !on;
   outline.visible = on;
 }
-/** Materials and Makers views: skins recoloured by what they are made of, or by who builds them.
- *  Each mesh keeps its own material in `real` so the other views get it back. */
+/** Materials view: skins recoloured by what they are made of. Each mesh keeps its own material in
+ *  `real` so the other views get it back. The build view recolours them by who builds them. */
 const maps = mapMaterials();
 const real = new Map<THREE.Mesh, THREE.Material | THREE.Material[]>();
 const frames = air.root.getObjectByName('frames')!;
 air.root.traverse((o) => { if (o instanceof THREE.Mesh && !frames.getObjectById(o.id)) real.set(o, o.material); });
-function setMap(kind: 'none' | 'materials' | 'makers') {
+function setMap(kind: 'none' | 'materials') {
   for (const [mesh, mat] of real) {
     const skin = mat === mats.paint || mat === mats.panel;
     if (kind === 'none') mesh.material = mat;
-    else if (kind === 'materials') mesh.material = skin ? maps.composite : mat === mats.glass ? maps.acrylic : maps.unknown;
-    else if (skin) { const who = makerOf(mesh); mesh.material = who ? maps.makers[who] : maps.band; }
-    else mesh.material = mat;
+    else mesh.material = skin ? maps.composite : mat === mats.glass ? maps.acrylic : maps.unknown;
     mesh.castShadow = kind !== 'materials';
   }
   frames.visible = kind === 'materials';
@@ -158,7 +158,8 @@ const VIEWS = {
   bays: { p: new THREE.Vector3(-3.5, 0.3, 3.2), t: new THREE.Vector3(-8.3, 1.4, 0.4) },
   // High on the starboard side, so the frames show through the skin and the three sections read.
   materials: { p: new THREE.Vector3(3.6, 9.0, 12.4), t: new THREE.Vector3(-7.8, 0.2, 0) },
-  makers: { p: new THREE.Vector3(3.5, 6.4, 11.5), t: new THREE.Vector3(-7.8, 0.6, 0) },
+  // High on the starboard front quarter, wide enough for the parts spread along the line.
+  build: { p: new THREE.Vector3(4, 9.5, 21), t: new THREE.Vector3(-9.4, 0.4, 0) },
   // High three-quarter, with room round the jet for the parts to fly out.
   teardown: { p: new THREE.Vector3(8.5, 10.5, 17), t: new THREE.Vector3(-7.8, 1.2, 0) },
 };
@@ -168,10 +169,22 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let openAspect = 1.6;
 const fitted = (v: { p: THREE.Vector3; t: THREE.Vector3 }) =>
   v.p.clone().sub(v.t).multiplyScalar(Math.min(2.6, Math.max(1, (1.6 / openAspect) ** 0.85))).add(v.t);
+/** The build view spreads the parts about 24 m along the line: back off until that width fits the
+ *  canvas, which matters on a narrow phone screen. */
+const BUILD_HALF_WIDTH = 13;
+function framed(view: keyof typeof VIEWS): THREE.Vector3 {
+  const v = VIEWS[view], p = fitted(v);
+  if (view !== 'build') return p;
+  const cam = stage.camera;
+  const half = Math.atan(Math.tan((cam.fov * Math.PI) / 360) * cam.aspect);
+  const need = BUILD_HALF_WIDTH / Math.tan(half);
+  const d = p.distanceTo(v.t);
+  return d >= need ? p : p.sub(v.t).multiplyScalar(need / d).add(v.t);
+}
 let conv = 0, convTarget = 0;
 let canopy = 0, bayDoors = 0;
 let camTween: { p0: THREE.Vector3; t0: THREE.Vector3; p1: THREE.Vector3; t1: THREE.Vector3; u: number } | null = null;
-let controls: Controls = { mode: 'wing', power: 'idle', view: 'outside', bays: 'closed', air: 'dry' };
+let controls: Controls = { mode: 'wing', power: 'idle', view: 'outside', bays: 'closed', air: 'dry', step: 'parts' };
 function applyControls(c: Controls) {
   const prev = controls;
   controls = c;
@@ -180,12 +193,14 @@ function applyControls(c: Controls) {
   if (c.view !== prev.view) {
     setMap('none');
     if (prev.view === 'teardown') leaveTeardown();
+    if (prev.view === 'build') leaveBuild();
     setXray(c.view === 'engine' || c.view === 'sensors' || c.view === 'fuel');
     fuel.root.visible = c.view === 'fuel';
     if (c.view === 'teardown') enterTeardown();
-    if (c.view === 'materials' || c.view === 'makers') setMap(c.view);
+    if (c.view === 'materials') setMap('materials');
+    if (c.view === 'build') enterBuild();
     const v = VIEWS[c.view];
-    camTween = { p0: stage.camera.position.clone(), t0: stage.controls.target.clone(), p1: fitted(v), t1: v.t, u: reduced ? 1 : 0 };
+    camTween = { p0: stage.camera.position.clone(), t0: stage.controls.target.clone(), p1: framed(c.view), t1: v.t, u: reduced ? 1 : 0 };
   } else if (c.view === 'outside' && c.bays !== prev.bays) {
     // Opening the bays from the outside view moves the camera under the aircraft; closing goes back.
     const v = VIEWS[c.bays === 'open' ? 'bays' : 'outside'];
@@ -201,6 +216,7 @@ controls = {
   view: 'outside',
   bays: pick('bays', ['closed', 'open'] as const, 'closed'),
   air: pick('air', ['dry', 'humid'] as const, 'dry'),
+  step: pick('step', STEPS, 'parts'),
 };
 /** Vertical landing clock, s, or null when the jet is parked. */
 let landing: number | null = null;
@@ -236,7 +252,8 @@ const teardown = mountTeardown({
     camTween = { p0: cam.position.clone(), t0: stage.controls.target.clone(), p1: t1.clone().addScaledVector(dir, dist), t1, u: reduced ? 1 : 0 };
   },
 });
-function enterTeardown() {
+/** Parked, wing-borne and shut, for the take-apart and build views. */
+function park() {
   conv = convTarget = 0;
   const pose = conversionPose(0);
   air.setConversion(pose.doors);
@@ -249,6 +266,9 @@ function enterTeardown() {
   plume.mesh.visible = false;
   vapour.mesh.visible = false;
   craft.updateMatrixWorld(true);
+}
+function enterTeardown() {
+  park();
   explode.enter();
   teardown.show(true);
 }
@@ -257,11 +277,129 @@ function leaveTeardown() {
   teardown.show(false);
   convTarget = controls.mode === 'hover' ? SEQUENCE.total : 0;
 }
-const ui = buildUi(controls, applyControls, startLanding);
+// Build: the parts that come to the final assembly line, and the order they join. The skin is cut
+// into its four sections; every other part moves with the section or kit it belongs to.
+const body = air.root.getObjectByName('fuselage') as THREE.Mesh;
+const skins = new THREE.Group();
+skins.visible = false;
+const split = splitFuselage(body.geometry);
+const buildList: BuildPart[] = buildParts(air, power);
+for (const k of Object.keys(split) as Assembly[]) {
+  const m = new THREE.Mesh(split[k], mats.paint);
+  m.name = `section-${k}`;
+  m.castShadow = m.receiveShadow = true;
+  m.raycast = () => {};
+  skins.add(m);
+  buildList.push({ object: m, kit: k, side: 1 });
+}
+inner.add(skins);
+const home = new Map(buildList.map((p) => [p.object, p.object.position.clone()]));
+/** Who builds each kit's skin: the sections by their makers, the wings shared, the tails by BAE. */
+const KIT_MAKER: Partial<Record<Kit, Maker>> = { ...ASSEMBLY_MAKER, wings: 'shared', tails: 'bae' };
+const buildSkins = new Map<THREE.Mesh, { real: THREE.Material | THREE.Material[]; maker: Maker }>();
+for (const p of buildList) {
+  const maker = KIT_MAKER[p.kit];
+  if (maker) p.object.traverse((o) => {
+    if (o instanceof THREE.Mesh && (o.material === mats.paint || o.material === mats.panel)) buildSkins.set(o, { real: o.material, maker });
+  });
+}
+let coloured = false;
+function colourBuild(on: boolean) {
+  if (on === coloured) return;
+  coloured = on;
+  for (const [mesh, m] of buildSkins) mesh.material = on ? maps.makers[m.maker] : m.real;
+}
+// A label for each kit, pinned above it (below it for the parts waiting under the jet). The four
+// sections sit close together, so they carry only their names; the colour key in the readout says
+// who builds each.
+const labelLayer = document.createElement('div');
+labelLayer.className = 'build-labels';
+labelLayer.hidden = true;
+document.body.append(labelLayer);
+const labels = (Object.keys(KIT_LABEL) as Kit[]).map((kit) => {
+  const box = new THREE.Box3();
+  inner.updateMatrixWorld(true);
+  const toInner = inner.matrixWorld.clone().invert();
+  for (const p of buildList) if (p.kit === kit && p.side > 0) box.union(new THREE.Box3().setFromObject(p.object).applyMatrix4(toInner));
+  const below = kitOffset(kit, 0).y < 0;
+  const anchor = new THREE.Vector3((box.min.x + box.max.x) / 2, below ? box.min.y - 0.1 : box.max.y + 0.15, (box.min.z + box.max.z) / 2);
+  const el = document.createElement('div');
+  el.className = 'build-label';
+  const maker = KIT_MAKER[kit];
+  if (maker) el.style.setProperty('--key', css(maker));
+  el.innerHTML = `<span class="title"></span><span class="who"></span>`;
+  el.querySelector('.title')!.textContent = KIT_LABEL[kit].title;
+  if (!(kit in ASSEMBLY_MAKER)) el.querySelector('.who')!.textContent = KIT_LABEL[kit].who;
+  if (below) el.classList.add('below');
+  labelLayer.append(el);
+  return { kit, anchor, below, el };
+});
+const BUILD_STEP_S = 2.4;
+let buildT = 0, playing = false, dwell = 0;
+const lp = new THREE.Vector3();
+function applyBuild(t: number) {
+  for (const p of buildList) p.object.position.copy(home.get(p.object)!).add(kitOffset(p.kit, t, p.side));
+  craft.position.y = PIVOT.y + jigLift(t);
+  colourBuild(t < STEPS.length - 1.5);
+  craft.updateMatrixWorld(true);
+  const rect = canvas.getBoundingClientRect();
+  for (const l of labels) {
+    const a = 1 - progress(l.kit, t);
+    l.el.hidden = a < 0.02;
+    if (l.el.hidden) continue;
+    lp.copy(l.anchor).add(kitOffset(l.kit, t, 1));
+    inner.localToWorld(lp).project(stage.camera);
+    const x = rect.left + ((lp.x + 1) / 2) * rect.width, y = rect.top + ((1 - lp.y) / 2) * rect.height;
+    l.el.style.transform = `translate(${x}px, ${y}px) translate(-50%, ${l.below ? '0' : '-100%'})`;
+    l.el.style.opacity = String(Math.min(1, a * 2));
+  }
+}
+function enterBuild() {
+  park();
+  stage.controls.maxDistance = 120;
+  body.visible = false;
+  skins.visible = true;
+  labelLayer.hidden = false;
+  buildT = STEPS.indexOf(controls.step);
+  applyBuild(buildT);
+}
+function leaveBuild() {
+  stage.controls.maxDistance = 60;
+  for (const p of buildList) p.object.position.copy(home.get(p.object)!);
+  craft.position.y = PIVOT.y;
+  colourBuild(false);
+  body.visible = true;
+  skins.visible = false;
+  labelLayer.hidden = true;
+  playing = false;
+  ui.setPlaying(false);
+  convTarget = controls.mode === 'hover' ? SEQUENCE.total : 0;
+}
+function stepBuild(dt: number) {
+  const target = STEPS.indexOf(controls.step);
+  if (buildT !== target) {
+    // Back is quicker than forward: undoing a step is not the show.
+    buildT = reduced ? target : target > buildT ? Math.min(target, buildT + dt / BUILD_STEP_S) : Math.max(target, buildT - (3 * dt) / BUILD_STEP_S);
+  } else if (playing && (dwell += dt) > 1.2) {
+    dwell = 0;
+    if (target < STEPS.length - 1) ui.set({ step: STEPS[target + 1] });
+    else { playing = false; ui.setPlaying(false); }
+  }
+  applyBuild(buildT);
+}
+function playBuild() {
+  playing = !playing;
+  if (playing && controls.step === 'done') { ui.set({ step: 'parts' }); buildT = 0; }
+  dwell = 0.6;
+  ui.setPlaying(playing);
+}
+const ui = buildUi(controls, applyControls, startLanding, playBuild);
 const notes = mountNotes({ canvas, camera: stage.camera, scene: stage.scene, root: craft, onEngine: () => ui.set({ view: 'engine' }), marks: () => ['outside', 'cockpit', 'engine'].includes(controls.view) });
 applyControls(controls);
 conv = convTarget - 1e-6; // a linked hover starts converted
-const startView = pick('view', ['outside', 'engine', 'cockpit', 'sensors', 'fuel', 'materials', 'makers', 'teardown'] as const, 'outside');
+// The build view was once the Makers view: old links still open it.
+if (q.get('view') === 'makers') q.set('view', 'build');
+const startView = pick('view', ['outside', 'engine', 'cockpit', 'sensors', 'fuel', 'materials', 'build', 'teardown'] as const, 'outside');
 
 // On wide screens the spec sheet sits on the right; frame the aircraft in the space left of it.
 const sheetEl = document.getElementById('sheet')!;
@@ -280,7 +418,7 @@ stage.camera.position.copy(fitted(VIEWS.outside));
 if (startView !== 'outside') {
   ui.set({ view: startView });
   camTween = null;
-  stage.camera.position.copy(fitted(VIEWS[startView]));
+  stage.camera.position.copy(framed(startView));
   stage.controls.target.copy(VIEWS[startView].t);
   if (startView === 'cockpit') canopy = 1;
 }
@@ -295,7 +433,7 @@ stage.render();
 // Exposed for checks from the browser console; the view never writes model state through it.
 Object.assign(window, {
   lightning: {
-    stage, air, power, state, vapour, fuel, setXray, setMap, ui, startLanding, shimmer, heatStreams, notes, parts, explode, teardown,
+    stage, air, power, state, vapour, fuel, setXray, setMap, applyBuild, ui, startLanding, shimmer, heatStreams, notes, parts, explode, teardown,
     /** Jump the landing clock, s (dev checks). */
     landAt(t: number) { landing = t; tick(0); stage.render(); },
     /** Advance the animation by hand (the loop pauses while the page is hidden). */
@@ -349,6 +487,14 @@ function tick(dt: number) {
       // On the pad in STOVL mode, at idle: what the dock now shows.
       ui.set({ mode: 'hover', power: 'idle' });
     }
+  }
+  if (controls.view === 'build') {
+    // On the line: parked and still while the parts come together.
+    stepCamera(dt);
+    stepBuild(dt);
+    stage.renderer.getDrawingBufferSize(bufSize);
+    shimmer.update(dt, stage.camera, bufSize, heatStreams());
+    return;
   }
   if (explode.active) {
     // Taken apart: everything stays parked and still while the parts move.
