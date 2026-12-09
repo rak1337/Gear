@@ -209,6 +209,24 @@ export const DETAIL = {
    *  are so their reflection goes away from the threat. Approximation (claim radarArray). The module
    *  count is official (claim radarModules); their layout on the face is drawn for illustration. */
   radar: { s: 1.2, r: 0.3, tilt: deg(15), module: 0.011 },
+  /** Fuel tanks. Where the F-35B carries its fuel is not published beyond "wings and fuselage"; these
+   *  volumes are fitted inside the skin, clear of the engine, the weapons bays and the main gear bays,
+   *  and sized so together they hold the published internal fuel (claims fuelTanks, fuelDensity).
+   *  Approximation. `saddle`: over the engine, under the spine, half-width hw, floor y0 just above the
+   *  engine casing. `side`: beside the engine, ahead of and behind the main gear bays, from z0 (clear
+   *  of the casing) out to z1, floor y0 above the weapons bay ceiling. Their tops follow the skin, `skin`
+   *  below it. `wing`: between spars at chord fractions c0 and c1, from z0 (the wing root at the body
+   *  side) out to z1, `depth` of the local thickness deep. */
+  fuel: {
+    skin: 0.07,
+    saddle: { s0: 7.65, s1: 12.1, hw: 0.6, y0: H(1.55) },
+    side: { segments: [[8.1, 9.2], [10.75, 12.15]] as [number, number][], z0: 0.62, z1: 1.88, y0: H(0.86) },
+    /** Over each main gear bay, between the side tanks: floor `y0` above the stowed wheel. */
+    overGear: { s0: 9.2, s1: 10.75, z1: 1.55, y0: H(1.25) },
+    /** Outboard of the weapons bays the side tanks run deeper, down to `y0` over the lower body. */
+    sideLow: { z0: 1.02, z1: 1.4, y0: H(0.3) },
+    wing: { z0: 2.0, z1: 5.0, c0: 0.1, c1: 0.74, depth: 0.85 },
+  },
   /** DAS windows: six flat infrared windows set into the skin, placed from public photographs
    *  (claim dasLayout). `on` says which surface: top and bottom at lateral offset z, side at height
    *  y from the chine (negative is below it, on the near-vertical lower wall).

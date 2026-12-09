@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.0 (2026-12-09)
+
+The F-35B viewer is complete: all five phases of its brief are built.
+
+- **Fuel** view: the fuel tanks seen through the skin, in the wings and around the engine. Their
+  layout is not published, so they are fitted inside the skin and sized so together they hold the
+  published 13,500 lb. The fuel's job as a heat sink and the tank inerting system are sourced.
+- **Air: Dry or Humid**: in humid air, a hover or a vertical landing draws cloud into the lift fan
+  and the auxiliary inlet.
+
 ## 0.2.0 (2026-12-09)
 
 The drone simulator is complete: all eight phases of its brief are built.
