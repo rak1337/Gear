@@ -11,9 +11,10 @@
       <nav class="tabs" aria-label="Manual chapters">
         <a class="tab" href="#flight" data-chapter="flight" aria-current="page"><span class="tab-n">1</span>Flight</a>
         <a class="tab" href="#anatomy" data-chapter="anatomy"><span class="tab-n">2</span>Anatomy</a>
-        <button class="tab" disabled title="Issued in a later change"><span class="tab-n">3</span>Environment</button>
-        <button class="tab" disabled title="Issued in a later change"><span class="tab-n">4</span>Faults</button>
-        <button class="tab" disabled title="Issued in a later change"><span class="tab-n">5</span>Test cards</button>
+        <a class="tab" href="#environment" data-chapter="environment"><span class="tab-n">3</span>Environment</a>
+        <a class="tab" href="#faults" data-chapter="faults"><span class="tab-n">4</span>Faults</a>
+        <a class="tab" href="#cards" data-chapter="cards"><span class="tab-n">5</span>Test cards</a>
+        <a class="tab" href="#missions" data-chapter="missions"><span class="tab-n">6</span>Missions</a>
       </nav>
 
       <main class="sheet" id="sheet" data-chapter="flight">
@@ -26,30 +27,54 @@
             <div><dt>Document</dt><dd>TM-GX4-10</dd></div>
             <div><dt>Chapter</dt><dd id="chapter-cell">1 Flight</dd></div>
             <div><dt>Sheet</dt><dd id="sheet-cell">1-1</dd></div>
-            <div data-ch="flight"><dt>Flight time</dt><dd id="clock">0:00.0</dd></div>
+            <div data-ch="flight environment faults cards missions"><dt>Mode</dt><dd id="mode-cell">Position hold</dd></div>
+            <div data-ch="flight environment faults cards missions"><dt>Flight time</dt><dd id="clock">0:00.0</dd></div>
             <div data-ch="anatomy"><dt>All-up mass</dt><dd id="auw"></dd></div>
           </dl>
         </header>
 
         <section class="figure">
           <div class="viewport" id="viewport">
-            <svg class="callouts" id="callouts" aria-hidden="true" data-ch="flight"></svg>
+            <svg class="callouts" id="callouts" aria-hidden="true" data-ch="flight environment faults cards missions"></svg>
+            <svg class="labels" id="labels" aria-hidden="true" data-ch="flight environment faults cards missions"></svg>
             <svg class="balloons" id="balloons" data-ch="anatomy" aria-label="Item numbers"></svg>
-            <p class="status" id="status" role="status" aria-live="polite" data-ch="flight"></p>
+            <div class="hud" data-ch="flight environment faults cards missions">
+              <p class="status" id="status" role="status" aria-live="polite"></p>
+              <ol class="annunciator" id="annunciator" aria-label="Autopilot messages"></ol>
+            </div>
+            <div class="wind" id="wind" data-ch="flight environment faults cards missions" aria-hidden="true">
+              <svg viewBox="-30 -30 60 60" width="60" height="60">
+                <circle r="26" class="ring" /><text y="-17">N</text>
+                <g id="wind-arrow"><line y1="-20" y2="18" /><path d="M0 22 L-6 10 L6 10 Z" /></g>
+              </svg>
+              <span id="wind-text"></span>
+            </div>
+            <div class="banner" id="banner" data-ch="flight environment faults cards missions" hidden></div>
+            <div class="touch" id="touch" data-ch="flight environment faults cards missions">
+              <div class="touch-buttons">
+                <button type="button" data-touch="takeoff">Take off</button>
+                <button type="button" data-touch="land">Land</button>
+                <button type="button" data-touch="rtl">Home</button>
+                <button type="button" data-touch="mode">Mode</button>
+              </div>
+            </div>
             <div class="viewbar" role="toolbar" aria-label="View">
               <div class="seg" id="views">
                 <button data-view="iso" aria-pressed="true">Iso <kbd>1</kbd></button>
                 <button data-view="front">Front <kbd>2</kbd></button>
                 <button data-view="side">Side <kbd>3</kbd></button>
                 <button data-view="top">Top <kbd>4</kbd></button>
-                <button data-view="chase" data-ch="flight">Chase <kbd>5</kbd></button>
+                <button data-view="chase" data-ch="flight environment faults cards missions">Chase <kbd>5</kbd></button>
+                <button data-view="map" data-ch="flight environment faults cards missions">Plan <kbd>6</kbd></button>
               </div>
               <div class="seg" id="modes">
                 <button data-mode="line" aria-pressed="true">Line</button>
                 <button data-mode="shaded">Shaded <kbd>V</kbd></button>
                 <button data-mode="xray" data-ch="anatomy">X-ray <kbd>X</kbd></button>
               </div>
-              <button class="solo" id="callout-toggle" aria-pressed="true" data-ch="flight">Callouts <kbd>K</kbd></button>
+              <button class="solo" id="callout-toggle" aria-pressed="true" data-ch="flight environment faults cards missions">Callouts <kbd>K</kbd></button>
+              <button class="solo" id="share" data-ch="flight environment faults cards missions">Share flight</button>
+              <button class="solo" id="help-open" aria-haspopup="dialog">Help <kbd>?</kbd></button>
               <button class="solo" id="explode-toggle" aria-pressed="true" data-ch="anatomy">Exploded <kbd>E</kbd></button>
               <button class="solo" id="balloon-toggle" aria-pressed="true" data-ch="anatomy">Item numbers <kbd>K</kbd></button>
             </div>
@@ -61,6 +86,18 @@
             <section class="plate" aria-labelledby="plate-h">
               <h2 id="plate-h">Data plate</h2>
               <dl id="plate"></dl>
+            </section>
+            <section aria-labelledby="mode-h">
+              <h2 id="mode-h">Flight mode <span>press M to change</span></h2>
+              <div class="seg wide" id="pilot-modes" role="group" aria-label="Flight mode">
+                <button data-pmode="position" aria-pressed="true">Position</button>
+                <button data-pmode="angle">Angle</button>
+                <button data-pmode="acro">Acro</button>
+              </div>
+              <p class="mode-note" id="mode-note"></p>
+              <div class="throttle" id="throttle" hidden>
+                <span>Throttle</span><div class="track"><div class="fill" id="throttle-fill"></div><i class="hover-mark" id="hover-mark" title="Hover"></i></div><b id="throttle-val"></b>
+              </div>
             </section>
             <section aria-labelledby="flight-h">
               <h2 id="flight-h">Flight</h2>
@@ -77,17 +114,14 @@
             </section>
             <section aria-labelledby="keys-h">
               <h2 id="keys-h">Controls</h2>
-              <dl class="keys">
-                <div><dt><kbd>T</kbd></dt><dd>Take off to 5 m</dd></div>
-                <div><dt><kbd>L</kbd></dt><dd>Land here</dd></div>
-                <div><dt><kbd>W</kbd><kbd>S</kbd></dt><dd>North, south</dd></div>
-                <div><dt><kbd>A</kbd><kbd>D</kbd></dt><dd>West, east</dd></div>
-                <div><dt><kbd>R</kbd><kbd>F</kbd></dt><dd>Climb, descend</dd></div>
-                <div><dt><kbd>Q</kbd><kbd>E</kbd></dt><dd>Turn left, right</dd></div>
-                <div><dt><kbd>Space</kbd></dt><dd>Hold position</dd></div>
-              </dl>
+              <dl class="keys" id="keys"></dl>
             </section>
           </aside>
+
+          <aside class="side chapter-side" id="env-side" data-ch="environment" aria-label="Environment"></aside>
+          <aside class="side chapter-side" id="fault-side" data-ch="faults" aria-label="Faults"></aside>
+          <aside class="side chapter-side" id="card-side" data-ch="cards" aria-label="Test cards"></aside>
+          <aside class="side chapter-side" id="mission-side" data-ch="missions" aria-label="Missions"></aside>
 
           <aside class="side anatomy-side" data-ch="anatomy">
             <section class="card" id="card" aria-live="polite"></section>
@@ -105,7 +139,7 @@
 
         <section class="budgets" id="budgets" data-ch="anatomy" aria-label="Budgets"></section>
 
-        <section class="recorder" aria-labelledby="rec-h" data-ch="flight">
+        <section class="recorder" aria-labelledby="rec-h" data-ch="flight environment faults cards missions">
           <h2 id="rec-h">Flight recorder <span>last 30 s</span></h2>
           <div class="plots" id="plots"></div>
         </section>
@@ -116,6 +150,49 @@
         </footer>
       </main>
     </div>
+    <dialog class="help" id="help" aria-labelledby="help-h">
+      <header><h2 id="help-h">How to use this manual</h2><button type="button" class="solo" id="help-close" aria-label="Close help">Close <kbd>Esc</kbd></button></header>
+      <div class="help-body">
+        <section>
+          <h3>Flying</h3>
+          <dl class="keys">
+            <div><dt><kbd>T</kbd></dt><dd>Arm and take off (5 m in Position)</dd></div>
+            <div><dt><kbd>L</kbd></dt><dd>Land where it is</dd></div>
+            <div><dt><kbd>H</kbd></dt><dd>Return to launch</dd></div>
+            <div><dt><kbd>M</kbd></dt><dd>Position, Angle, Acro</dd></div>
+            <div><dt><kbd>W</kbd><kbd>S</kbd><kbd>A</kbd><kbd>D</kbd></dt><dd>Move, or tilt, or rotate</dd></div>
+            <div><dt><kbd>R</kbd><kbd>F</kbd></dt><dd>Climb and descend, or throttle</dd></div>
+            <div><dt><kbd>Q</kbd><kbd>E</kbd></dt><dd>Turn left, right</dd></div>
+            <div><dt><kbd>Space</kbd></dt><dd>Hold here (Position)</dd></div>
+            <div><dt><kbd>G</kbd></dt><dd>Fly the mission</dd></div>
+            <div><dt><kbd>N</kbd></dt><dd>New flight</dd></div>
+            <div><dt><kbd>1</kbd>–<kbd>6</kbd></dt><dd>Views; 6 is the site plan</dd></div>
+            <div><dt><kbd>V</kbd> <kbd>K</kbd></dt><dd>Shaded, callouts</dd></div>
+          </dl>
+          <p>In <b>Position</b> the sticks move a target and GNSS holds the craft there; W is always north. In <b>Angle</b> the sticks tilt the craft and the throttle is yours; forward is wherever the nose points. In <b>Acro</b> the sticks set how fast it rotates, and nothing levels it for you. On a touch screen, the left pad is climb and turn, the right pad is move.</p>
+        </section>
+        <section>
+          <h3>The chapters</h3>
+          <ol class="chapters">
+            <li><b>Flight.</b> Fly it and read the telemetry. The recorder keeps the last 30 s.</li>
+            <li><b>Anatomy.</b> Every part, its mass and power, and what happens without it.</li>
+            <li><b>Environment.</b> Wind, gusts, turbulence, temperature, elevation, rain, and the test site.</li>
+            <li><b>Faults.</b> Break things in flight and set what the failsafes do.</li>
+            <li><b>Test cards.</b> Scripted flight tests and pilot-error drills, logged as you fly them.</li>
+            <li><b>Missions.</b> Waypoints on the site plan, flown by the autopilot.</li>
+          </ol>
+        </section>
+        <section>
+          <h3>What is modelled</h3>
+          <p>A 6-degree-of-freedom rigid body at 500 Hz; motors, ESCs and props from their equations; a LiPo with sag, temperature and an empty cliff; a cascaded flight controller at 250 Hz flying on an estimator fed by noisy, biased, slow sensors; wind shear, turbulence and gusts; ground effect, vortex ring state and rotor drag. Constants and their sources are in <code>src/airframe/spec.ts</code>. Approximations say so where they are made.</p>
+          <p>Not modelled: frame flex, prop wash on the ground, aerodynamic interaction between rotors, and the electronics' failure modes beyond the faults offered.</p>
+        </section>
+        <section>
+          <h3>Sharing a flight</h3>
+          <p>Every flight is fixed by its seed and its inputs. <b>Share flight</b> copies a link that replays this one exactly, crash and all. Logged cards carry a replay link too.</p>
+        </section>
+      </div>
+    </dialog>
     <script type="module" src="/src/view/main.ts"></script>
   </body>
 </html>

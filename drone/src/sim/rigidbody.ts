@@ -21,14 +21,21 @@ export class RigidBody implements BodyState {
   vel: Vec3 = [0, 0, 0];
   q: Quat = quat.identity();
   omega: Vec3 = [0, 0, 0];
-  readonly invInertia: Mat3;
+  invInertia: Mat3;
 
   constructor(
-    readonly mass: number,
-    readonly inertia: Mat3,
+    public mass: number,
+    public inertia: Mat3,
     pos: Vec3,
   ) {
     this.pos = [...pos];
+    this.invInertia = mat3.inverse(inertia);
+  }
+
+  /** Change the mass properties in flight (a payload added or shifted). */
+  setMass(mass: number, inertia: Mat3) {
+    this.mass = mass;
+    this.inertia = inertia;
     this.invInertia = mat3.inverse(inertia);
   }
 

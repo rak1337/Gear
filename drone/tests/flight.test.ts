@@ -7,7 +7,7 @@ const deg = (r: number) => (r * 180) / Math.PI;
 
 describe('free dynamics', () => {
   it('falls at g with the motors off (drag is small at low speed)', () => {
-    const sim = new Sim({ start: [0, 0, 50] });
+    const sim = new Sim({ sensors: 'ideal', start: [0, 0, 50] });
     sim.armed = false;
     sim.run(0.5);
     const expected = 50 - 0.5 * ENV.g * 0.25;
@@ -18,7 +18,7 @@ describe('free dynamics', () => {
 
 describe('hover', () => {
   it('holds position at 10 m for 30 s', () => {
-    const sim = new Sim({ start: [0, 0, 10], hovering: true });
+    const sim = new Sim({ sensors: 'ideal', start: [0, 0, 10], hovering: true });
     sim.run(5);
     let worstPos = 0;
     let worstTilt = 0;
@@ -31,7 +31,7 @@ describe('hover', () => {
   });
 
   it('draws a realistic hover current and gives 15-30 min endurance', () => {
-    const sim = new Sim({ start: [0, 0, 10], hovering: true });
+    const sim = new Sim({ sensors: 'ideal', start: [0, 0, 10], hovering: true });
     sim.run(10);
     const amps = sim.battery.current;
     expect(amps).toBeGreaterThan(15);
@@ -43,7 +43,7 @@ describe('hover', () => {
 
   it('is deterministic: same seed, same flight', () => {
     const fly = () => {
-      const sim = new Sim({ seed: 7, start: [0, 0, 10], hovering: true });
+      const sim = new Sim({ sensors: 'ideal', seed: 7, start: [0, 0, 10], hovering: true });
       sim.setpoint = { pos: [4, -3, 12], yaw: 1 };
       sim.run(6);
       return sim.telemetry();
@@ -54,7 +54,7 @@ describe('hover', () => {
 
 describe('step responses', () => {
   it('moves 5 m north with under 10% overshoot and settles in 8 s', () => {
-    const sim = new Sim({ start: [0, 0, 10], hovering: true });
+    const sim = new Sim({ sensors: 'ideal', start: [0, 0, 10], hovering: true });
     sim.setpoint = { pos: [0, 5, 10], yaw: 0 };
     let peak = 0;
     let settled = -1;
@@ -78,7 +78,7 @@ describe('step responses', () => {
   });
 
   it('climbs 10 m and settles in 8 s', () => {
-    const sim = new Sim({ start: [0, 0, 10], hovering: true });
+    const sim = new Sim({ sensors: 'ideal', start: [0, 0, 10], hovering: true });
     sim.setpoint = { pos: [0, 0, 20], yaw: 0 };
     let peak = 0;
     sim.run(12, (s) => (peak = Math.max(peak, s.body.pos[2])));
@@ -87,7 +87,7 @@ describe('step responses', () => {
   });
 
   it('turns 90 degrees without losing height', () => {
-    const sim = new Sim({ start: [0, 0, 10], hovering: true });
+    const sim = new Sim({ sensors: 'ideal', start: [0, 0, 10], hovering: true });
     sim.setpoint = { pos: [0, 0, 10], yaw: Math.PI / 2 };
     let altDev = 0;
     sim.run(6, (s) => (altDev = Math.max(altDev, Math.abs(s.body.pos[2] - 10))));
@@ -96,7 +96,7 @@ describe('step responses', () => {
   });
 
   it('recovers from a 20 degree roll upset', () => {
-    const sim = new Sim({ start: [0, 0, 10], hovering: true });
+    const sim = new Sim({ sensors: 'ideal', start: [0, 0, 10], hovering: true });
     sim.body.q = quat.fromAxisAngle([1, 0, 0], (20 * Math.PI) / 180);
     sim.run(3);
     expect(deg(quat.tilt(sim.body.q))).toBeLessThan(1);
@@ -106,7 +106,7 @@ describe('step responses', () => {
 
 describe('takeoff', () => {
   it('lifts off the ground and holds 5 m', () => {
-    const sim = new Sim();
+    const sim = new Sim({ sensors: 'ideal' });
     expect(sim.onGround).toBe(true);
     sim.run(1);
     expect(sim.onGround).toBe(true); // nothing asked for yet: stays put
@@ -118,7 +118,7 @@ describe('takeoff', () => {
   });
 
   it('lands gently when asked to descend to the ground', () => {
-    const sim = new Sim({ start: [0, 0, 8], hovering: true });
+    const sim = new Sim({ sensors: 'ideal', start: [0, 0, 8], hovering: true });
     sim.setpoint = { pos: [0, 0, 0], yaw: 0 };
     sim.run(15);
     expect(sim.onGround).toBe(true);

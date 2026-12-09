@@ -84,3 +84,5 @@ Fixed-wing and VTOL airframes (later phases), swarms, real map data, multiplayer
 6. **Scenarios:** test cards (setup → fly → result logged), pilot-error drills.
 7. **Obstacles and autonomy:** obstacles, rangefinder or depth sensing, waypoint missions.
 8. **Polish:** help card, sharing by URL, mobile/touch, performance.
+
+All eight phases are built as of 2026-12-09.

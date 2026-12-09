@@ -8,7 +8,7 @@ import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeometry.js';
 import type { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 
-export type ViewName = 'iso' | 'front' | 'side' | 'top' | 'chase';
+export type ViewName = 'iso' | 'front' | 'side' | 'top' | 'chase' | 'map';
 
 export const VIEW_LABEL: Record<ViewName, string> = {
   iso: 'isometric view',
@@ -16,6 +16,7 @@ export const VIEW_LABEL: Record<ViewName, string> = {
   side: 'right side elevation',
   top: 'plan view',
   chase: 'chase view',
+  map: 'site plan',
 };
 
 /** Camera offset from the craft in its yaw frame (x forward, y left, z up), m. */
@@ -25,8 +26,11 @@ const OFFSET: Record<ViewName, THREE.Vector3> = {
   side: new THREE.Vector3(0, -10, 0),
   top: new THREE.Vector3(-0.001, 0, 10),
   chase: new THREE.Vector3(-3, 0, 1.1),
+  map: new THREE.Vector3(-0.001, 0, 150),
 };
-const ORTHO: Record<ViewName, boolean> = { iso: false, front: true, side: true, top: true, chase: false };
+const ORTHO: Record<ViewName, boolean> = { iso: false, front: true, side: true, top: true, chase: false, map: true };
+/** The site plan shows this half-height, m, whatever the chapter's drawing scale. */
+const MAP_HALF = 70;
 
 function segments(pos: number[], material: LineMaterial) {
   const l = new LineSegments2(new LineSegmentsGeometry().setPositions(pos), material);
@@ -34,18 +38,30 @@ function segments(pos: number[], material: LineMaterial) {
   return l;
 }
 
-function gridLines(half: number, step: number, color: number) {
+/** Grid lines draped over the ground, centred on (cx, cy). Each line is cut every `sub` metres. */
+function gridPositions(cx: number, cy: number, half: number, step: number, sub: number, ground: (x: number, y: number) => number) {
   const pos: number[] = [];
-  for (let v = -half; v <= half + 1e-9; v += step) pos.push(v, -half, 0, v, half, 0, -half, v, 0, half, v, 0);
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  return new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color }));
+  const flat = sub >= 2 * half;
+  for (let v = -half; v <= half + 1e-9; v += step) {
+    for (let u = -half; u < half - 1e-9; u += flat ? 2 * half : sub) {
+      const u1 = flat ? half : u + sub;
+      const ax = cx + v, ay = cy + u, bx = cx + v, by = cy + u1;
+      pos.push(ax, ay, ground(ax, ay), bx, by, ground(bx, by));
+      const cx2 = cx + u, cy2 = cy + v, dx = cx + u1, dy = cy + v;
+      pos.push(cx2, cy2, ground(cx2, cy2), dx, dy, ground(dx, dy));
+    }
+  }
+  return new THREE.Float32BufferAttribute(pos, 3);
+}
+
+function gridLines(color: number) {
+  return new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color }));
 }
 
 export class Stage {
   readonly scene = new THREE.Scene();
   readonly persp = new THREE.PerspectiveCamera(35, 1, 0.05, 400);
-  readonly ortho = new THREE.OrthographicCamera(-1, 1, 1, -1, -200, 200);
+  readonly ortho = new THREE.OrthographicCamera(-1, 1, 1, -1, -400, 400);
   readonly controls: OrbitControls;
   camera: THREE.Camera = this.persp;
   view: ViewName = 'iso';
@@ -55,6 +71,13 @@ export class Stage {
   minHalfWidth = 0;
   /** Flight marks: the drop line and the setpoint cross. Off on the bench. */
   marks = true;
+  /** Ground height under a point; the grid and datum follow it. */
+  groundAt: (x: number, y: number) => number = () => 0;
+  private hilly = false;
+  private fog = new THREE.Fog(COLOR.paper, 45, 240);
+  private gridKey = '';
+  private minor: THREE.LineSegments;
+  private major: THREE.LineSegments;
 
   private grid = new THREE.Group();
   private datum = new THREE.Group();
@@ -65,17 +88,18 @@ export class Stage {
 
   constructor(dom: HTMLElement) {
     this.scene.background = new THREE.Color(COLOR.paper);
-    this.scene.fog = new THREE.Fog(COLOR.paper, 18, 60);
+    this.scene.fog = this.fog;
     this.scene.add(new THREE.HemisphereLight(0xffffff, 0x9aa3a0, 1.8));
     const sun = new THREE.DirectionalLight(0xffffff, 1.6);
     sun.position.set(6, -4, 10);
     this.scene.add(sun);
 
-    // Ground grid: 1 m minor, 5 m major. Moved in 5 m jumps under the craft so it never ends.
-    const minor = gridLines(40, 1, COLOR.grid);
-    const major = gridLines(40, 5, COLOR.gridMajor);
-    major.position.z = 0.001;
-    this.grid.add(minor, major);
+    // Ground grid: 1 m minor, 5 m major. Rebuilt in 5 m jumps under the craft so it never ends,
+    // and draped over the terrain where there is any.
+    this.minor = gridLines(COLOR.grid);
+    this.major = gridLines(COLOR.gridMajor);
+    this.major.position.z = 0.002;
+    this.grid.add(this.minor, this.major);
     this.scene.add(this.grid);
 
     // Datum under the craft: a ring and cross on the ground, joined to the CG by a dashed line.
@@ -99,7 +123,26 @@ export class Stage {
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.12;
     this.controls.minDistance = 1;
-    this.controls.maxDistance = 40;
+    this.controls.maxDistance = 200;
+  }
+
+  /** Swap the ground the grid lies on. */
+  setGround(groundAt: (x: number, y: number) => number, hilly: boolean) {
+    this.groundAt = groundAt;
+    this.hilly = hilly;
+    this.gridKey = '';
+  }
+
+  private rebuildGrid(cx: number, cy: number) {
+    const key = `${cx},${cy},${this.hilly}`;
+    if (key === this.gridKey) return;
+    this.gridKey = key;
+    const g = this.groundAt;
+    // Fine grid near the craft; the 5 m grid reaches out far enough for the site plan.
+    this.minor.geometry.setAttribute('position', gridPositions(cx, cy, 30, 1, this.hilly ? 2 : 1e9, g));
+    this.major.geometry.setAttribute('position', gridPositions(cx, cy, 150, 5, this.hilly ? 5 : 1e9, g));
+    this.minor.geometry.computeBoundingSphere();
+    this.major.geometry.computeBoundingSphere();
   }
 
   resize(w: number, h: number) {
@@ -111,11 +154,15 @@ export class Stage {
 
   /** How far to zoom out so minHalfWidth fits a narrow viewport. */
   private get fit() {
-    return Math.max(1, this.minHalfWidth / (this.orthoHalf * this.aspect));
+    return Math.max(1, this.minHalfWidth / (this.half * this.aspect));
+  }
+
+  private get half() {
+    return this.view === 'map' ? MAP_HALF : this.orthoHalf;
   }
 
   private updateOrtho() {
-    const h = this.orthoHalf * this.fit;
+    const h = this.half * this.fit;
     Object.assign(this.ortho, { left: -h * this.aspect, right: h * this.aspect, top: h, bottom: -h });
     this.ortho.updateProjectionMatrix();
   }
@@ -128,7 +175,12 @@ export class Stage {
     this.ortho.zoom = 1;
     this.updateOrtho();
     this.controls.target.copy(target);
-    cam.position.copy(target).add(OFFSET[view].clone().multiplyScalar(this.fit).applyAxisAngle(new THREE.Vector3(0, 0, 1), yaw));
+    const turn = view === 'map' ? 0 : yaw;
+    cam.position.copy(target).add(OFFSET[view].clone().multiplyScalar(this.fit).applyAxisAngle(new THREE.Vector3(0, 0, 1), turn));
+    // The site plan is a plan: no fog, every part of the site equally clear.
+    this.scene.fog = view === 'map' ? null : this.fog;
+    if (view === 'map') cam.up.set(0, 1, 0);
+    else cam.up.set(0, 0, 1);
     cam.lookAt(target);
     this.controls.enableRotate = view === 'iso';
     this.follow.copy(target);
@@ -149,20 +201,21 @@ export class Stage {
     }
     this.controls.update();
 
-    this.grid.position.set(Math.round(pos.x / 5) * 5, Math.round(pos.y / 5) * 5, 0);
-    this.datum.position.set(pos.x, pos.y, 0.003);
-    const h = Math.max(0, pos.z - 0.05);
+    this.rebuildGrid(Math.round(pos.x / 5) * 5, Math.round(pos.y / 5) * 5);
+    const ground = this.groundAt(pos.x, pos.y);
+    this.datum.position.set(pos.x, pos.y, ground + 0.003);
+    const h = Math.max(ground, pos.z - 0.05);
     // Rebuilt rather than scaled, so the dashes keep their length.
-    this.drop.geometry.setPositions([pos.x, pos.y, 0, pos.x, pos.y, h]);
+    this.drop.geometry.setPositions([pos.x, pos.y, ground, pos.x, pos.y, h]);
     this.drop.computeLineDistances();
-    this.drop.visible = this.marks && pos.z > restHeight + 0.3;
-    this.marker.position.set(setpoint.x, setpoint.y, Math.max(setpoint.z, restHeight));
+    this.drop.visible = this.marks && pos.z > ground + restHeight + 0.3;
+    this.marker.position.set(setpoint.x, setpoint.y, Math.max(setpoint.z, this.groundAt(setpoint.x, setpoint.y) + restHeight));
     this.marker.visible = this.marks && setpoint.distanceTo(pos) > 0.3;
   }
 
   /** World metres per screen pixel at the target, for the scale bar. */
   metresPerPixel(heightPx: number) {
-    if (this.camera === this.ortho) return (2 * this.orthoHalf * this.fit) / this.ortho.zoom / heightPx;
+    if (this.camera === this.ortho) return (2 * this.half * this.fit) / this.ortho.zoom / heightPx;
     const d = this.persp.position.distanceTo(this.controls.target);
     return (2 * d * Math.tan(THREE.MathUtils.degToRad(this.persp.fov / 2))) / heightPx;
   }

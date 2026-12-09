@@ -8,8 +8,17 @@ import type { Vec3 } from '../math/vec';
 export const ENV = {
   /** Standard gravity, m/s^2. */
   g: 9.80665,
-  /** ISA sea-level air density, kg/m^3. Changes with altitude and temperature in Phase 4. */
+  /** ISA sea-level air density, kg/m^3. The atmosphere model scales it for elevation and temperature. */
   rhoSeaLevel: 1.225,
+  /** ISA sea-level pressure, Pa, and the specific gas constant of dry air, J/(kg K). */
+  pSeaLevel: 101325,
+  rAir: 287.05,
+  /**
+   * Earth's magnetic field at the test site, uT: 50 uT total at 60 degrees inclination, zero
+   * declination. Mid-latitude values (the WMM gives 45-55 uT, 55-70 degrees, across Europe and the US).
+   */
+  magField: 50,
+  magInclination: (60 * Math.PI) / 180,
 };
 
 export type PartGroup =
@@ -98,8 +107,13 @@ export const BATTERY = {
   capacity: 10,
   /** Pack internal resistance, ohm (about 3 mOhm per cell, healthy pack at 25 C). */
   resistance: 0.018,
-  /** Open-circuit voltage per cell against state of charge: typical LiPo discharge curve. */
+  /**
+   * Open-circuit voltage per cell against state of charge: typical LiPo discharge curve. Below
+   * the rated 0% a little more charge can be dragged out, but the voltage falls off a cliff (and
+   * the cells are damaged).
+   */
   ocvCurve: [
+    [-0.05, 2.4],
     [0.0, 3.3],
     [0.05, 3.5],
     [0.1, 3.6],
@@ -114,10 +128,16 @@ export const BATTERY = {
 
 export const AERO = {
   /**
-   * Drag area Cd*A, m^2, applied isotropically to air-relative velocity. A 5 kg quad with a
-   * gimbal measures roughly 0.05-0.1 m^2. Direction-dependent drag comes in Phase 4.
+   * Drag area Cd*A along each body axis (x forward, y left, z up), m^2. A 5 kg quad with a gimbal
+   * measures roughly 0.05-0.1 m^2 edge-on; face-on, the frame plates and rotor discs add more.
    */
-  dragArea: 0.08,
+  dragArea: [0.08, 0.08, 0.12] as [number, number, number],
+  /**
+   * Rotor drag (H-force): a rotor moving edgewise through the air tilts its thrust back, giving a
+   * drag that grows with thrust and airspeed, F = -k T v. Measured values on quadrotors put k at
+   * 0.005-0.01 s/m. It is why a multirotor's accelerometer can sense airspeed at all.
+   */
+  rotorDrag: 0.008,
   /** Rotational damping from the rotor discs, N m s/rad. */
   rotationalDamping: 0.02,
 };
@@ -125,6 +145,93 @@ export const AERO = {
 export const GEAR = {
   /** Distance from the frame origin down to the bottom of the landing gear, m. */
   height: 0.24,
+};
+
+/**
+ * What the airframe survives on contact. Skids and carbon arms take a firm landing; beyond these
+ * the arms crack or the props strike. Approximations for a 5 kg class frame.
+ */
+export const CRASH = {
+  /** Vertical touchdown speed that breaks the gear, m/s (a drop from about 0.45 m). */
+  vertical: 3,
+  /** Horizontal speed at touchdown that trips the craft over its skids, m/s. */
+  horizontal: 3,
+  /** Tilt at touchdown that puts a prop into the ground, rad. */
+  tilt: (40 * Math.PI) / 180,
+  /** Radius of the sphere around the body, and of each rotor disc, used for obstacle strikes, m. */
+  bodyRadius: 0.2,
+};
+
+/**
+ * Sensors. Noise figures are for the whole installed sensor, vibration included, which is far
+ * larger than the bare datasheet noise density.
+ */
+export const SENSORS = {
+  /** Gyro noise, rad/s RMS at 250 Hz (ICM-42688 datasheet noise is ~0.0006; the rest is vibration). */
+  gyroNoise: 0.003,
+  /** Residual gyro bias after the power-on calibration, rad/s (about 0.02 deg/s). */
+  gyroBias: 0.0003,
+  /** Accelerometer noise, m/s^2 RMS, on vibration dampers. */
+  accelNoise: 0.25,
+  /** Residual accelerometer bias, m/s^2. */
+  accelBias: 0.04,
+  /** Accelerometer vibration per unit of prop imbalance at hover speed, m/s^2. */
+  vibration: 20,
+  /** Compass noise, uT RMS. */
+  magNoise: 0.4,
+  /** Compass field from the power wiring per amp of pack current, uT/A (the mast keeps it small). */
+  magPerAmp: 0.02,
+  /** Barometer noise, m RMS (MS5611 class with foam over the port). */
+  baroNoise: 0.12,
+  /** Barometer drift, m RMS over a few minutes, as the board warms. */
+  baroDrift: 0.4,
+  /** GNSS update rate, Hz. */
+  gpsRate: 5,
+  /**
+   * Horizontal and vertical GNSS position error, m RMS. Most of it is slowly wandering (time
+   * constant gpsTau), as a single-band receiver without RTK corrections shows. u-blox M8/M9: 1.5-2.5 m CEP.
+   */
+  gpsErrorH: 0.8,
+  gpsErrorV: 1.4,
+  gpsTau: 60,
+  /** GNSS velocity noise, m/s RMS. */
+  gpsVelNoise: 0.05,
+  /** Downward lidar range, m (LightWare SF11-class), and its noise, m RMS. */
+  lidarRange: 40,
+  lidarNoise: 0.03,
+  /** Forward depth sensor range, m (stereo or ToF obstacle sensor). It cannot see wires. */
+  depthRange: 20,
+};
+
+/** Control link: 2.4 GHz, 100 mW transmitter, receiver with diversity antennas. */
+export const LINK = {
+  /** Transmit power, dBm, plus both antenna gains, dB. */
+  txPower: 20,
+  antennaGain: 4,
+  /** Fade margin for ground reflections and body blocking, dB. */
+  fadeMargin: 10,
+  /** Receiver sensitivity at the control-packet rate, dBm. */
+  sensitivity: -90,
+  /** Stick-to-flight-controller latency, s. */
+  latency: 0.04,
+  /** How long the link must be gone before the failsafe acts, s (ArduPilot FS_THR waits 1 s). */
+  failsafeDelay: 1,
+};
+
+/** Failsafe and automatic-flight settings, with ArduPilot's defaults where it has one. */
+export const AUTO = {
+  /** Return-to-launch altitude above home, m (RTL_ALT 15 m). */
+  rtlAlt: 15,
+  /** Landing descent speeds, m/s: fast above 10 m (LAND_SPEED_HIGH), slow below (LAND_SPEED 0.5). */
+  landFast: 1.5,
+  landSlow: 0.5,
+  /** Battery failsafe trigger, fraction of capacity left. */
+  batteryFailsafe: 0.2,
+  /** Waypoint acceptance radius, m (WPNAV_RADIUS 2 m). */
+  wpRadius: 2,
+  /** Deceleration the obstacle avoidance plans to stop with, m/s^2, and the gap it keeps, m. */
+  avoidDecel: 2.5,
+  avoidMargin: 3,
 };
 
 function motorParts(): Part[] {

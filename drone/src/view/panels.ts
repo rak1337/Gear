@@ -36,7 +36,7 @@ export class Panels {
   private flight: Map<string, HTMLElement>;
   private rows: { tr: HTMLTableRowElement; cells: HTMLElement[]; fill: HTMLElement }[] = [];
 
-  constructor(private sim: Sim) {
+  constructor(sim: Sim) {
     const mass = sim.props.mass;
     const maxThrust = 4 * sim.maxMotorThrust;
     const plate = document.getElementById('plate')!;
@@ -59,7 +59,7 @@ export class Panels {
     this.plateEndurance = plate.lastElementChild as HTMLElement;
 
     this.flight = dl(document.getElementById('flight')!, [
-      ['alt', 'Altitude'],
+      ['alt', 'Height'],
       ['speed', 'Ground speed'],
       ['climb', 'Climb'],
       ['hdg', 'Heading'],
@@ -98,7 +98,7 @@ export class Panels {
     };
     const [roll, pitch, yaw] = t.euler;
     const tilt = Math.max(Math.abs(deg(roll)), Math.abs(deg(pitch)));
-    set('alt', (t.pos[2] - this.sim.restHeight).toFixed(1), 'm');
+    set('alt', t.agl.toFixed(1), 'm');
     set('speed', Math.hypot(t.vel[0], t.vel[1]).toFixed(1), 'm/s');
     set('climb', fmtSigned(t.vel[2], 1), 'm/s');
     // World x is east and y is north; yaw 0 faces east, so heading = 90 - yaw.
@@ -112,7 +112,7 @@ export class Panels {
 
     const usable = Math.max(0, b.soc - LIMITS.socLand) * BATTERY.capacity;
     const min = (usable / Math.max(b.current, 0.1)) * 60;
-    this.plateEndurance.textContent = t.onGround && b.current < 5 ? 'On ground' : `${min.toFixed(0)} min to 20%`;
+    this.plateEndurance.textContent = t.onGround && b.current < 5 ? 'On ground' : b.soc < LIMITS.socLand ? 'Below 20%' : `${min.toFixed(0)} min to 20%`;
 
     t.motors.forEach((m, i) => {
       const r = this.rows[i];

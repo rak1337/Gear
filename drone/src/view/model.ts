@@ -108,6 +108,8 @@ export interface AirframeModel {
   setExplode(f: number): void;
   /** Rotor discs and spin arrows: a flight diagram, not a part. */
   showDiscs(on: boolean): void;
+  /** Colour a rotor disc for a fault: dead motor, damaged prop, or healthy. */
+  markRotor(i: number, state: 'ok' | 'out' | 'damaged'): void;
   /** The part under a ray, or null. */
   pick(ray: THREE.Raycaster): string | null;
   /** rpm per rotor, and load as a fraction of maximum thrust. */
@@ -294,13 +296,18 @@ export function buildAirframe(cg: Vec3): AirframeModel {
     showDiscs(on) {
       for (const d of discs) d.visible = on;
     },
+    markRotor(i, state) {
+      const r = rotors[i];
+      r.fill.color.set(state === 'ok' ? COLOR.ink : COLOR.warn);
+      r.fill.userData.fault = state;
+    },
     pick(ray) {
       const hit = ray.intersectObjects(meshes, false)[0];
       return hit ? (hit.object.userData.part as string) : null;
     },
     update(rpm, load, dt) {
       rotors.forEach((r, i) => {
-        r.fill.opacity = 0.025 + 0.1 * Math.min(1, load[i]);
+        r.fill.opacity = r.fill.userData.fault === 'out' ? 0.3 : 0.025 + 0.1 * Math.min(1, load[i]);
         // Above ~300 rpm the eye sees a disc, not blades; draw it that way rather than strobe.
         const spinning = rpm[i] > 300;
         r.blades.visible = !spinning;

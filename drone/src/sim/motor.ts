@@ -38,17 +38,24 @@ export class Motor {
   batteryCurrent = 0;
   /** Last commanded duty, 0..1. */
   duty = 0;
+  /**
+   * Share of a healthy blade's lift the prop still makes, 0..1. A chipped blade loses thrust and
+   * some drag, and unbalances the rotor, which shakes the frame.
+   */
+  health = 1;
+  /** Thrust multiplier from the airflow around the rotor: ground effect, vortex ring, rain. */
+  aero = 1;
 
   step(duty: number, vbat: number, rho: number, dt: number) {
     this.duty = clamp(duty, 0, 1);
     const v = this.duty * vbat;
     const i = clamp((v - this.omega / KV_SI) / MOTOR.resistance, -MOTOR.currentLimit, MOTOR.currentLimit);
     const qm = KT_SI * i - friction(this.omega);
-    const qa = KQ_PROP * rho * this.omega * this.omega;
+    const qa = KQ_PROP * rho * this.omega * this.omega * (0.4 + 0.6 * this.health);
     this.omega = Math.max(0, this.omega + ((qm - qa) / MOTOR.rotorInertia) * dt);
     this.current = i;
     this.shaftTorque = qm;
-    this.thrust = KT_PROP * rho * this.omega * this.omega;
+    this.thrust = KT_PROP * rho * this.omega * this.omega * this.health * this.aero;
     // An ESC is a buck converter: battery current is winding current scaled by duty.
     this.batteryCurrent = this.duty * i;
   }
