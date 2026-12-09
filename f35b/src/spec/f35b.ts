@@ -31,6 +31,16 @@ export const CLAIMS: Claim[] = [
     note: 'Lockheed’s own documents differ: the product card gives 13,100 lb. The lift fan takes space the F-35A uses for fuel; the A carries 18,250 lb.',
   },
   {
+    id: 'fuelTanks', group: 'airframe', label: 'Fuel tanks', shown: 'In the wings and the fuselage, around the engine', grade: 'approx', sources: ['fitted', 'lm-fastfacts'],
+    note: 'The tank layout is not published. The tanks drawn here are fitted inside the skin, clear of the engine, the weapons bays and the main gear, and sized so together they hold the published internal fuel. The real tanks are integral: the structure itself, sealed.',
+  },
+  {
+    id: 'fuelDensity', group: 'airframe', label: 'Fuel density', si: 800, shown: 'about 0.80 kg/L (JP-8 or JP-5)', grade: 'approx', sources: ['fitted'],
+    note: 'Kerosene jet fuels run from about 0.78 to 0.84 kg/L with temperature and batch. Used only to turn the published fuel mass into the tank volume drawn.',
+  },
+  { id: 'fuelHeatSink', group: 'airframe', label: 'Fuel as a heat sink', shown: 'The fuel soaks up heat from the avionics and the power and thermal management system before it is burnt', grade: 'analyst', sources: ['bd-cooling'], note: 'One of the jet’s two heat sinks; the other is the heat exchangers in the engine’s fan duct. Cooling demand has outgrown the original design.' },
+  { id: 'obiggs', group: 'airframe', label: 'Tank inerting', shown: 'Nitrogen-enriched air is pumped into the tanks, so a lightning strike cannot ignite the fuel vapour', grade: 'analyst', sources: ['dn-obiggs'], note: 'The Onboard Inert Gas Generation System (OBIGGS). It was redesigned in 2014 after flights near lightning were banned; a damaged gas line grounded jets from lightning again in 2020.' },
+  {
     id: 'leSweep', group: 'airframe', label: 'Wing leading-edge sweep', si: 34 * DEG, shown: 'about 34°', grade: 'analyst', sources: ['apa-2002', 'fitted'],
     note: 'Lockheed does not publish sweep angles. Kopp puts the wing in the 35° class; 34° matches published three-views.',
   },
@@ -73,6 +83,7 @@ export const CLAIMS: Claim[] = [
   { id: 'range', group: 'flight', label: 'Range', si: 900 * NMI, shown: 'more than 900 nmi (1,667 km), internal fuel', grade: 'official', sources: ['lm-fastfacts-2020'], note: 'Flown to a US Marine Corps profile, per the sheet.' },
   { id: 'envelope', group: 'flight', label: 'Flight envelope', shown: 'Not public', grade: 'official', sources: ['lm-f35b-card', 'lm-fastfacts-2020'], note: 'Lockheed publishes a top speed and a g limit, not the boundary of speed against altitude, so no envelope chart is drawn. A service ceiling is not on the sheets used here either.' },
   { id: 'landingProfile', group: 'flight', label: 'Vertical landing', shown: 'Convert, slow to a hover at about 15 m, stop, then sink at about 1.5 m/s', grade: 'approx', sources: ['fitted'], note: 'The order follows public descriptions of STOVL flying. Speeds, heights, times and the nose-up attitude are illustrative: the procedure figures are in the flight manual, which is not public. The conversion runs on its published 2.5 s swivel time.' },
+  { id: 'hoverVapour', group: 'flight', label: 'Vapour in hover', shown: 'In humid air, cloud forms where the lift fan and the auxiliary inlet draw air in', grade: 'approx', sources: ['twz-vapour', 'fitted'], note: 'Air sped up into an inlet drops in pressure and temperature; past the dew point its water condenses, the same effect that draws vapour off a wing. Where it shows and how thick it is are illustrative.' },
   { id: 'heatShimmer', group: 'flight', label: 'Heat shimmer', shown: 'Drawn from the swivel nozzle’s hot exhaust only', grade: 'approx', sources: ['rr-lift', 'fitted'], note: 'The lift fan blows cold air, so its column is left clear. The roll posts blow bypass air whose temperature is not published, so they get none either. Strength is illustrative.' },
 
   // Materials

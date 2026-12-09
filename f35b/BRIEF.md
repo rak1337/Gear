@@ -36,7 +36,7 @@ including the War Thunder forum leaks. Where something isn't public, the app say
 
 ## Phases
 
-1. **Exterior + engine** (this phase): airframe from published dimensions, paint and materials,
+1. **Exterior + engine**: airframe from published dimensions, paint and materials,
    CTOL/STOVL conversion, F135 and LiftSystem in place with a cutaway, afterburner plume, and a
    sourced spec panel.
 2. **Internals**: radar, EOTS, DAS apertures, weapons bays and their loads, fuel tanks, landing gear,
@@ -45,3 +45,6 @@ including the War Thunder forum leaks. Where something isn't public, the app say
 4. **Materials map**: what each region is made of (composite skins, titanium and aluminium
    structure), as far as it is published.
 5. **Flight**: performance envelope, vertical landing sequence, vapour and heat effects.
+
+All five phases are built as of 2026-12-09. The performance envelope is shown as not public: Lockheed
+publishes a top speed and a g limit, not the envelope itself.

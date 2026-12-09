@@ -136,9 +136,9 @@ a:hover { text-decoration-color: currentColor; }
 @media (max-width: 760px) {
   :root { font-size: 14px; }
   .dock { left: 8px; right: 8px; bottom: 8px; max-width: none; padding: 10px; gap: 8px 14px; }
-  /* Mode and view share the first row; engine power gets its own. */
+  /* Mode and bays share the first row, then the views; engine power shares its row with the air. */
   .dock > .seg:nth-of-type(3) { order: 1; }
-  .dock > .seg:nth-of-type(2) { order: 2; }
+  .dock > .seg:nth-of-type(2), .dock > .seg:nth-of-type(5) { order: 2; }
   .dock > .land { order: 2; padding: 7px 10px; font-size: 13.5px; }
   .dock > .readout { order: 3; padding-top: 6px; }
   .dock > .sheet-toggle { order: 4; }

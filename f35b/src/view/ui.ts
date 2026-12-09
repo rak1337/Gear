@@ -9,9 +9,10 @@ import type { LandingPhase } from '../model/landing';
 
 export type Mode = 'wing' | 'hover';
 export type Power = 'idle' | 'military' | 'afterburner';
-export type View = 'outside' | 'engine' | 'cockpit' | 'sensors' | 'materials' | 'makers' | 'teardown';
+export type View = 'outside' | 'engine' | 'cockpit' | 'sensors' | 'fuel' | 'materials' | 'makers' | 'teardown';
 export type Bays = 'closed' | 'open';
-export interface Controls { mode: Mode; power: Power; view: View; bays: Bays }
+export type Air = 'dry' | 'humid';
+export interface Controls { mode: Mode; power: Power; view: View; bays: Bays; air: Air }
 
 const GRADE_NAME: Record<Grade, string> = { official: 'Official', analyst: 'Analyst', approx: 'Approx.' };
 const GROUPS: [Claim['group'], string][] = [
@@ -91,13 +92,15 @@ const LANDING_LEAD: Record<LandingPhase, string> = {
 
 /** What the readout says for each state: claim ids, so the numbers come from the spec. */
 function readoutClaims(c: Controls, landing: LandingPhase | null): { lead: string; ids: string[]; key?: KeyId[] } {
-  if (landing) return { lead: LANDING_LEAD[landing], ids: ['landingProfile', 'liftTotal', 'bayDoors', 'heatShimmer'] };
+  if (landing) return { lead: LANDING_LEAD[landing], ids: ['landingProfile', 'liftTotal', 'bayDoors', c.air === 'humid' ? 'hoverVapour' : 'heatShimmer'] };
   if (c.view === 'teardown') return { lead: 'Take apart: pick a part and break it, then break its parts, down to single blades and radar modules.', ids: ['stages', 'radarModules'] };
   if (c.view === 'materials') return { lead: 'Materials, as far as they are published: composite skins over machined metal frames.', ids: ['composites', 'resin', 'bulkheads', 'coating'], key: ['composite', 'metal', 'acrylic', 'unknown'] };
   if (c.view === 'makers') return { lead: 'Who builds it: three fuselage sections from three companies, joined in Fort Worth.', ids: ['workshare', 'splices'], key: ['lockheed', 'northrop', 'bae'] };
   if (c.view === 'cockpit') return { lead: 'Cockpit, canopy open. One display, no head-up display: the helmet does that job.', ids: ['display', 'seat', 'inceptors'] };
+  if (c.view === 'fuel') return { lead: 'Fuel, seen through the skin: a saddle over the engine, tanks either side of it and one in each wing. The layout is fitted; the amount is published.', ids: ['fuel', 'fuelTanks', 'fuelHeatSink', 'obiggs'] };
   if (c.view === 'sensors') return { lead: 'Sensors, seen through the skin: the radar array behind the radome, the targeting window under the nose and the six infrared camera windows.', ids: ['radarModules', 'radarArray', 'das', 'dasLayout'] };
   if (c.bays === 'open') return { lead: 'Weapons bays open. Each holds one AIM-120 inboard and one 1,000 lb GBU-32 outboard.', ids: ['internalLoad', 'aim120', 'gbu32', 'bayLength'] };
+  if (c.mode === 'hover' && c.air === 'humid') return { lead: 'Hover in humid air. Cloud forms where the lift fan and the auxiliary inlet draw air in, and streams into them.', ids: ['hoverVapour', 'fanThrust', 'auxInlet', 'liftTotal'] };
   if (c.mode === 'hover') return { lead: 'Hover. Lift comes from the fan, the swivel nozzle and two roll posts.', ids: ['fanThrust', 'nozzleLift', 'rollPost', 'liftTotal'] };
   if (c.power === 'afterburner') return { lead: 'Full afterburner. The petals open and the plume shows shock diamonds.', ids: ['thrust', 'speed', 'gLimit', 'envelope'] };
   if (c.power === 'military') return { lead: 'Military power, no afterburner. Dry thrust is not in the official sources used here.', ids: ['bypass', 'radius', 'range'] };
@@ -118,8 +121,9 @@ export function buildUi(initial: Controls, onChange: (c: Controls) => void, onLa
   const readout = el('div', { class: 'readout', 'aria-live': 'polite' });
   const mode = segmented<Mode>('mode', 'Flight mode', [['wing', 'Wing-borne'], ['hover', 'Hover']], state.mode, (v) => apply({ mode: v }));
   const power = segmented<Power>('power', 'Engine', [['idle', 'Idle'], ['military', 'Military'], ['afterburner', 'Afterburner']], state.power, (v) => apply({ power: v }));
-  const view = segmented<View>('view', 'View', [['outside', 'Outside'], ['cockpit', 'Cockpit'], ['engine', 'Engine'], ['sensors', 'Sensors'], ['materials', 'Materials'], ['makers', 'Makers'], ['teardown', 'Take apart']], state.view, (v) => apply({ view: v }));
+  const view = segmented<View>('view', 'View', [['outside', 'Outside'], ['cockpit', 'Cockpit'], ['engine', 'Engine'], ['sensors', 'Sensors'], ['fuel', 'Fuel'], ['materials', 'Materials'], ['makers', 'Makers'], ['teardown', 'Take apart']], state.view, (v) => apply({ view: v }));
   const bays = segmented<Bays>('bays', 'Weapons bays', [['closed', 'Closed'], ['open', 'Open']], state.bays, (v) => apply({ bays: v }));
+  const air = segmented<Air>('air', 'Air', [['dry', 'Dry'], ['humid', 'Humid']], state.air, (v) => apply({ air: v }));
   const toggle = el('button', { class: 'sheet-toggle', type: 'button', 'aria-controls': 'sheet', 'aria-expanded': 'false' }, 'Specs and sources');
   toggle.addEventListener('click', () => {
     const open = document.body.classList.toggle('sheet-open');
@@ -127,7 +131,7 @@ export function buildUi(initial: Controls, onChange: (c: Controls) => void, onLa
   });
   const land = el('button', { class: 'land', type: 'button' }, 'Fly a vertical landing');
   land.addEventListener('click', onLand);
-  const dock = el('div', { class: 'dock' }, mode.fs, power.fs, view.fs, bays.fs, land, readout, toggle);
+  const dock = el('div', { class: 'dock' }, mode.fs, power.fs, view.fs, bays.fs, air.fs, land, readout, toggle);
   document.body.append(sh, dock);
 
   let converting = false;
@@ -140,6 +144,7 @@ export function buildUi(initial: Controls, onChange: (c: Controls) => void, onLa
     for (const [k, i] of power.inputs) i.checked = k === state.power;
     for (const [k, i] of view.inputs) i.checked = k === state.view;
     for (const [k, i] of bays.inputs) i.checked = k === state.bays;
+    for (const [k, i] of air.inputs) i.checked = k === state.air;
     // The swivel nozzle runs dry in hover.
     const ab = power.inputs.get('afterburner')!;
     ab.disabled = state.mode === 'hover' || converting;

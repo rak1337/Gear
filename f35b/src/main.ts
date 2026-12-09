@@ -16,8 +16,10 @@ import { mapMaterials } from './view/maps';
 import { makerOf } from './model/structure';
 import { landingPose, LANDING_TIMES } from './model/landing';
 import { buildShimmer, type HeatStream } from './fx/shimmer';
+import { buildVapour } from './fx/vapour';
 import { mountNotes } from './view/notes';
 import { buildPartTree } from './model/teardown';
+import { buildFuel } from './model/fuel';
 import { createExplode } from './view/explode';
 import { mountTeardown } from './view/teardown';
 
@@ -41,7 +43,10 @@ const craft = new THREE.Group();
 const inner = new THREE.Group();
 craft.position.copy(PIVOT);
 inner.position.copy(PIVOT).negate();
-inner.add(air.root, power.root);
+// Fuel tanks: amber volumes shown through the ghosted skin in the Fuel view only.
+const fuel = buildFuel(new THREE.MeshStandardMaterial({ color: 0xd99a2b, emissive: 0x6b3d00, emissiveIntensity: 0.35, roughness: 0.6, transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide }));
+fuel.root.visible = false;
+inner.add(air.root, power.root, fuel.root);
 craft.add(inner);
 stage.scene.add(craft);
 stage.renderer.localClippingEnabled = true;
@@ -96,6 +101,10 @@ outline.visible = false;
 stage.scene.add(outline);
 const state = { throttle: 0.3, liftFan: 0, afterburner: 0 };
 const plume = buildPlume(air.swivel.rear);
+const vapour = buildVapour();
+// Beside the airframe, not in it: the take-apart tree and part picking see only the aircraft.
+vapour.mesh.raycast = () => {};
+inner.add(vapour.mesh);
 const shimmer = buildShimmer();
 stage.addEffect(shimmer.pass);
 const bufSize = new THREE.Vector2();
@@ -143,6 +152,8 @@ const VIEWS = {
   cockpit: { p: new THREE.Vector3(-6.1, 4.3, 1.7), t: new THREE.Vector3(-3.6, 2.05, 0) },
   // Starboard front quarter, close to the nose.
   sensors: { p: new THREE.Vector3(1.8, 3.1, 3.9), t: new THREE.Vector3(-2.0, 1.35, 0) },
+  // High on the starboard front quarter, so the wing tanks and the saddle over the engine both read.
+  fuel: { p: new THREE.Vector3(2.5, 15, 13), t: new THREE.Vector3(-8.6, 1.4, 0) },
   // Low on the starboard front quarter, looking up and aft at the open doors.
   bays: { p: new THREE.Vector3(-3.5, 0.3, 3.2), t: new THREE.Vector3(-8.3, 1.4, 0.4) },
   // High on the starboard side, so the frames show through the skin and the three sections read.
@@ -160,7 +171,7 @@ const fitted = (v: { p: THREE.Vector3; t: THREE.Vector3 }) =>
 let conv = 0, convTarget = 0;
 let canopy = 0, bayDoors = 0;
 let camTween: { p0: THREE.Vector3; t0: THREE.Vector3; p1: THREE.Vector3; t1: THREE.Vector3; u: number } | null = null;
-let controls: Controls = { mode: 'wing', power: 'idle', view: 'outside', bays: 'closed' };
+let controls: Controls = { mode: 'wing', power: 'idle', view: 'outside', bays: 'closed', air: 'dry' };
 function applyControls(c: Controls) {
   const prev = controls;
   controls = c;
@@ -169,7 +180,8 @@ function applyControls(c: Controls) {
   if (c.view !== prev.view) {
     setMap('none');
     if (prev.view === 'teardown') leaveTeardown();
-    setXray(c.view === 'engine' || c.view === 'sensors');
+    setXray(c.view === 'engine' || c.view === 'sensors' || c.view === 'fuel');
+    fuel.root.visible = c.view === 'fuel';
     if (c.view === 'teardown') enterTeardown();
     if (c.view === 'materials' || c.view === 'makers') setMap(c.view);
     const v = VIEWS[c.view];
@@ -188,6 +200,7 @@ controls = {
   power: pick('power', ['idle', 'military', 'afterburner'] as const, 'idle'),
   view: 'outside',
   bays: pick('bays', ['closed', 'open'] as const, 'closed'),
+  air: pick('air', ['dry', 'humid'] as const, 'dry'),
 };
 /** Vertical landing clock, s, or null when the jet is parked. */
 let landing: number | null = null;
@@ -195,7 +208,7 @@ let landing: number | null = null;
 const LAND_CAM = new THREE.Vector3(4, 19, 40);
 function startLanding() {
   if (landing !== null) { landing = Math.max(landing, LANDING_TIMES.touchdown); return; }
-  ui.set({ mode: 'wing', power: 'military', view: 'outside', bays: 'closed' });
+  ui.set({ mode: 'wing', power: 'military', view: 'outside', bays: 'closed', air: controls.air });
   landing = 0;
   stage.controls.maxDistance = 200;
   const p = landingPose(0);
@@ -234,6 +247,7 @@ function enterTeardown() {
   air.setBays(0);
   air.setExit(0);
   plume.mesh.visible = false;
+  vapour.mesh.visible = false;
   craft.updateMatrixWorld(true);
   explode.enter();
   teardown.show(true);
@@ -247,7 +261,7 @@ const ui = buildUi(controls, applyControls, startLanding);
 const notes = mountNotes({ canvas, camera: stage.camera, scene: stage.scene, root: craft, onEngine: () => ui.set({ view: 'engine' }), marks: () => ['outside', 'cockpit', 'engine'].includes(controls.view) });
 applyControls(controls);
 conv = convTarget - 1e-6; // a linked hover starts converted
-const startView = pick('view', ['outside', 'engine', 'cockpit', 'sensors', 'materials', 'makers', 'teardown'] as const, 'outside');
+const startView = pick('view', ['outside', 'engine', 'cockpit', 'sensors', 'fuel', 'materials', 'makers', 'teardown'] as const, 'outside');
 
 // On wide screens the spec sheet sits on the right; frame the aircraft in the space left of it.
 const sheetEl = document.getElementById('sheet')!;
@@ -281,7 +295,7 @@ stage.render();
 // Exposed for checks from the browser console; the view never writes model state through it.
 Object.assign(window, {
   lightning: {
-    stage, air, power, state, setXray, setMap, ui, startLanding, shimmer, heatStreams, notes, parts, explode, teardown,
+    stage, air, power, state, vapour, fuel, setXray, setMap, ui, startLanding, shimmer, heatStreams, notes, parts, explode, teardown,
     /** Jump the landing clock, s (dev checks). */
     landAt(t: number) { landing = t; tick(0); stage.render(); },
     /** Advance the animation by hand (the loop pauses while the page is hidden). */
@@ -368,6 +382,8 @@ function tick(dt: number) {
   exit += (state.afterburner - exit) * Math.min(1, dt * 4);
   air.setExit(exit);
   plume.update(dt, { ...state, exit });
+  // Vapour only shows from outside: the ghosted views and the maps are diagrams.
+  vapour.update(dt, { humid: controls.air === 'humid' && controls.view === 'outside' ? 1 : 0, fan: state.liftFan });
   stage.renderer.getDrawingBufferSize(bufSize);
   shimmer.update(dt, stage.camera, bufSize, heatStreams());
 }

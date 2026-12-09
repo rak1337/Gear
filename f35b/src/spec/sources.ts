@@ -407,6 +407,27 @@ export const SOURCES: Source[] = [
     note: 'Coarse thread pitches and the tensile stress area As = π/4 (d − 0.9382 P)²; hexagon widths across flats from ISO 4014 and ISO 4032.',
   },
   {
+    id: 'bd-cooling',
+    title: 'Race for new F-35 cooling system heats up as DoD won’t rule out competition',
+    publisher: 'Breaking Defense, August 2023',
+    url: 'https://breakingdefense.com/2023/08/race-for-new-f-35-cooling-system-heats-up-as-dod-wont-rule-out-competition/',
+    grade: 'analyst',
+  },
+  {
+    id: 'dn-obiggs',
+    title: 'The F-35 Lightning II can’t fly in lightning once again',
+    publisher: 'Defense News, June 2020',
+    url: 'https://www.defensenews.com/air/2020/06/24/the-f-35-lightning-ii-cant-fly-in-lightning-once-again/',
+    grade: 'analyst',
+  },
+  {
+    id: 'twz-vapour',
+    title: 'Check out the copious amount of vapor spilling off this F-35A during Chicago Air Show',
+    publisher: 'The War Zone, August 2018',
+    url: 'https://twz.com/23136/check-out-the-copious-amount-of-vapor-spilling-off-this-f-35a-during-chicago-air-show',
+    grade: 'analyst',
+  },
+  {
     id: 'fitted',
     title: 'Fitted to the published figures in this panel and to public photographs',
     publisher: 'This app',
