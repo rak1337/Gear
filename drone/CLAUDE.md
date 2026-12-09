@@ -21,9 +21,15 @@ Read `BRIEF.md` before any work. It is the source of truth for concept, scope, a
 ## Layout
 
 - `src/airframe/`: the parts list and constants (`spec.ts`), mass properties computed from it.
-- `src/sim/`: motor + ESC, battery, rigid body, and `Sim`, which steps them at fixed rates.
-- `src/fc/`: mixer and cascaded flight controller.
-- `src/view/`: rendering only; reads sim state, never changes it.
+- `src/sim/`: motor + ESC, battery, rigid body, atmosphere (weather), world (terrain, obstacles,
+  test sites), sensors, faults, and `Sim`, which steps them at fixed rates.
+- `src/fc/`: mixer, cascaded flight controller, estimator (the FC flies on this, not on truth), and
+  autopilot (pilot modes, return to launch, landing, missions, failsafes, obstacle avoidance).
+- `src/scenario/`: `Flight` (a sim plus its recorded inputs: replay and share links) and the test
+  cards and pilot-error drills.
+- `src/view/`: rendering only; reads sim state, never changes it. Inputs go through `App.do()` so
+  they are recorded. One panel per chapter in `src/view/chapters/`.
+- Controller and physics tests that need exact numbers build the sim with `sensors: 'ideal'`.
 
 ## Skills
 

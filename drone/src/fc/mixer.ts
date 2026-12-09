@@ -8,8 +8,9 @@
 //   yaw   (z)   -spin_i * (kQ / kT) * f_i     (reaction to the prop's drag torque)
 // Stacking those gives a 4x4 allocation matrix A; the mixer applies A^-1.
 //
-// Yaw is the weakest axis on a quad (it comes only from drag torque), so when the motors hit
-// their limits the mixer gives up yaw first to keep the craft level. Most real flight
+// When the motors hit their limits the mixer gives things up in order: yaw first (the weakest
+// axis on a quad, it comes only from drag torque), then collective thrust, and roll and pitch
+// last. Keeping the craft the right way up matters more than anything else. Most real flight
 // controllers make the same trade.
 
 import type { Vec3 } from '../math/vec';
@@ -20,6 +21,8 @@ import { KQ_PROP, KT_PROP } from '../sim/motor';
 export class Mixer {
   readonly allocation: number[][];
   readonly inverse: number[][];
+  /** The last mix asked for more roll or pitch than the motors could give. */
+  saturated = false;
 
   constructor(
     motors: MotorMount[],
@@ -39,9 +42,27 @@ export class Mixer {
 
   /** Per-motor thrusts for a collective thrust (N) and body torque (N m). */
   mix(thrust: number, torque: Vec3): number[] {
-    const base = this.apply([thrust, torque[0], torque[1], 0]);
-    const yaw = this.apply([0, 0, 0, torque[2]]);
+    let base = this.apply([thrust, torque[0], torque[1], 0]);
 
+    // Desaturate roll and pitch first. If the spread between motors does not fit between the
+    // limits, shrink it around the mean; then shift every motor together so the spread sits inside
+    // the limits. Collective thrust is what gives: a craft that keeps its attitude can recover,
+    // one that keeps its climb rate while rolling over cannot.
+    const room = this.maxThrust - this.minThrust;
+    let hi = Math.max(...base);
+    let lo = Math.min(...base);
+    this.saturated = hi - lo > room;
+    if (this.saturated) {
+      const mean = base.reduce((a, b) => a + b, 0) / base.length;
+      const k = room / (hi - lo);
+      base = base.map((b) => mean + (b - mean) * k);
+      hi = Math.max(...base);
+      lo = Math.min(...base);
+    }
+    const shift = hi > this.maxThrust ? this.maxThrust - hi : lo < this.minThrust ? this.minThrust - lo : 0;
+    base = base.map((b) => b + shift);
+
+    const yaw = this.apply([0, 0, 0, torque[2]]);
     // Largest share of the yaw request that keeps every motor inside its limits.
     let s = 1;
     for (let i = 0; i < base.length; i++) {

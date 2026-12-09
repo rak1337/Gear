@@ -148,3 +148,15 @@ export function mulberry32(seed: number): () => number {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
+
+/** Standard normal sample from a uniform generator (Box-Muller). */
+export function gauss(rand: () => number): number {
+  const u = Math.max(rand(), 1e-12);
+  return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * rand());
+}
+
+/** One step of a first-order Gauss-Markov process with RMS sigma and time constant tau. */
+export function markov(x: number, sigma: number, tau: number, dt: number, rand: () => number): number {
+  const a = Math.exp(-dt / tau);
+  return x * a + sigma * Math.sqrt(1 - a * a) * gauss(rand);
+}

@@ -213,4 +213,13 @@ export class Recorder {
   draw() {
     for (const p of this.plots) p.draw(this.head, this.count, this.colors);
   }
+
+  /** Start again empty, for a new flight. */
+  clear() {
+    for (const p of this.plots) for (const d of p.data) d.fill(NaN);
+    this.head = 0;
+    this.count = 0;
+    this.nextT = 0;
+    this.draw();
+  }
 }

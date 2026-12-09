@@ -35,7 +35,7 @@ describe('parts catalogue', () => {
 
 describe('hover operating point', () => {
   it('matches the simulation hovering in still air', () => {
-    const sim = new Sim({ start: [0, 0, 10], hovering: true });
+    const sim = new Sim({ sensors: 'ideal', start: [0, 0, 10], hovering: true });
     sim.run(10);
     const t = sim.telemetry();
     const hp = hoverPoint(PARTS, t.battery.soc);
