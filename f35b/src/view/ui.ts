@@ -7,18 +7,20 @@ import { SOURCES, sourceById, type Grade } from '../spec/sources';
 import { KEY, css, type KeyId } from './maps';
 import type { LandingPhase } from '../model/landing';
 import type { Step } from '../model/build';
+import { VARIANTS, FIGURES, DIFFERENCES, ROLE, figId, type Figure } from '../spec/variants';
 
 export type Mode = 'wing' | 'hover';
 export type Power = 'idle' | 'military' | 'afterburner';
-export type View = 'outside' | 'engine' | 'cockpit' | 'sensors' | 'fuel' | 'materials' | 'build' | 'teardown';
+export type View = 'outside' | 'engine' | 'cockpit' | 'sensors' | 'fuel' | 'materials' | 'build' | 'variants' | 'teardown';
+export type Fold = 'spread' | 'folded';
 export type Bays = 'closed' | 'open';
 export type Air = 'dry' | 'humid';
-export interface Controls { mode: Mode; power: Power; view: View; bays: Bays; air: Air; step: Step }
+export interface Controls { mode: Mode; power: Power; view: View; bays: Bays; air: Air; step: Step; fold: Fold }
 
 const GRADE_NAME: Record<Grade, string> = { official: 'Official', analyst: 'Analyst', approx: 'Approx.' };
 const GROUPS: [Claim['group'], string][] = [
   ['airframe', 'Airframe'], ['cockpit', 'Cockpit'], ['weapons', 'Weapons'], ['engine', 'Engine'], ['lift', 'Lift system'],
-  ['flight', 'Flight'], ['materials', 'Materials'], ['build', 'How it is built'], ['paint', 'Paint'], ['systems', 'Systems'],
+  ['flight', 'Flight'], ['materials', 'Materials'], ['build', 'How it is built'], ['variants', 'Three variants'], ['paint', 'Paint'], ['systems', 'Systems'],
 ];
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, string> = {}, ...kids: (Node | string)[]) => {
@@ -106,6 +108,7 @@ function readoutClaims(c: Controls, landing: LandingPhase | null): { lead: strin
   if (c.view === 'teardown') return { lead: 'Take apart: pick a part and break it, then break its parts, down to single blades and radar modules.', ids: ['stages', 'radarModules'] };
   if (c.view === 'materials') return { lead: 'Materials, as far as they are published: composite skins over machined metal frames.', ids: ['composites', 'resin', 'bulkheads', 'coating'], key: ['composite', 'metal', 'acrylic', 'unknown'] };
   if (c.view === 'build') return BUILD[c.step];
+  if (c.view === 'variants') return { lead: c.fold === 'folded' ? 'The F-35C with its outer wings folded, as on a carrier deck. The A and B wings do not fold.' : 'The F-35A, B and C, noses level. Same fuselage shape, cockpit and sensors; different wings, tails, fuel and gear.', ids: [] };
   if (c.view === 'cockpit') return { lead: 'Cockpit, canopy open. One display, no head-up display: the helmet does that job.', ids: ['display', 'seat', 'inceptors'] };
   if (c.view === 'fuel') return { lead: 'Fuel, seen through the skin: a saddle over the engine, tanks either side of it and one in each wing. The layout is fitted; the amount is published.', ids: ['fuel', 'fuelTanks', 'fuelHeatSink', 'obiggs'] };
   if (c.view === 'sensors') return { lead: 'Sensors, seen through the skin: the radar array behind the radome, the targeting window under the nose and the six infrared camera windows.', ids: ['radarModules', 'radarArray', 'das', 'dasLayout'] };
@@ -115,6 +118,33 @@ function readoutClaims(c: Controls, landing: LandingPhase | null): { lead: strin
   if (c.power === 'afterburner') return { lead: 'Full afterburner. The petals open and the plume shows shock diamonds.', ids: ['thrust', 'speed', 'gLimit', 'envelope'] };
   if (c.power === 'military') return { lead: 'Military power, no afterburner. Dry thrust is not in the official sources used here.', ids: ['bypass', 'radius', 'range'] };
   return { lead: 'Idle. Part-power figures are not published.', ids: ['engine'] };
+}
+
+const FIGURE_NAME: Record<Figure, string> = {
+  length: 'Length', span: 'Span', height: 'Height', wingArea: 'Wing area', tailSpan: 'Tail span',
+  emptyMass: 'Empty weight', fuel: 'Internal fuel', payload: 'Weapons', gLimit: 'Max g', range: 'Range',
+};
+/** The comparison: each figure as published for the three, short form (the claim's first value),
+ *  each linking to its claim; then what only some of them have. */
+function variantTable(open: (id: string) => void): HTMLElement[] {
+  const link = (id: string, text: string) => {
+    const a = el('a', { href: `#claim-${id}` }, text);
+    a.addEventListener('click', (e) => { e.preventDefault(); open(id); });
+    return a;
+  };
+  const short = (id: string) => claim(id).shown.replace(/^more than /, '>').replace(/ \(.*$/, '').replace(/, .*$/, '');
+  const head = el('tr', {}, el('th', { scope: 'col' }, el('span', { class: 'sr' }, 'Figure')),
+    ...VARIANTS.map((v) => el('th', { scope: 'col', title: ROLE[v] }, el('span', { class: 'f35' }, 'F-35'), v)));
+  const rows = FIGURES.map((f) => el('tr', {}, el('th', { scope: 'row' }, FIGURE_NAME[f]),
+    ...VARIANTS.map((v) => el('td', {}, link(figId(v, f), short(figId(v, f)))))));
+  const diffs = DIFFERENCES.map((d) => el('tr', { class: 'diff' }, el('th', { scope: 'row' }, link(d.claims[0], d.label)),
+    ...VARIANTS.map((v) => el('td', { 'aria-label': d.has[v] ? 'yes' : 'no' }, d.has[v] ? '●' : '–'))));
+  const table = el('table', { class: 'variants' },
+    el('caption', { class: 'sr' }, 'Published figures for the F-35A, B and C, and what only some of them have'),
+    el('thead', {}, head), el('tbody', {}, ...rows), el('tbody', { class: 'only' }, ...diffs));
+  const note = el('p', { class: 'fig' }, link('shared', 'Shared: fuselage shape, cockpit, seat, sensors, F135 core'), chip(claim('shared').grade));
+  const fit = el('p', { class: 'fig' }, link('variantFit', 'A and C drawn from the B’s fit'), chip(claim('variantFit').grade));
+  return [el('div', { class: 'variants-wrap' }, table), note, fit];
 }
 
 export interface Ui {
@@ -133,9 +163,10 @@ export function buildUi(initial: Controls, onChange: (c: Controls) => void, onLa
   const readout = el('div', { class: 'readout', 'aria-live': 'polite' });
   const mode = segmented<Mode>('mode', 'Flight mode', [['wing', 'Wing-borne'], ['hover', 'Hover']], state.mode, (v) => apply({ mode: v }));
   const power = segmented<Power>('power', 'Engine', [['idle', 'Idle'], ['military', 'Military'], ['afterburner', 'Afterburner']], state.power, (v) => apply({ power: v }));
-  const view = segmented<View>('view', 'View', [['outside', 'Outside'], ['cockpit', 'Cockpit'], ['engine', 'Engine'], ['sensors', 'Sensors'], ['fuel', 'Fuel'], ['materials', 'Materials'], ['build', 'Build'], ['teardown', 'Take apart']], state.view, (v) => apply({ view: v }));
+  const view = segmented<View>('view', 'View', [['outside', 'Outside'], ['cockpit', 'Cockpit'], ['engine', 'Engine'], ['sensors', 'Sensors'], ['fuel', 'Fuel'], ['materials', 'Materials'], ['build', 'Build'], ['variants', 'A, B, C'], ['teardown', 'Take apart']], state.view, (v) => apply({ view: v }));
   const bays = segmented<Bays>('bays', 'Weapons bays', [['closed', 'Closed'], ['open', 'Open']], state.bays, (v) => apply({ bays: v }));
   const air = segmented<Air>('air', 'Air', [['dry', 'Dry'], ['humid', 'Humid']], state.air, (v) => apply({ air: v }));
+  const fold = segmented<Fold>('fold', 'F-35C wings', [['spread', 'Spread'], ['folded', 'Folded']], state.fold, (v) => apply({ fold: v }));
   const step = segmented<Step>('step', 'Build step', [['parts', 'Parts'], ['wings', 'Wings'], ['mate', 'Mate'], ['final', 'Final'], ['done', 'Flight line']], state.step, (v) => apply({ step: v }));
   step.fs.classList.add('steps');
   const play = el('button', { class: 'land play', type: 'button' }, 'Play the build');
@@ -149,9 +180,16 @@ export function buildUi(initial: Controls, onChange: (c: Controls) => void, onLa
   });
   const land = el('button', { class: 'land', type: 'button' }, 'Fly a vertical landing');
   land.addEventListener('click', onLand);
-  const dock = el('div', { class: 'dock' }, mode.fs, power.fs, view.fs, bays.fs, air.fs, step.fs, land, readout, toggle);
+  const dock = el('div', { class: 'dock' }, mode.fs, power.fs, view.fs, bays.fs, air.fs, step.fs, fold.fs, land, readout, toggle);
   document.body.append(sh, dock);
 
+  function openClaim(id: string) {
+    const d = document.getElementById(`claim-${id}`) as HTMLDetailsElement;
+    document.body.classList.add('sheet-open');
+    toggle.setAttribute('aria-expanded', 'true');
+    d.open = true;
+    d.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }
   let converting = false;
   let landing: LandingPhase | null = null;
   function render() {
@@ -164,10 +202,13 @@ export function buildUi(initial: Controls, onChange: (c: Controls) => void, onLa
     for (const [k, i] of bays.inputs) i.checked = k === state.bays;
     for (const [k, i] of air.inputs) i.checked = k === state.air;
     for (const [k, i] of step.inputs) i.checked = k === state.step;
+    for (const [k, i] of fold.inputs) i.checked = k === state.fold;
     // The build view has its own controls: the jet is parked on the line, so flight ones go.
-    const build = state.view === 'build';
-    for (const e of [mode.fs, power.fs, bays.fs, air.fs, land]) e.hidden = build;
+    // The variants line-up is parked too, with only the C's wing fold to work.
+    const build = state.view === 'build', variants = state.view === 'variants';
+    for (const e of [mode.fs, power.fs, bays.fs, air.fs, land]) e.hidden = build || variants;
     step.fs.hidden = !build;
+    fold.fs.hidden = !variants;
     play.textContent = playing ? 'Pause' : state.step === 'done' ? 'Play it again' : 'Play the build';
     // The swivel nozzle runs dry in hover.
     const ab = power.inputs.get('afterburner')!;
@@ -176,17 +217,12 @@ export function buildUi(initial: Controls, onChange: (c: Controls) => void, onLa
     const r = readoutClaims(state, landing);
     const key = r.key ? [el('ul', { class: 'key' }, ...r.key.map((k) =>
       el('li', {}, el('span', { class: 'swatch', style: `background:${css(k)}` }), KEY[k].label)))] : [];
-    readout.replaceChildren(el('p', { class: 'lead' }, r.lead), ...key, ...r.ids.map((id) => {
+    const table = variants ? variantTable(openClaim) : [];
+    readout.classList.toggle('compare', variants);
+    readout.replaceChildren(el('p', { class: 'lead' }, r.lead), ...key, ...table, ...r.ids.map((id) => {
       const c = claim(id);
       const a = el('a', { href: `#claim-${id}` }, el('span', { class: 'label' }, c.label), el('span', { class: 'value' }, c.shown));
-      a.addEventListener('click', (e) => {
-        e.preventDefault();
-        const d = document.getElementById(`claim-${id}`) as HTMLDetailsElement;
-        document.body.classList.add('sheet-open');
-        toggle.setAttribute('aria-expanded', 'true');
-        d.open = true;
-        d.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-      });
+      a.addEventListener('click', (e) => { e.preventDefault(); openClaim(id); });
       return el('p', { class: 'fig' }, a, chip(c.grade));
     }));
   }

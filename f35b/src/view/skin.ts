@@ -3,12 +3,12 @@
 // shader from the panel map in src/spec/geometry.ts, so it costs no texture memory.
 
 import * as THREE from 'three';
-import { PANELS, FRAMES } from '../spec/geometry';
+import { PANELS, FRAMES, type SkinPanel } from '../spec/geometry';
 
 const glslFloat = (v: number) => (Number.isInteger(v) ? `${v}.0` : `${v}`);
 
-function panelCode(): string {
-  const lines = PANELS.map((p) => {
+function panelCode(panels: SkinPanel[]): string {
+  const lines = panels.map((p) => {
     const c = [p.s0, p.s1, p.a0, p.a1].map(glslFloat).join(', ');
     return `  d = min(d, (${glslFloat(p.face)} == face) ? sawRect(s, a, vec4(${c})) : 1e3);`;
   });
@@ -36,7 +36,16 @@ float sawRect(float s, float a, vec4 r) {
 }
 `;
 
-export interface SkinOptions { color: THREE.ColorRepresentation; panels: boolean }
+export interface SkinOptions {
+  color: THREE.ColorRepresentation;
+  /** Draw the access panels: true for the B's panel map, or a variant's own list. */
+  panels: boolean | SkinPanel[];
+  /** Where the aircraft's nose sits in the world, when it is not at the origin (the variants line-up).
+   *  The panel map is in aircraft coordinates, so the shader measures from here. */
+  origin?: [number, number, number];
+  /** Names the panel list in the shader cache key; needed with a custom list. */
+  key?: string;
+}
 
 export function skinMaterial(opts: SkinOptions): THREE.MeshPhysicalMaterial {
   const m = new THREE.MeshPhysicalMaterial({
@@ -47,7 +56,7 @@ export function skinMaterial(opts: SkinOptions): THREE.MeshPhysicalMaterial {
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>\nvarying vec3 vSkinPos;\nvarying vec3 vSkinN;`)
       .replace('#include <project_vertex>', `#include <project_vertex>
-        vSkinPos = (modelMatrix * vec4(transformed, 1.0)).xyz;
+        vSkinPos = (modelMatrix * vec4(transformed, 1.0)).xyz - vec3(${(opts.origin ?? [0, 0, 0]).map(glslFloat).join(', ')});
         vSkinN = normalize(mat3(modelMatrix) * objectNormal);`);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>\n${SHARED}`)
@@ -57,7 +66,7 @@ export function skinMaterial(opts: SkinOptions): THREE.MeshPhysicalMaterial {
         float face = abs(n.y) > 0.55 ? sign(n.y) : 0.0;
         float a = face == 0.0 ? vSkinPos.y : vSkinPos.z;
         float d = 1e3;
-        ${opts.panels ? panelCode() : ''}
+        ${opts.panels ? panelCode(opts.panels === true ? PANELS : opts.panels) : ''}
         // Frames: straight seams around the body, broken where they cross a panel.
         float seam = 1.0;
         ${FRAMES.map((f) => `seam = min(seam, abs(s - ${glslFloat(f)}));`).join('\n        ')}
@@ -74,6 +83,6 @@ export function skinMaterial(opts: SkinOptions): THREE.MeshPhysicalMaterial {
         diffuseColor.rgb *= 1.0 - 0.45 * line - 0.3 * frame;
         roughnessFactor = clamp(roughnessFactor + 0.08 * (mott - 0.5) - 0.1 * band, 0.2, 1.0);`);
   };
-  m.customProgramCacheKey = () => `skin-${opts.panels}`;
+  m.customProgramCacheKey = () => `skin-${opts.panels === true || opts.panels === false ? opts.panels : opts.key}-${opts.origin ?? ''}`;
   return m;
 }

@@ -61,10 +61,12 @@ including the War Thunder forum leaks. Where something isn't public, the app say
    maintenance system tracks, as far as it is published. No technical orders or maintenance manuals:
    those are export-controlled.
 
-Phases 1 to 6 are built as of 2026-12-09. The performance envelope is shown as not public: Lockheed
+Phases 1 to 7 are built as of 2026-12-10. The performance envelope is shown as not public: Lockheed
 publishes a top speed and a g limit, not the envelope itself. The Build view replaces the old Makers
 map: the published mate stations fix the spacing of the joints, and only the forward one is fitted.
-Phases 7 to 9 are not started.
+The variants view draws the A and C as the B's fit, changed by Lockheed's published figures. Their
+weapons bays, canopies and landing gear are still the B's, and the C's planform beyond its span and
+area is an approximation. Phases 8 and 9 are not started.
 
 Built beyond the phases: the F135 engine lab (`lab.html`), the F135 blueprints (`blueprints.html`),
 the part-by-part explorers for the jet and the engine (`aircraft.html`, `engine.html`), and the

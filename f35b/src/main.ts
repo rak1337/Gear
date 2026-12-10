@@ -24,6 +24,8 @@ import { mountTeardown } from './view/teardown';
 import { KIT_LABEL, STEPS, buildParts, jigLift, kitOffset, progress, splitFuselage, type BuildPart, type Kit } from './model/build';
 import { ASSEMBLY_MAKER, type Assembly, type Maker } from './spec/geometry';
 import { css } from './view/maps';
+import { VARIANTS, ROLE, variantPanels, variantShape, type Variant } from './spec/variants';
+import type { Airframe } from './model/airframe';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#view')!;
 const stage = createStage(canvas);
@@ -160,6 +162,8 @@ const VIEWS = {
   materials: { p: new THREE.Vector3(3.6, 9.0, 12.4), t: new THREE.Vector3(-7.8, 0.2, 0) },
   // High on the starboard front quarter, wide enough for the parts spread along the line.
   build: { p: new THREE.Vector3(4, 9.5, 21), t: new THREE.Vector3(-9.4, 0.4, 0) },
+  // High and ahead, a little to starboard: the three abreast, planforms and fins both read.
+  variants: { p: new THREE.Vector3(18, 10, 3), t: new THREE.Vector3(-8.5, 0, -0.6) },
   // High three-quarter, with room round the jet for the parts to fly out.
   teardown: { p: new THREE.Vector3(8.5, 10.5, 17), t: new THREE.Vector3(-7.8, 1.2, 0) },
 };
@@ -172,19 +176,22 @@ const fitted = (v: { p: THREE.Vector3; t: THREE.Vector3 }) =>
 /** The build view spreads the parts about 24 m along the line: back off until that width fits the
  *  canvas, which matters on a narrow phone screen. */
 const BUILD_HALF_WIDTH = 13;
+/** The variants line-up is about 39 m abreast; the same rule keeps all three wingtips in frame, in the
+ *  open area beside the sheet (narrower than the canvas on a desktop). */
+const VARIANTS_HALF_WIDTH = 20.5;
 function framed(view: keyof typeof VIEWS): THREE.Vector3 {
   const v = VIEWS[view], p = fitted(v);
-  if (view !== 'build') return p;
+  if (view !== 'build' && view !== 'variants') return p;
   const cam = stage.camera;
-  const half = Math.atan(Math.tan((cam.fov * Math.PI) / 360) * cam.aspect);
-  const need = BUILD_HALF_WIDTH / Math.tan(half);
+  const half = Math.atan(Math.tan((cam.fov * Math.PI) / 360) * (view === 'build' ? cam.aspect : Math.min(cam.aspect, openAspect)));
+  const need = (view === 'build' ? BUILD_HALF_WIDTH : VARIANTS_HALF_WIDTH) / Math.tan(half);
   const d = p.distanceTo(v.t);
   return d >= need ? p : p.sub(v.t).multiplyScalar(need / d).add(v.t);
 }
 let conv = 0, convTarget = 0;
 let canopy = 0, bayDoors = 0;
 let camTween: { p0: THREE.Vector3; t0: THREE.Vector3; p1: THREE.Vector3; t1: THREE.Vector3; u: number } | null = null;
-let controls: Controls = { mode: 'wing', power: 'idle', view: 'outside', bays: 'closed', air: 'dry', step: 'parts' };
+let controls: Controls = { mode: 'wing', power: 'idle', view: 'outside', bays: 'closed', air: 'dry', step: 'parts', fold: 'spread' };
 function applyControls(c: Controls) {
   const prev = controls;
   controls = c;
@@ -194,11 +201,13 @@ function applyControls(c: Controls) {
     setMap('none');
     if (prev.view === 'teardown') leaveTeardown();
     if (prev.view === 'build') leaveBuild();
+    if (prev.view === 'variants') leaveVariants();
     setXray(c.view === 'engine' || c.view === 'sensors' || c.view === 'fuel');
     fuel.root.visible = c.view === 'fuel';
     if (c.view === 'teardown') enterTeardown();
     if (c.view === 'materials') setMap('materials');
     if (c.view === 'build') enterBuild();
+    if (c.view === 'variants') enterVariants();
     const v = VIEWS[c.view];
     camTween = { p0: stage.camera.position.clone(), t0: stage.controls.target.clone(), p1: framed(c.view), t1: v.t, u: reduced ? 1 : 0 };
   } else if (c.view === 'outside' && c.bays !== prev.bays) {
@@ -217,6 +226,7 @@ controls = {
   bays: pick('bays', ['closed', 'open'] as const, 'closed'),
   air: pick('air', ['dry', 'humid'] as const, 'dry'),
   step: pick('step', STEPS, 'parts'),
+  fold: pick('fold', ['spread', 'folded'] as const, 'spread'),
 };
 /** Vertical landing clock, s, or null when the jet is parked. */
 let landing: number | null = null;
@@ -393,13 +403,106 @@ function playBuild() {
   dwell = 0.6;
   ui.setPlaying(playing);
 }
+// Variants: the F-35A, B and C abreast, noses level, on the same apron. Built the first time the view
+// opens. Each jet has its own skin material, because the panel map is in aircraft coordinates and the
+// A and C have their own maps (variantPanels).
+const lineup = new THREE.Group();
+lineup.name = 'variants';
+lineup.visible = false;
+stage.scene.add(lineup);
+/** Abreast with a 2 m gap between wingtips, the B where the main jet stands. Seen from ahead, starboard
+ *  is on the left, so the A goes to starboard and the three read A, B, C left to right. */
+const LINEUP_GAP = 2;
+const halfSpan = (v: Variant) => variantShape(v).wing.span / 2;
+const LINEUP_Z: Record<Variant, number> = {
+  A: halfSpan('A') + halfSpan('B') + LINEUP_GAP, B: 0, C: -(halfSpan('B') + halfSpan('C') + LINEUP_GAP),
+};
+let lineupJets: Airframe[] = [];
+const variantLayer = document.createElement('div');
+variantLayer.className = 'build-labels';
+variantLayer.hidden = true;
+document.body.append(variantLayer);
+let variantLabels: { el: HTMLElement; anchor: THREE.Vector3 }[] = [];
+function buildLineup() {
+  lineupJets = VARIANTS.map((v) => {
+    const z = LINEUP_Z[v], origin: [number, number, number] = [0, 0, z];
+    const vm = {
+      ...mats,
+      paint: skinMaterial({ color: 0x4b4a47, panels: v === 'B' ? true : variantPanels(v), key: `variant-${v}`, origin }),
+      panel: skinMaterial({ color: 0x4b4a47, panels: false, origin }),
+    };
+    const a = buildAirframe(vm, v);
+    a.root.position.z = z;
+    a.root.traverse((o) => { if (o instanceof THREE.Mesh) { o.castShadow = true; o.receiveShadow = true; o.raycast = () => {}; } });
+    lineup.add(a.root);
+    return a;
+  });
+  lineup.updateMatrixWorld(true);
+  variantLabels = lineupJets.map((a) => {
+    const box = new THREE.Box3().setFromObject(a.root);
+    const el = document.createElement('div');
+    el.className = 'build-label variant';
+    el.innerHTML = '<span class="title"></span><span class="who"></span>';
+    el.querySelector('.title')!.textContent = `F-35${a.variant}`;
+    el.querySelector('.who')!.textContent = ROLE[a.variant];
+    variantLayer.append(el);
+    return { el, anchor: new THREE.Vector3(box.max.x - 1.2, box.max.y * 0.55, (box.min.z + box.max.z) / 2) };
+  });
+}
+let foldT = 0;
+const shadowBox = { l: 0, r: 0, t: 0, b: 0 };
+function enterVariants() {
+  park();
+  if (!lineupJets.length) buildLineup();
+  craft.visible = false;
+  lineup.visible = true;
+  variantLayer.hidden = false;
+  stage.controls.maxDistance = 120;
+  // Widen the sun's shadow box to the line-up for as long as it shows.
+  const sc = stage.sun.shadow.camera;
+  Object.assign(shadowBox, { l: sc.left, r: sc.right, t: sc.top, b: sc.bottom });
+  sc.left = sc.bottom = -22; sc.right = sc.top = 22;
+  sc.updateProjectionMatrix();
+  stage.shadowAt(new THREE.Vector3(-7.8, 0, (LINEUP_Z.A + LINEUP_Z.C) / 2));
+  foldT = controls.fold === 'folded' ? 1 : 0;
+  lineupJets.forEach((a) => a.setFold(foldT));
+}
+function leaveVariants() {
+  craft.visible = true;
+  lineup.visible = false;
+  variantLayer.hidden = true;
+  stage.controls.maxDistance = 60;
+  const sc = stage.sun.shadow.camera;
+  sc.left = shadowBox.l; sc.right = shadowBox.r; sc.top = shadowBox.t; sc.bottom = shadowBox.b;
+  sc.updateProjectionMatrix();
+  stage.shadowAt(craft.position);
+  convTarget = controls.mode === 'hover' ? SEQUENCE.total : 0;
+}
+function stepVariants(dt: number) {
+  const want = controls.fold === 'folded' ? 1 : 0;
+  if (foldT !== want) {
+    // The fold takes a few seconds on deck; drawn at 3 s (illustrative).
+    foldT = reduced ? want : want > foldT ? Math.min(1, foldT + dt / 3) : Math.max(0, foldT - dt / 3);
+    const k = foldT * foldT * (3 - 2 * foldT);
+    lineupJets.forEach((a) => a.setFold(k));
+  }
+  const rect = canvas.getBoundingClientRect();
+  for (const l of variantLabels) {
+    lp.copy(l.anchor).project(stage.camera);
+    // Kept on screen: on a phone the outer jets' noses sit near the edges.
+    const half = l.el.offsetWidth / 2 + 4;
+    const x = Math.min(innerWidth - half, Math.max(half, rect.left + ((lp.x + 1) / 2) * rect.width)), y = rect.top + ((1 - lp.y) / 2) * rect.height;
+    l.el.hidden = lp.z > 1;
+    l.el.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%)`;
+  }
+}
 const ui = buildUi(controls, applyControls, startLanding, playBuild);
 const notes = mountNotes({ canvas, camera: stage.camera, scene: stage.scene, root: craft, onEngine: () => ui.set({ view: 'engine' }), marks: () => ['outside', 'cockpit', 'engine'].includes(controls.view) });
 applyControls(controls);
 conv = convTarget - 1e-6; // a linked hover starts converted
 // The build view was once the Makers view: old links still open it.
 if (q.get('view') === 'makers') q.set('view', 'build');
-const startView = pick('view', ['outside', 'engine', 'cockpit', 'sensors', 'fuel', 'materials', 'build', 'teardown'] as const, 'outside');
+const startView = pick('view', ['outside', 'engine', 'cockpit', 'sensors', 'fuel', 'materials', 'build', 'variants', 'teardown'] as const, 'outside');
 
 // On wide screens the spec sheet sits on the right; frame the aircraft in the space left of it.
 const sheetEl = document.getElementById('sheet')!;
@@ -433,7 +536,7 @@ stage.render();
 // Exposed for checks from the browser console; the view never writes model state through it.
 Object.assign(window, {
   lightning: {
-    stage, air, power, state, vapour, fuel, setXray, setMap, applyBuild, ui, startLanding, shimmer, heatStreams, notes, parts, explode, teardown,
+    stage, air, power, state, vapour, fuel, setXray, setMap, applyBuild, ui, lineup, get lineupJets() { return lineupJets; }, startLanding, shimmer, heatStreams, notes, parts, explode, teardown,
     /** Jump the landing clock, s (dev checks). */
     landAt(t: number) { landing = t; tick(0); stage.render(); },
     /** Advance the animation by hand (the loop pauses while the page is hidden). */
@@ -492,6 +595,14 @@ function tick(dt: number) {
     // On the line: parked and still while the parts come together.
     stepCamera(dt);
     stepBuild(dt);
+    stage.renderer.getDrawingBufferSize(bufSize);
+    shimmer.update(dt, stage.camera, bufSize, heatStreams());
+    return;
+  }
+  if (controls.view === 'variants') {
+    // The line-up: parked and still; only the C's wings move.
+    stepCamera(dt);
+    stepVariants(dt);
     stage.renderer.getDrawingBufferSize(bufSize);
     shimmer.update(dt, stage.camera, bufSize, heatStreams());
     return;

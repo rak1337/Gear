@@ -468,6 +468,14 @@ export const SOURCES: Source[] = [
     grade: 'analyst',
   },
   {
+    id: 'codeone-id',
+    title: 'F-35 Identification 101',
+    publisher: 'Code One (Lockheed Martin), September 2015',
+    url: 'https://www.codeonemagazine.com/f35_article.html?item_id=177',
+    grade: 'official',
+    note: 'How to tell the three variants apart from the outside: the gun blister, the tailhook hump, the lift-fan doors, the wing fold and the refuelling gear. Gives no dimensions.',
+  },
+  {
     id: 'fitted',
     title: 'Fitted to the published figures in this panel and to public photographs',
     publisher: 'This app',
