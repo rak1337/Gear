@@ -1,5 +1,27 @@
 # Changelog
 
+## Unreleased
+
+A new look for the drone simulator: a colour plate on the test range.
+
+- The manual sheet lies on the site's dark navy bench, and its figure is printed like an old
+  manual's colour plate: a pale sky fading to the horizon, a sage ground under the survey grid,
+  morning light that shades the hills, and a soft contact shadow that fades as the craft climbs.
+  On the bench the parts sit against a plain studio backdrop instead.
+- The paper is brighter and the ink is a deep prussian navy. Safety orange is still the one
+  warning colour. A blue second ink draws rotor discs, the drop line, the home pad, the route and
+  second traces, and never marks a state.
+- In Shaded, the parts look like what they are made of: carbon frame, anodised motors, a wrapped
+  pack, white housings and a black camera.
+- Archivo, the F-35B viewer's family, set wide for titles. IBM Plex Mono for every readout, part
+  number and key, as the brief asks. View controls are chips floating over the plate, the status
+  line is a chip with a warning state, and thumb tabs and buttons have clearer pressed states.
+- On a phone the title block keeps only what matters, the view controls scroll in one row, the
+  figure is taller, and the touch sticks have crosshairs and a filled take-off button.
+- Fixes: Anatomy's item numbers no longer stay on screen in the flying chapters; a `#flight` link
+  no longer scrolls the side panel past the data plate; the motor table's duty bars sit in their
+  column again; the recorder's time labels no longer overlap on narrow plots.
+
 ## 0.7.0 (2026-12-10)
 
 A new look for the F-35B viewer and its sibling pages: the flight line at last light.

@@ -8,19 +8,21 @@ import type { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 import { GEAR, MOTORS, PARTS, PROP, type Part, type PartGroup } from '../airframe/spec';
 import type { Vec3 } from '../math/vec';
 import {
-  COLOR, boldLine, ghostFill, ghostLine, hoverFill, inkDashed, inkLine, inkThin, paperFill, selectFill, xrayFill, xrayLine,
+  COLOR, blueDashed, blueThin, boldLine, ghostFill, ghostLine, hoverFill, inkLine, paperFill, selectFill, xrayFill, xrayLine,
   xraySelect,
 } from './ink';
 import { explodeOffset } from './explode';
 
 export type RenderMode = 'line' | 'shaded' | 'xray';
 
+// Shaded: what the parts are made of. Carbon structure, machined and anodised propulsion, a
+// shrink-wrapped pack, white avionics housings, a black camera.
 const SHADED: Record<PartGroup, THREE.MeshStandardMaterial> = {
-  structure: new THREE.MeshStandardMaterial({ color: 0x3b4650, roughness: 0.7 }),
-  propulsion: new THREE.MeshStandardMaterial({ color: 0x6f7b83, roughness: 0.45, metalness: 0.3 }),
-  power: new THREE.MeshStandardMaterial({ color: 0x8a9399, roughness: 0.8 }),
-  avionics: new THREE.MeshStandardMaterial({ color: 0xc5ccc9, roughness: 0.6 }),
-  payload: new THREE.MeshStandardMaterial({ color: 0x29323a, roughness: 0.35, metalness: 0.2 }),
+  structure: new THREE.MeshStandardMaterial({ color: 0x23292f, roughness: 0.42, metalness: 0.15 }),
+  propulsion: new THREE.MeshStandardMaterial({ color: 0x35557d, roughness: 0.32, metalness: 0.65 }),
+  power: new THREE.MeshStandardMaterial({ color: 0xc8cdc2, roughness: 0.55 }),
+  avionics: new THREE.MeshStandardMaterial({ color: 0xeef0ea, roughness: 0.5 }),
+  payload: new THREE.MeshStandardMaterial({ color: 0x15191e, roughness: 0.22, metalness: 0.3 }),
 };
 /** Shaded, but pushed back while another part is selected. */
 const SHADED_GHOST = Object.fromEntries(
@@ -187,19 +189,19 @@ export function buildAirframe(cg: Vec3): AirframeModel {
 
       // Rotor disc and a spin-direction arrow, as quad diagrams draw them.
       const disc = new THREE.Group();
-      disc.add(polyline(circlePoints(R), inkDashed));
+      disc.add(polyline(circlePoints(R), blueDashed));
       const a0 = yaw + (m.spin === 1 ? -0.6 : 0.6);
       const a1 = a0 + m.spin * 1.1;
       const arcR = R + 0.035;
-      disc.add(polyline(circlePoints(arcR, a0, a1, 24), inkThin));
+      disc.add(polyline(circlePoints(arcR, a0, a1, 24), blueThin));
       const tip = new THREE.Vector3(Math.cos(a1) * arcR, Math.sin(a1) * arcR, 0);
       const back = a1 - m.spin * 0.12;
       disc.add(
         polyline([new THREE.Vector3(Math.cos(back) * (arcR + 0.02), Math.sin(back) * (arcR + 0.02), 0), tip,
-          new THREE.Vector3(Math.cos(back) * (arcR - 0.02), Math.sin(back) * (arcR - 0.02), 0)], inkThin),
+          new THREE.Vector3(Math.cos(back) * (arcR - 0.02), Math.sin(back) * (arcR - 0.02), 0)], blueThin),
       );
       // Faint fill whose density follows the thrust the rotor is making.
-      const fillMat = new THREE.MeshBasicMaterial({ color: COLOR.ink, transparent: true, opacity: 0, depthWrite: false });
+      const fillMat = new THREE.MeshBasicMaterial({ color: COLOR.blue, transparent: true, opacity: 0, depthWrite: false });
       fillMat.userData.outlineParameters = { visible: false };
       const fill = new THREE.Mesh(new THREE.CircleGeometry(R, 64), fillMat);
       disc.add(fill);
@@ -298,7 +300,7 @@ export function buildAirframe(cg: Vec3): AirframeModel {
     },
     markRotor(i, state) {
       const r = rotors[i];
-      r.fill.color.set(state === 'ok' ? COLOR.ink : COLOR.warn);
+      r.fill.color.set(state === 'ok' ? COLOR.blue : COLOR.warn);
       r.fill.userData.fault = state;
     },
     pick(ray) {
@@ -307,7 +309,7 @@ export function buildAirframe(cg: Vec3): AirframeModel {
     },
     update(rpm, load, dt) {
       rotors.forEach((r, i) => {
-        r.fill.opacity = r.fill.userData.fault === 'out' ? 0.3 : 0.025 + 0.1 * Math.min(1, load[i]);
+        r.fill.opacity = r.fill.userData.fault === 'out' ? 0.35 : 0.03 + 0.14 * Math.min(1, load[i]);
         // Above ~300 rpm the eye sees a disc, not blades; draw it that way rather than strobe.
         const spinning = rpm[i] > 300;
         r.blades.visible = !spinning;
