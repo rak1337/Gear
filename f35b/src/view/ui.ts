@@ -8,19 +8,21 @@ import { KEY, css, type KeyId } from './maps';
 import type { LandingPhase } from '../model/landing';
 import type { Step } from '../model/build';
 import { VARIANTS, FIGURES, DIFFERENCES, ROLE, figId, type Figure } from '../spec/variants';
+import { SHIP, type Manoeuvre, type Ship } from '../spec/sea';
+import type { SeaPhase } from '../model/sea';
 
 export type Mode = 'wing' | 'hover';
 export type Power = 'idle' | 'military' | 'afterburner';
-export type View = 'outside' | 'engine' | 'cockpit' | 'sensors' | 'fuel' | 'materials' | 'build' | 'variants' | 'teardown';
+export type View = 'outside' | 'engine' | 'cockpit' | 'sensors' | 'fuel' | 'materials' | 'build' | 'variants' | 'sea' | 'teardown';
 export type Fold = 'spread' | 'folded';
 export type Bays = 'closed' | 'open';
 export type Air = 'dry' | 'humid';
-export interface Controls { mode: Mode; power: Power; view: View; bays: Bays; air: Air; step: Step; fold: Fold }
+export interface Controls { mode: Mode; power: Power; view: View; bays: Bays; air: Air; step: Step; fold: Fold; ship: Ship; man: Manoeuvre }
 
 const GRADE_NAME: Record<Grade, string> = { official: 'Official', analyst: 'Analyst', approx: 'Approx.' };
 const GROUPS: [Claim['group'], string][] = [
   ['airframe', 'Airframe'], ['cockpit', 'Cockpit'], ['weapons', 'Weapons'], ['engine', 'Engine'], ['lift', 'Lift system'],
-  ['flight', 'Flight'], ['materials', 'Materials'], ['build', 'How it is built'], ['variants', 'Three variants'], ['paint', 'Paint'], ['systems', 'Systems'],
+  ['flight', 'Flight'], ['materials', 'Materials'], ['build', 'How it is built'], ['variants', 'Three variants'], ['sea', 'At sea'], ['paint', 'Paint'], ['systems', 'Systems'],
 ];
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, string> = {}, ...kids: (Node | string)[]) => {
@@ -102,8 +104,43 @@ const LANDING_LEAD: Record<LandingPhase, string> = {
   down: 'Down. The engine spools back to idle.',
 };
 
+const SEA_LEAD: Record<SeaPhase, string> = {
+  roll: 'Rolling down the deck at full power, doors open and the lift fan running.',
+  ramp: 'Up the ramp: it throws the jet upward as it leaves the deck.',
+  airborne: 'Off the deck and still accelerating to flying speed. The nozzle swings back as the doors close.',
+  away: 'Wing-borne and climbing away.',
+  approach: 'Slowing from astern, alongside the ship to port, while converting.',
+  alongside: 'Hovering alongside, level with the spot.',
+  across: 'Moving sideways over the deck to the spot.',
+  hover: 'Over the spot. A short hover before the descent.',
+  descending: 'Sinking onto the spot.',
+  down: 'Down on the spot. The engine spools back to idle.',
+  slope: 'Down the glideslope, faster than the ship, wing and lift fan sharing the weight.',
+  rolling: 'Touched down, braking along the deck.',
+  stopped: 'Stopped, well short of the ramp.',
+};
+const SEA_IDS: Record<Ship, Record<Manoeuvre, string[]>> = {
+  qe: {
+    sto: ['qeRampAngle', 'qeRampHeight', 'qeRampLength', 'skiJump', 'stoProfile'],
+    vl: ['qeDeckLength', 'qeDeckWidth', 'vlDeckProcedure', 'vlDeckProfile'],
+    srvl: ['srvlFirst', 'srvlTouchdown', 'srvlStop', 'srvlProfile'],
+  },
+  lha: {
+    sto: ['lhaLength', 'lhaBeam', 'skiJump', 'stoProfile'],
+    vl: ['lhaLength', 'lhaSpots', 'vlDeckProcedure', 'vlDeckProfile'],
+    srvl: ['srvlWhere'],
+  },
+};
+function seaLead(c: Controls): string {
+  const name = SHIP[c.ship].name;
+  if (c.man === 'sto') return c.ship === 'qe' ? `${name}: a short take-off up the 6 m ski-jump at the bow.` : `${name}: a short take-off off the flat bow, no ramp.`;
+  if (c.man === 'vl') return `${name}: a vertical landing on ${SHIP[c.ship].spot.name}.`;
+  return `${name}: a rolling vertical landing, on the wing and the lift fan together.`;
+}
+
 /** What the readout says for each state: claim ids, so the numbers come from the spec. */
-function readoutClaims(c: Controls, landing: LandingPhase | null): { lead: string; ids: string[]; key?: KeyId[] } {
+function readoutClaims(c: Controls, landing: LandingPhase | null, sea: SeaPhase | null = null): { lead: string; ids: string[]; key?: KeyId[] } {
+  if (c.view === 'sea') return { lead: sea ? SEA_LEAD[sea] : seaLead(c), ids: [...(sea ? [] : ['shipShapes']), ...SEA_IDS[c.ship][c.man]] };
   if (landing) return { lead: LANDING_LEAD[landing], ids: ['landingProfile', 'liftTotal', 'bayDoors', c.air === 'humid' ? 'hoverVapour' : 'heatShimmer'] };
   if (c.view === 'teardown') return { lead: 'Take apart: pick a part and break it, then break its parts, down to single blades and radar modules.', ids: ['stages', 'radarModules'] };
   if (c.view === 'materials') return { lead: 'Materials, as far as they are published: composite skins over machined metal frames.', ids: ['composites', 'resin', 'bulkheads', 'coating'], key: ['composite', 'metal', 'acrylic', 'unknown'] };
@@ -155,20 +192,31 @@ export interface Ui {
   setLanding(phase: LandingPhase | null): void;
   /** Whether the build is playing, for the play button. */
   setPlaying(on: boolean): void;
+  /** The phase of a running manoeuvre at sea, null before it starts; `done` once it has ended. */
+  setSea(phase: SeaPhase | null, done: boolean): void;
 }
 
-export function buildUi(initial: Controls, onChange: (c: Controls) => void, onLand: () => void, onPlay: () => void): Ui {
+export function buildUi(initial: Controls, onChange: (c: Controls) => void, onLand: () => void, onPlay: () => void, onFly: () => void): Ui {
   const state = { ...initial };
   const sh = sheet();
   const readout = el('div', { class: 'readout', 'aria-live': 'polite' });
   const mode = segmented<Mode>('mode', 'Flight mode', [['wing', 'Wing-borne'], ['hover', 'Hover']], state.mode, (v) => apply({ mode: v }));
   const power = segmented<Power>('power', 'Engine', [['idle', 'Idle'], ['military', 'Military'], ['afterburner', 'Afterburner']], state.power, (v) => apply({ power: v }));
-  const view = segmented<View>('view', 'View', [['outside', 'Outside'], ['cockpit', 'Cockpit'], ['engine', 'Engine'], ['sensors', 'Sensors'], ['fuel', 'Fuel'], ['materials', 'Materials'], ['build', 'Build'], ['variants', 'A, B, C'], ['teardown', 'Take apart']], state.view, (v) => apply({ view: v }));
+  const view = segmented<View>('view', 'View', [['outside', 'Outside'], ['cockpit', 'Cockpit'], ['engine', 'Engine'], ['sensors', 'Sensors'], ['fuel', 'Fuel'], ['materials', 'Materials'], ['build', 'Build'], ['variants', 'A, B, C'], ['sea', 'At sea'], ['teardown', 'Take apart']], state.view, (v) => apply({ view: v }));
   const bays = segmented<Bays>('bays', 'Weapons bays', [['closed', 'Closed'], ['open', 'Open']], state.bays, (v) => apply({ bays: v }));
   const air = segmented<Air>('air', 'Air', [['dry', 'Dry'], ['humid', 'Humid']], state.air, (v) => apply({ air: v }));
   const fold = segmented<Fold>('fold', 'F-35C wings', [['spread', 'Spread'], ['folded', 'Folded']], state.fold, (v) => apply({ fold: v }));
   const step = segmented<Step>('step', 'Build step', [['parts', 'Parts'], ['wings', 'Wings'], ['mate', 'Mate'], ['final', 'Final'], ['done', 'Flight line']], state.step, (v) => apply({ step: v }));
   step.fs.classList.add('steps');
+  const ship = segmented<Ship>('ship', 'Ship', [['qe', 'Queen Elizabeth'], ['lha', 'America']], state.ship, (v) => apply({ ship: v }));
+  const man = segmented<Manoeuvre>('man', 'Manoeuvre', [['sto', 'Short take-off'], ['vl', 'Vertical landing'], ['srvl', 'Rolling landing']], state.man, (v) => apply({ man: v }));
+  // On a phone the dock shows these after View, like the build steps.
+  ship.fs.classList.add('steps');
+  man.fs.classList.add('steps');
+  const fly = el('button', { class: 'land play', type: 'button' }, 'Fly it');
+  fly.addEventListener('click', onFly);
+  man.fs.append(fly);
+  let sea: SeaPhase | null = null, seaDone = false;
   const play = el('button', { class: 'land play', type: 'button' }, 'Play the build');
   play.addEventListener('click', onPlay);
   step.fs.append(play);
@@ -180,7 +228,7 @@ export function buildUi(initial: Controls, onChange: (c: Controls) => void, onLa
   });
   const land = el('button', { class: 'land', type: 'button' }, 'Fly a vertical landing');
   land.addEventListener('click', onLand);
-  const dock = el('div', { class: 'dock' }, mode.fs, power.fs, view.fs, bays.fs, air.fs, step.fs, fold.fs, land, readout, toggle);
+  const dock = el('div', { class: 'dock' }, mode.fs, power.fs, view.fs, bays.fs, air.fs, step.fs, fold.fs, ship.fs, man.fs, land, readout, toggle);
   document.body.append(sh, dock);
 
   function openClaim(id: string) {
@@ -203,18 +251,27 @@ export function buildUi(initial: Controls, onChange: (c: Controls) => void, onLa
     for (const [k, i] of air.inputs) i.checked = k === state.air;
     for (const [k, i] of step.inputs) i.checked = k === state.step;
     for (const [k, i] of fold.inputs) i.checked = k === state.fold;
+    for (const [k, i] of ship.inputs) i.checked = k === state.ship;
+    for (const [k, i] of man.inputs) i.checked = k === state.man;
     // The build view has its own controls: the jet is parked on the line, so flight ones go.
     // The variants line-up is parked too, with only the C's wing fold to work.
-    const build = state.view === 'build', variants = state.view === 'variants';
-    for (const e of [mode.fs, power.fs, bays.fs, air.fs, land]) e.hidden = build || variants;
+    // At sea the ship and the manoeuvre are the controls; the jet flies itself.
+    const build = state.view === 'build', variants = state.view === 'variants', atSea = state.view === 'sea';
+    for (const e of [mode.fs, power.fs, bays.fs, air.fs, land]) e.hidden = build || variants || atSea;
     step.fs.hidden = !build;
     fold.fs.hidden = !variants;
+    ship.fs.hidden = man.fs.hidden = !atSea;
+    // Rolling landings are offered on Queen Elizabeth only (claim srvlWhere).
+    const srvl = man.inputs.get('srvl')!;
+    srvl.disabled = !SHIP[state.ship].manoeuvres.includes('srvl');
+    srvl.parentElement!.title = srvl.disabled ? 'Not flown on America-class ships in the sources used here' : '';
+    fly.textContent = sea && !seaDone ? 'Start again' : seaDone ? 'Fly it again' : state.man === 'sto' ? 'Fly the take-off' : 'Fly the landing';
     play.textContent = playing ? 'Pause' : state.step === 'done' ? 'Play it again' : 'Play the build';
     // The swivel nozzle runs dry in hover.
     const ab = power.inputs.get('afterburner')!;
     ab.disabled = state.mode === 'hover' || converting;
     ab.parentElement!.title = ab.disabled ? 'Not available in hover: the swivel nozzle runs dry' : '';
-    const r = readoutClaims(state, landing);
+    const r = readoutClaims(state, landing, atSea ? sea : null);
     const key = r.key ? [el('ul', { class: 'key' }, ...r.key.map((k) =>
       el('li', {}, el('span', { class: 'swatch', style: `background:${css(k)}` }), KEY[k].label)))] : [];
     const table = variants ? variantTable(openClaim) : [];
@@ -229,6 +286,7 @@ export function buildUi(initial: Controls, onChange: (c: Controls) => void, onLa
   function apply(p: Partial<Controls>) {
     Object.assign(state, p);
     if (state.mode === 'hover' && state.power === 'afterburner') state.power = 'military';
+    if (!SHIP[state.ship].manoeuvres.includes(state.man)) state.man = 'vl';
     render();
     onChange({ ...state });
   }
@@ -238,5 +296,6 @@ export function buildUi(initial: Controls, onChange: (c: Controls) => void, onLa
     setConverting(on) { if (on !== converting) { converting = on; render(); } },
     setLanding(phase) { if (phase !== landing) { landing = phase; render(); } },
     setPlaying(on) { if (on !== playing) { playing = on; render(); } },
+    setSea(phase, done) { if (phase !== sea || done !== seaDone) { sea = phase; seaDone = done; render(); } },
   };
 }
