@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.9.0 (2026-12-10)
 
 A new look for the drone simulator: a colour plate on the test range.
 
