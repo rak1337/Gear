@@ -10,19 +10,20 @@ import type { Step } from '../model/build';
 import { VARIANTS, FIGURES, DIFFERENCES, ROLE, figId, type Figure } from '../spec/variants';
 import { SHIP, type Manoeuvre, type Ship } from '../spec/sea';
 import type { SeaPhase } from '../model/sea';
+import { FLEET_READINESS, UPKEEP_IDS, type EngineStep, type Task } from '../spec/upkeep';
 
 export type Mode = 'wing' | 'hover';
 export type Power = 'idle' | 'military' | 'afterburner';
-export type View = 'outside' | 'engine' | 'cockpit' | 'sensors' | 'fuel' | 'materials' | 'build' | 'variants' | 'sea' | 'teardown';
+export type View = 'outside' | 'engine' | 'cockpit' | 'sensors' | 'fuel' | 'materials' | 'build' | 'variants' | 'sea' | 'upkeep' | 'teardown';
 export type Fold = 'spread' | 'folded';
 export type Bays = 'closed' | 'open';
 export type Air = 'dry' | 'humid';
-export interface Controls { mode: Mode; power: Power; view: View; bays: Bays; air: Air; step: Step; fold: Fold; ship: Ship; man: Manoeuvre }
+export interface Controls { mode: Mode; power: Power; view: View; bays: Bays; air: Air; step: Step; fold: Fold; ship: Ship; man: Manoeuvre; task: Task; out: EngineStep }
 
 const GRADE_NAME: Record<Grade, string> = { official: 'Official', analyst: 'Analyst', approx: 'Approx.' };
 const GROUPS: [Claim['group'], string][] = [
   ['airframe', 'Airframe'], ['cockpit', 'Cockpit'], ['weapons', 'Weapons'], ['engine', 'Engine'], ['lift', 'Lift system'],
-  ['flight', 'Flight'], ['materials', 'Materials'], ['build', 'How it is built'], ['variants', 'Three variants'], ['sea', 'At sea'], ['paint', 'Paint'], ['systems', 'Systems'],
+  ['flight', 'Flight'], ['materials', 'Materials'], ['build', 'How it is built'], ['variants', 'Three variants'], ['sea', 'At sea'], ['upkeep', 'Keeping it flying'], ['paint', 'Paint'], ['systems', 'Systems'],
 ];
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, string> = {}, ...kids: (Node | string)[]) => {
@@ -138,8 +139,23 @@ function seaLead(c: Controls): string {
   return `${name}: a rolling vertical landing, on the wing and the lift fan together.`;
 }
 
+const UPKEEP_LEAD: { panels: string; data: string; engine: Record<EngineStep, string> } = {
+  panels: 'What the ground crew opens: the canopy, the weapons bays, the lift fan doors and the access panels. The real panel map is not public.',
+  engine: {
+    in: 'The F135 in place, in its three modules. The lift fan, its shaft and the swivel nozzle belong to the LiftSystem and stay in the jet.',
+    trailer: 'Out, on its trailer. Which way it leaves the jet is in the technical data, which is not public, so no route is drawn.',
+    modules: 'Split into its modules. The power module, the core, goes to a depot for overhaul.',
+  },
+  data: 'What the logistics system tracks, and how many jets are ready to fly.',
+};
+
 /** What the readout says for each state: claim ids, so the numbers come from the spec. */
 function readoutClaims(c: Controls, landing: LandingPhase | null, sea: SeaPhase | null = null): { lead: string; ids: string[]; key?: KeyId[] } {
+  if (c.view === 'upkeep') {
+    if (c.task === 'engine') return { lead: UPKEEP_LEAD.engine[c.out], ids: UPKEEP_IDS.engine[c.out], key: ['fanModule', 'powerModule', 'augmentor'] };
+    if (c.task === 'panels') return { lead: UPKEEP_LEAD.panels, ids: UPKEEP_IDS.panels, key: ['access'] };
+    return { lead: UPKEEP_LEAD.data, ids: UPKEEP_IDS.data };
+  }
   if (c.view === 'sea') return { lead: sea ? SEA_LEAD[sea] : seaLead(c), ids: [...(sea ? [] : ['shipShapes']), ...SEA_IDS[c.ship][c.man]] };
   if (landing) return { lead: LANDING_LEAD[landing], ids: ['landingProfile', 'liftTotal', 'bayDoors', c.air === 'humid' ? 'hoverVapour' : 'heatShimmer'] };
   if (c.view === 'teardown') return { lead: 'Take apart: pick a part and break it, then break its parts, down to single blades and radar modules.', ids: ['stages', 'radarModules'] };
@@ -184,6 +200,19 @@ function variantTable(open: (id: string) => void): HTMLElement[] {
   return [el('div', { class: 'variants-wrap' }, table), note, fit];
 }
 
+/** Fleet readiness as bars: mission capable and full mission capable, for each year the GAO gives
+ *  and the 2030 goal (claim readiness). */
+function readinessChart(open: (id: string) => void): HTMLElement[] {
+  const pct = (v: number) => `${Math.round(v * 100)}%`;
+  const bar = (v: number, kind: string) => el('span', { class: `bar ${kind}`, style: `--v:${v}` }, el('span', { class: 'sr' }, kind === 'mc' ? 'mission capable ' : 'full mission capable '), pct(v));
+  const rows = FLEET_READINESS.map((r) => el('li', {}, el('span', { class: 'yr' }, r.label), el('span', { class: 'bars' }, bar(r.mc, 'mc'), bar(r.fmc, 'fmc'))));
+  const a = el('a', { href: '#claim-readiness' }, 'Fleet readiness');
+  a.addEventListener('click', (e) => { e.preventDefault(); open('readiness'); });
+  return [el('figure', { class: 'readiness' },
+    el('figcaption', {}, a, ' ', el('span', { class: 'legend-mc' }, 'mission capable'), ' · ', el('span', { class: 'legend-fmc' }, 'full mission capable'), ' ', chip(claim('readiness').grade)),
+    el('ul', {}, ...rows))];
+}
+
 export interface Ui {
   set(c: Partial<Controls>): void;
   /** Called while a conversion runs, so the afterburner stays unavailable until it is done. */
@@ -202,7 +231,7 @@ export function buildUi(initial: Controls, onChange: (c: Controls) => void, onLa
   const readout = el('div', { class: 'readout', 'aria-live': 'polite' });
   const mode = segmented<Mode>('mode', 'Flight mode', [['wing', 'Wing-borne'], ['hover', 'Hover']], state.mode, (v) => apply({ mode: v }));
   const power = segmented<Power>('power', 'Engine', [['idle', 'Idle'], ['military', 'Military'], ['afterburner', 'Afterburner']], state.power, (v) => apply({ power: v }));
-  const view = segmented<View>('view', 'View', [['outside', 'Outside'], ['cockpit', 'Cockpit'], ['engine', 'Engine'], ['sensors', 'Sensors'], ['fuel', 'Fuel'], ['materials', 'Materials'], ['build', 'Build'], ['variants', 'A, B, C'], ['sea', 'At sea'], ['teardown', 'Take apart']], state.view, (v) => apply({ view: v }));
+  const view = segmented<View>('view', 'View', [['outside', 'Outside'], ['cockpit', 'Cockpit'], ['engine', 'Engine'], ['sensors', 'Sensors'], ['fuel', 'Fuel'], ['materials', 'Materials'], ['build', 'Build'], ['variants', 'A, B, C'], ['sea', 'At sea'], ['upkeep', 'Upkeep'], ['teardown', 'Take apart']], state.view, (v) => apply({ view: v }));
   const bays = segmented<Bays>('bays', 'Weapons bays', [['closed', 'Closed'], ['open', 'Open']], state.bays, (v) => apply({ bays: v }));
   const air = segmented<Air>('air', 'Air', [['dry', 'Dry'], ['humid', 'Humid']], state.air, (v) => apply({ air: v }));
   const fold = segmented<Fold>('fold', 'F-35C wings', [['spread', 'Spread'], ['folded', 'Folded']], state.fold, (v) => apply({ fold: v }));
@@ -210,6 +239,10 @@ export function buildUi(initial: Controls, onChange: (c: Controls) => void, onLa
   step.fs.classList.add('steps');
   const ship = segmented<Ship>('ship', 'Ship', [['qe', 'Queen Elizabeth'], ['lha', 'America']], state.ship, (v) => apply({ ship: v }));
   const man = segmented<Manoeuvre>('man', 'Manoeuvre', [['sto', 'Short take-off'], ['vl', 'Vertical landing'], ['srvl', 'Rolling landing']], state.man, (v) => apply({ man: v }));
+  const task = segmented<Task>('task', 'Job', [['panels', 'Panels'], ['engine', 'Engine out'], ['data', 'Data']], state.task, (v) => apply({ task: v }));
+  const out = segmented<EngineStep>('out', 'Engine', [['in', 'In the jet'], ['trailer', 'On the trailer'], ['modules', 'Modules']], state.out, (v) => apply({ out: v }));
+  task.fs.classList.add('steps');
+  out.fs.classList.add('steps');
   // On a phone the dock shows these after View, like the build steps.
   ship.fs.classList.add('steps');
   man.fs.classList.add('steps');
@@ -231,7 +264,7 @@ export function buildUi(initial: Controls, onChange: (c: Controls) => void, onLa
   // View is the main navigation, so it sits on its own strip at the top; the dock below keeps the
   // controls of the open view and the readout.
   view.fs.classList.add('views');
-  const dock = el('div', { class: 'dock' }, mode.fs, power.fs, bays.fs, air.fs, step.fs, fold.fs, ship.fs, man.fs, land, readout, toggle);
+  const dock = el('div', { class: 'dock' }, mode.fs, power.fs, bays.fs, air.fs, step.fs, fold.fs, ship.fs, man.fs, task.fs, out.fs, land, readout, toggle);
   document.body.append(view.fs, sh, dock);
 
   function openClaim(id: string) {
@@ -243,6 +276,7 @@ export function buildUi(initial: Controls, onChange: (c: Controls) => void, onLa
   }
   let converting = false;
   let landing: LandingPhase | null = null;
+  let shownView: View | null = null;
   function render() {
     for (const g of [mode, power, view, bays]) g.fs.disabled = landing !== null;
     land.textContent = landing && landing !== 'down' ? 'Skip to touchdown' : 'Fly a vertical landing';
@@ -250,17 +284,27 @@ export function buildUi(initial: Controls, onChange: (c: Controls) => void, onLa
     for (const [k, i] of mode.inputs) i.checked = k === state.mode;
     for (const [k, i] of power.inputs) i.checked = k === state.power;
     for (const [k, i] of view.inputs) i.checked = k === state.view;
+    // On a phone the view strip scrolls; keep the open view's button in sight.
+    if (state.view !== shownView) {
+      shownView = state.view;
+      view.inputs.get(state.view)?.parentElement?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    }
     for (const [k, i] of bays.inputs) i.checked = k === state.bays;
     for (const [k, i] of air.inputs) i.checked = k === state.air;
     for (const [k, i] of step.inputs) i.checked = k === state.step;
     for (const [k, i] of fold.inputs) i.checked = k === state.fold;
     for (const [k, i] of ship.inputs) i.checked = k === state.ship;
     for (const [k, i] of man.inputs) i.checked = k === state.man;
+    for (const [k, i] of task.inputs) i.checked = k === state.task;
+    for (const [k, i] of out.inputs) i.checked = k === state.out;
     // The build view has its own controls: the jet is parked on the line, so flight ones go.
     // The variants line-up is parked too, with only the C's wing fold to work.
     // At sea the ship and the manoeuvre are the controls; the jet flies itself.
-    const build = state.view === 'build', variants = state.view === 'variants', atSea = state.view === 'sea';
-    for (const e of [mode.fs, power.fs, bays.fs, air.fs, land]) e.hidden = build || variants || atSea;
+    // Upkeep: the jet is parked for the crew; the job and the engine step are the controls.
+    const build = state.view === 'build', variants = state.view === 'variants', atSea = state.view === 'sea', upkeep = state.view === 'upkeep';
+    for (const e of [mode.fs, power.fs, bays.fs, air.fs, land]) e.hidden = build || variants || atSea || upkeep;
+    task.fs.hidden = !upkeep;
+    out.fs.hidden = !upkeep || state.task !== 'engine';
     step.fs.hidden = !build;
     fold.fs.hidden = !variants;
     ship.fs.hidden = man.fs.hidden = !atSea;
@@ -277,7 +321,7 @@ export function buildUi(initial: Controls, onChange: (c: Controls) => void, onLa
     const r = readoutClaims(state, landing, atSea ? sea : null);
     const key = r.key ? [el('ul', { class: 'key' }, ...r.key.map((k) =>
       el('li', {}, el('span', { class: 'swatch', style: `background:${css(k)}` }), KEY[k].label)))] : [];
-    const table = variants ? variantTable(openClaim) : [];
+    const table = variants ? variantTable(openClaim) : upkeep && state.task === 'data' ? readinessChart(openClaim) : [];
     readout.classList.toggle('compare', variants);
     readout.replaceChildren(el('p', { class: 'lead' }, r.lead), ...key, ...table, ...r.ids.map((id) => {
       const c = claim(id);

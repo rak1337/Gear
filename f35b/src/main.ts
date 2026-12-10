@@ -30,6 +30,8 @@ import { SHIP, SHIPS, type Ship } from './spec/sea';
 import { seaPose, seaTimes, type SeaPose } from './model/sea';
 import { buildShip, type ShipModel } from './model/ship';
 import { buildSea } from './view/sea';
+import { buildUpkeep } from './view/upkeep';
+import { ENGINE_STEPS, TASKS, type Task } from './spec/upkeep';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#view')!;
 const stage = createStage(canvas);
@@ -172,6 +174,16 @@ const VIEWS = {
   teardown: { p: new THREE.Vector3(8.5, 10.5, 17), t: new THREE.Vector3(-7.8, 1.2, 0) },
   // Set for the ship on entry (seaCamera); this is Queen Elizabeth's.
   sea: { p: new THREE.Vector3(250, 150, -250), t: new THREE.Vector3(0, 0, 0) },
+  // Set for the job on entry (UPKEEP_CAMS); this is the panels one.
+  upkeep: { p: new THREE.Vector3(6.5, 2.7, 14.5), t: new THREE.Vector3(-8.6, 1.3, 0) },
+};
+/** Upkeep cameras. Panels: low on the starboard front quarter, a little above the canopy rail, so
+ *  the spine doors, the side panels and the open bays all read. Engine: high to starboard, over the trailer, looking back at the jet.
+ *  Data: the outside view. */
+const UPKEEP_CAMS: Record<Task, { p: THREE.Vector3; t: THREE.Vector3 }> = {
+  panels: { p: new THREE.Vector3(6.5, 2.7, 14.5), t: new THREE.Vector3(-8.6, 1.3, 0) },
+  engine: { p: new THREE.Vector3(11, 11, 15), t: new THREE.Vector3(-9, 0.4, 3.8) },
+  data: VIEWS.outside,
 };
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 /** The framings were set for a 1.6:1 open area; a taller area backs the camera off so the whole
@@ -187,21 +199,23 @@ const BUILD_HALF_WIDTH = 14.5;
 /** The variants line-up is about 39 m abreast; the same rule keeps all three wingtips in frame, in the
  *  open area beside the sheet (narrower than the canvas on a desktop). */
 const VARIANTS_HALF_WIDTH = 20.5;
+/** Upkeep: the jet and, for the engine job, the trailer off its starboard side, about 18 m across. */
+const UPKEEP_HALF_WIDTH = 9;
 function framed(view: keyof typeof VIEWS): THREE.Vector3 {
   // The sea view's camera is set and fitted by seaCamera.
   if (view === 'sea') return VIEWS.sea.p.clone();
   const v = VIEWS[view], p = fitted(v);
-  if (view !== 'build' && view !== 'variants') return p;
+  if (view !== 'build' && view !== 'variants' && view !== 'upkeep') return p;
   const cam = stage.camera;
   const half = Math.atan(Math.tan((cam.fov * Math.PI) / 360) * Math.min(cam.aspect, openAspect));
-  const need = (view === 'build' ? BUILD_HALF_WIDTH : VARIANTS_HALF_WIDTH) / Math.tan(half);
+  const need = (view === 'build' ? BUILD_HALF_WIDTH : view === 'upkeep' ? UPKEEP_HALF_WIDTH : VARIANTS_HALF_WIDTH) / Math.tan(half);
   const d = p.distanceTo(v.t);
   return d >= need ? p : p.sub(v.t).multiplyScalar(need / d).add(v.t);
 }
 let conv = 0, convTarget = 0;
 let canopy = 0, bayDoors = 0;
 let camTween: { p0: THREE.Vector3; t0: THREE.Vector3; p1: THREE.Vector3; t1: THREE.Vector3; u: number } | null = null;
-let controls: Controls = { mode: 'wing', power: 'idle', view: 'outside', bays: 'closed', air: 'dry', step: 'parts', fold: 'spread', ship: 'qe', man: 'sto' };
+let controls: Controls = { mode: 'wing', power: 'idle', view: 'outside', bays: 'closed', air: 'dry', step: 'parts', fold: 'spread', ship: 'qe', man: 'sto', task: 'panels', out: 'in' };
 function applyControls(c: Controls) {
   const prev = controls;
   controls = c;
@@ -214,6 +228,7 @@ function applyControls(c: Controls) {
     if (prev.view === 'build') leaveBuild();
     if (prev.view === 'variants') leaveVariants();
     if (prev.view === 'sea') leaveSea();
+    if (prev.view === 'upkeep') leaveUpkeep();
     setXray(c.view === 'engine' || c.view === 'sensors' || c.view === 'fuel');
     fuel.root.visible = c.view === 'fuel';
     if (c.view === 'teardown') enterTeardown();
@@ -221,6 +236,7 @@ function applyControls(c: Controls) {
     if (c.view === 'build') enterBuild();
     if (c.view === 'variants') enterVariants();
     if (c.view === 'sea') enterSea();
+    if (c.view === 'upkeep') enterUpkeep();
     const v = VIEWS[c.view];
     camTween = { p0: stage.camera.position.clone(), t0: stage.controls.target.clone(), p1: framed(c.view), t1: v.t, u: reduced ? 1 : 0 };
   } else if (c.view === 'sea' && (c.ship !== prev.ship || c.man !== prev.man)) {
@@ -228,6 +244,11 @@ function applyControls(c: Controls) {
     setShip(c.ship);
     seaClock = null;
     seaCamera(c.ship !== prev.ship ? 'overview' : 'chase');
+  } else if (c.view === 'upkeep' && c.task !== prev.task) {
+    // The engine steps come and go with the job, which resizes the dock.
+    reframe?.();
+    setXray(c.task === 'engine');
+    upkeepCamera();
   } else if (c.view === 'outside' && c.bays !== prev.bays) {
     // Opening the bays from the outside view moves the camera under the aircraft; closing goes back.
     const v = VIEWS[c.bays === 'open' ? 'bays' : 'outside'];
@@ -247,6 +268,8 @@ controls = {
   fold: pick('fold', ['spread', 'folded'] as const, 'spread'),
   ship: pick('ship', SHIPS, 'qe'),
   man: pick('man', ['sto', 'vl', 'srvl'] as const, 'sto'),
+  task: pick('task', TASKS, 'panels'),
+  out: pick('out', ENGINE_STEPS, 'in'),
 };
 if (!SHIP[controls.ship].manoeuvres.includes(controls.man)) controls.man = 'vl';
 /** Vertical landing clock, s, or null when the jet is parked. */
@@ -633,13 +656,54 @@ function stepSea(dt: number) {
   else camTween.t1.copy(craft.position);
   ui.setSea(p.phase, seaClock >= end);
 }
+// Keeping it flying: the jet parked for the ground crew. Panels opens the doors and outlines the
+// access panels; Engine out shows the F135 by its modules, then on its trailer, then split; Data is
+// the readout's (src/view/upkeep.ts draws; the claims are in group 'upkeep').
+const upkeep = buildUpkeep(stage.scene, air.root, power.root.getObjectByName('f135')!);
+let liftDoors = 0;
+function upkeepCamera() {
+  const c = UPKEEP_CAMS[controls.task];
+  VIEWS.upkeep.p.copy(c.p);
+  VIEWS.upkeep.t.copy(c.t);
+  camTween = { p0: stage.camera.position.clone(), t0: stage.controls.target.clone(), p1: framed('upkeep'), t1: c.t.clone(), u: reduced ? 1 : 0 };
+}
+function enterUpkeep() {
+  park();
+  liftDoors = 0;
+  // Room to back off on a narrow phone, where the jet and the trailer need about 70 m.
+  stage.controls.maxDistance = 120;
+  upkeep.show(true);
+  setXray(controls.task === 'engine');
+  const c = UPKEEP_CAMS[controls.task];
+  VIEWS.upkeep.p.copy(c.p);
+  VIEWS.upkeep.t.copy(c.t);
+}
+function leaveUpkeep() {
+  upkeep.show(false);
+  stage.controls.maxDistance = 60;
+  park();
+  convTarget = controls.mode === 'hover' ? SEQUENCE.total : 0;
+}
+/** The crew's doors: open for the panels job, shut for the others. Wing-borne nozzle throughout. */
+function stepUpkeep(dt: number) {
+  const open = controls.task === 'panels' ? 1 : 0;
+  const ease = (v: number, rate: number) => (reduced ? open : open > v ? Math.min(1, v + dt / rate) : Math.max(0, v - dt / rate));
+  canopy = ease(canopy, 2);
+  bayDoors = ease(bayDoors, 1.5);
+  liftDoors = ease(liftDoors, 1.2);
+  air.setCanopy(canopy * canopy * (3 - 2 * canopy));
+  air.setBays(bayDoors);
+  air.setConversion(liftDoors * liftDoors * (3 - 2 * liftDoors));
+  air.setNozzle(conversionPose(0).nozzle);
+  upkeep.update(dt, controls.task, controls.out, stage.camera, canvas, reduced);
+}
 const ui = buildUi(controls, applyControls, startLanding, playBuild, flySea);
 const notes = mountNotes({ canvas, camera: stage.camera, scene: stage.scene, root: craft, onEngine: () => ui.set({ view: 'engine' }), marks: () => ['outside', 'cockpit', 'engine'].includes(controls.view) });
 applyControls(controls);
 conv = convTarget - 1e-6; // a linked hover starts converted
 // The build view was once the Makers view: old links still open it.
 if (q.get('view') === 'makers') q.set('view', 'build');
-const startView = pick('view', ['outside', 'engine', 'cockpit', 'sensors', 'fuel', 'materials', 'build', 'variants', 'sea', 'teardown'] as const, 'outside');
+const startView = pick('view', ['outside', 'engine', 'cockpit', 'sensors', 'fuel', 'materials', 'build', 'variants', 'sea', 'upkeep', 'teardown'] as const, 'outside');
 
 // On wide screens the spec sheet sits on the right; frame the aircraft in the space left of it.
 const sheetEl = document.getElementById('sheet')!;
@@ -671,6 +735,7 @@ if (startView !== 'outside') {
   stage.controls.target.copy(VIEWS[startView].t);
   if (startView === 'sea') { camTween = null; stage.camera.position.copy(VIEWS.sea.p); stage.controls.target.copy(VIEWS.sea.t); }
   if (startView === 'cockpit') canopy = 1;
+  if (startView === 'upkeep') { stage.camera.position.copy(framed('upkeep')); stage.controls.target.copy(VIEWS.upkeep.t); }
 }
 const cam = q.get('cam')?.split(',').map(Number);
 if (cam?.length === 6 && cam.every(Number.isFinite)) {
@@ -683,7 +748,7 @@ stage.render();
 // Exposed for checks from the browser console; the view never writes model state through it.
 Object.assign(window, {
   lightning: {
-    stage, air, power, state, vapour, fuel, setXray, setMap, applyBuild, ui, lineup, get lineupJets() { return lineupJets; }, seaGroup, flySea, get seaClock() { return seaClock; }, startLanding, shimmer, heatStreams, notes, parts, explode, teardown,
+    stage, air, power, state, vapour, fuel, setXray, setMap, applyBuild, ui, lineup, get lineupJets() { return lineupJets; }, seaGroup, flySea, upkeep, get seaClock() { return seaClock; }, startLanding, shimmer, heatStreams, notes, parts, explode, teardown,
     /** Jump the landing clock, s (dev checks). */
     landAt(t: number) { landing = t; tick(0); stage.render(); },
     /** Advance the animation by hand (the loop pauses while the page is hidden). */
@@ -750,6 +815,14 @@ function tick(dt: number) {
     // The line-up: parked and still; only the C's wings move.
     stepCamera(dt);
     stepVariants(dt);
+    stage.renderer.getDrawingBufferSize(bufSize);
+    shimmer.update(dt, stage.camera, bufSize, heatStreams());
+    return;
+  }
+  if (controls.view === 'upkeep') {
+    // Parked for the crew: only the doors and the engine move.
+    stepCamera(dt);
+    stepUpkeep(dt);
     stage.renderer.getDrawingBufferSize(bufSize);
     shimmer.update(dt, stage.camera, bufSize, heatStreams());
     return;

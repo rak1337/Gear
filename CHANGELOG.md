@@ -22,6 +22,30 @@ A new look for the drone simulator: a colour plate on the test range.
   no longer scrolls the side panel past the data plate; the motor table's duty bars sit in their
   column again; the recorder's time labels no longer overlap on narrow plots.
 
+## 0.8.0 (2026-12-10)
+
+Phase 9 of the F-35B brief, Keeping it flying.
+
+- **Upkeep** view, with three jobs. **Panels**: the jet parked with the canopy, the weapons bays and
+  the lift fan doors open, labelled, and the access panels on its skin outlined. **Engine out**: the
+  F135 coloured by module (fan, power module, augmentor), then on its trailer beside the jet, then
+  split, with the power module marked for the depot. **Data**: what ALIS does and what ODIN replaces,
+  and the GAO's fleet readiness figures as bars: 67% mission capable in fiscal 2021, 44% in 2025,
+  against 80% by 2030.
+- No technical orders or maintenance manuals are used: they are export-controlled. The app says
+  what they would give and is not public: the panel map, task times, inspection intervals, the
+  module joints and which way the engine leaves the jet. The engine is faded across to the
+  trailer, not moved, because the route is not published, and a test shows that the published
+  engine diameter is more than the gap under the belly as drawn.
+- Figures from the GAO (fleet readiness, the engine goal and repair times, ALIS's problems), the
+  F-35 JPO (the ODIN Base Kit), the US Navy (the first engine change at sea, on USS America in
+  2016), NAVAIR (the second power module depot), the US Air Force (panel fasteners and
+  low-observable maintainers) and Pratt & Whitney (six hand tools). Some .mil pages refuse
+  automated fetches and were read from search extracts; their source notes say so.
+- On a phone, the view strip now scrolls the open view's button into sight.
+- 14 new sources, 18 new claims and 14 new tests, covering the module split, the trailer's place
+  clear of the wingtip and stabilator, and where the door labels are pinned.
+
 ## 0.7.0 (2026-12-10)
 
 A new look for the F-35B viewer and its sibling pages: the flight line at last light.

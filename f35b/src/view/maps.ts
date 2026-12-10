@@ -14,6 +14,10 @@ export const KEY = {
   marietta: { hex: 0x7c9fbd, label: 'Lockheed Martin, Marietta' },
   bae: { hex: 0x9e5d49, label: 'BAE Systems, Samlesbury' },
   shared: { hex: 0x7a6a8f, label: 'Lockheed Martin and Leonardo' },
+  access: { hex: 0xe8a33a, label: 'Doors and access panels' },
+  fanModule: { hex: 0x5a8fb8, label: 'Fan module' },
+  powerModule: { hex: 0xd0743c, label: 'Power module: goes to the depot' },
+  augmentor: { hex: 0x8a8f93, label: 'Augmentor' },
 } as const;
 export type KeyId = keyof typeof KEY;
 export const css = (id: KeyId) => `#${KEY[id].hex.toString(16).padStart(6, '0')}`;
