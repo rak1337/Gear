@@ -24,8 +24,9 @@ const ANCHOR: Record<string, Vec3> = {
   gimbal: [0.13, -0.035, -0.13],
 };
 
-const MASS_TONE = ['#22303a', '#46545e', '#6e8191', '#9aa6ad', '#c3cfd5'];
-const POWER_TONE: Record<string, string> = { lift: '#22303a', copper: '#5d6b74', iron: '#8794a0', pack: '#aab4ba', avionics: '#c3cfd5' };
+const MASS_TONE = ['#13233a', '#2f4a6b', '#5f7d9c', '#9bb2c6', '#cad7e2'];
+// Useful work in ink; the losses in the second ink, darkest first.
+const POWER_TONE: Record<string, string> = { lift: '#13233a', copper: '#2a64ad', iron: '#6f93c4', pack: '#a9bfd8', avionics: '#cad7e2' };
 /** Which power rows an item is responsible for. */
 const POWER_OF: Record<string, string[]> = {
   'GX4-201': ['copper', 'iron'], 'GX4-202': ['lift'], 'GX4-302': ['pack'],

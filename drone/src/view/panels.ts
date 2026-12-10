@@ -58,7 +58,7 @@ export class Panels {
     }
     this.plateEndurance = plate.lastElementChild as HTMLElement;
 
-    this.flight = dl(document.getElementById('flight')!, [
+    this.flight = dl(document.getElementById('flight-readouts')!, [
       ['alt', 'Height'],
       ['speed', 'Ground speed'],
       ['climb', 'Climb'],

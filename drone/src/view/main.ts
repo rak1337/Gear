@@ -3,11 +3,10 @@
 // so it is recorded. Chapter 2, Anatomy: the simulation pauses and the same model goes on the
 // bench as an exploded parts drawing.
 
-import '@fontsource/barlow/400.css';
-import '@fontsource/barlow/500.css';
-import '@fontsource/barlow/600.css';
-import '@fontsource/barlow-condensed/500.css';
-import '@fontsource/barlow-condensed/600.css';
+import '@fontsource-variable/archivo/wdth.css';
+import '@fontsource/ibm-plex-mono/400.css';
+import '@fontsource/ibm-plex-mono/500.css';
+import '@fontsource/ibm-plex-mono/600.css';
 import './style.css';
 
 import * as THREE from 'three';
@@ -41,7 +40,9 @@ const sim = () => app.sim;
 const $ = (id: string) => document.getElementById(id)!;
 const viewport = $('viewport');
 
-const renderer = new THREE.WebGLRenderer({ antialias: true });
+// Transparent: the plate's sky is the viewport's CSS gradient behind the canvas.
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setClearColor(0x000000, 0);
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 viewport.prepend(renderer.domElement);
 const outline = new OutlineEffect(renderer, { defaultThickness: 0.0035, defaultColor: new THREE.Color(COLOR.ink).toArray() });
@@ -61,7 +62,7 @@ $('auw').textContent = `${PARTS.reduce((s, p) => s + p.mass, 0).toFixed(2)} kg`;
 
 const recorder = new Recorder($('plots'), [
   { title: 'Height', unit: 'm', minSpan: 2, floor: 0, digits: 1,
-    traces: [{ label: 'set', color: 'ink2', dashed: true, width: 1 }, { label: 'agl', color: 'ink' }], headline: 1 },
+    traces: [{ label: 'set', color: 'cw', dashed: true, width: 1 }, { label: 'agl', color: 'ink' }], headline: 1 },
   { title: 'Tilt', unit: '°', minSpan: 10, digits: 1, warnAbove: LIMITS.tiltDeg,
     traces: [{ label: 'roll', color: 'ink' }, { label: 'pitch', color: 'cw' }] },
   { title: 'Rotor speed', unit: 'rpm', minSpan: 600, floor: 0, digits: 0, endLabels: true,
@@ -129,7 +130,8 @@ function setChapter(ch: Chapter) {
   const c = META[ch];
   const sheet = $('sheet');
   sheet.dataset.chapter = ch;
-  for (const el of sheet.querySelectorAll<HTMLElement>('[data-ch]')) el.hidden = !el.dataset.ch!.split(' ').includes(ch);
+  // toggleAttribute, not .hidden: the overlays are SVG elements, which have no hidden property.
+  for (const el of sheet.querySelectorAll<HTMLElement | SVGElement>('[data-ch]')) el.toggleAttribute('hidden', !el.dataset.ch!.split(' ').includes(ch));
   for (const t of document.querySelectorAll<HTMLAnchorElement>('.tab[data-chapter]')) {
     if (t.dataset.chapter === ch) t.setAttribute('aria-current', 'page');
     else t.removeAttribute('aria-current');
@@ -510,6 +512,8 @@ function render(dt: number) {
   const rpm = fly ? s.motors.map((m) => m.rpm) : MOTORS.map(() => 0);
   model.update(rpm, fly ? s.motors.map((m) => m.thrust / s.maxMotorThrust) : MOTORS.map(() => 0), fly ? dt : 0);
   stage.update(pos, fly ? yawOf() : 0, fly ? v3(s.setpoint.pos) : pos, s.restHeight);
+  // The bench drawing shows the craft alone; the site, home pad and route belong to the range.
+  worldView.root.visible = fly;
   if (fly) worldView.updateRain(s.atmosphere.weather.rain, s.wind, stage.controls.target, dt, rainRand);
 
   if (mode === 'line') outline.render(stage.scene, stage.camera);

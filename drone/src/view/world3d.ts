@@ -9,7 +9,7 @@ import type { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 import type { Waypoint } from '../fc/autopilot';
 import type { Vec3 } from '../math/vec';
 import type { World } from '../sim/world';
-import { inkDashed, inkLine, inkThin, paperFill, warnLine } from './ink';
+import { blueDashed, blueThin, inkLine, inkThin, paperFill, warnLine } from './ink';
 
 function segs(pos: number[], material: LineMaterial) {
   const l = new LineSegments2(new LineSegmentsGeometry().setPositions(pos), material);
@@ -73,7 +73,7 @@ export class WorldView {
       h.push(Math.cos(a) * 1.2, Math.sin(a) * 1.2, 0, Math.cos(b) * 1.2, Math.sin(b) * 1.2, 0);
     }
     h.push(-0.4, -0.5, 0, -0.4, 0.5, 0, 0.4, -0.5, 0, 0.4, 0.5, 0, -0.4, 0, 0, 0.4, 0, 0);
-    this.home.add(segs(h, inkThin));
+    this.home.add(segs(h, blueThin));
     const x = 0.6;
     this.crashMark.add(segs([-x, -x, 0, x, x, 0, -x, x, 0, x, -x, 0], warnLine));
     this.crashMark.visible = false;
@@ -157,7 +157,7 @@ export class WorldView {
       prev = p;
     }
     this.route.add(segs(pts, inkLine));
-    this.route.add(segs(drops, inkDashed));
+    this.route.add(segs(drops, blueDashed));
   }
 
   showCrash(at: Vec3 | null) {

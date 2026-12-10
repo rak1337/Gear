@@ -1,9 +1,11 @@
-// The drawing's surroundings: ground grid, datum marks under the craft, the setpoint, and the
-// five standard views. Reads simulation state only.
+// The drawing's surroundings: the plate's ground tint and grid, the light, datum marks under the
+// craft, its contact shadow, the setpoint, and the standard views. Reads simulation state only.
+// The sky is not in the scene: the canvas is transparent over the viewport's CSS gradient, and
+// the fog fades the ground into that gradient's horizon colour.
 
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { COLOR, inkDashed, inkLine, inkThin } from './ink';
+import { COLOR, blueDashed, inkLine, inkThin } from './ink';
 import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeometry.js';
 import type { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
@@ -58,6 +60,45 @@ function gridLines(color: number) {
   return new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color }));
 }
 
+/** Half-size of the ground tint, m, and its mesh spacing over hills. */
+const GROUND_HALF = 200;
+const GROUND_STEP = 5;
+
+/** The ground tint: flat, or draped over the terrain so the light picks out the hills. */
+function groundGeometry(cx: number, cy: number, hilly: boolean, ground: (x: number, y: number) => number) {
+  const n = hilly ? Math.round((2 * GROUND_HALF) / GROUND_STEP) : 1;
+  const g = new THREE.PlaneGeometry(2 * GROUND_HALF, 2 * GROUND_HALF, n, n);
+  const p = g.attributes.position as THREE.BufferAttribute;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i) + cx, y = p.getY(i) + cy;
+    p.setXYZ(i, x, y, hilly ? ground(x, y) : 0);
+  }
+  g.computeVertexNormals();
+  g.computeBoundingSphere();
+  return g;
+}
+
+/** A soft round shadow texture for the contact shadow under the craft. */
+function shadowTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const ctx = c.getContext('2d')!;
+  const grad = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+  grad.addColorStop(0, 'rgba(255,255,255,1)');
+  grad.addColorStop(0.45, 'rgba(255,255,255,0.55)');
+  grad.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 128, 128);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+const noOutline = <M extends THREE.Material>(m: M) => {
+  m.userData.outlineParameters = { visible: false };
+  return m;
+};
+
 export class Stage {
   readonly scene = new THREE.Scene();
   readonly persp = new THREE.PerspectiveCamera(35, 1, 0.05, 400);
@@ -74,12 +115,14 @@ export class Stage {
   /** Ground height under a point; the grid and datum follow it. */
   groundAt: (x: number, y: number) => number = () => 0;
   private hilly = false;
-  private fog = new THREE.Fog(COLOR.paper, 45, 240);
+  private fog = new THREE.Fog(COLOR.horizon, 30, 180);
   private gridKey = '';
   private minor: THREE.LineSegments;
   private major: THREE.LineSegments;
 
   private grid = new THREE.Group();
+  private ground: THREE.Mesh;
+  private shadow: THREE.Mesh;
   private datum = new THREE.Group();
   private drop: LineSegments2;
   private marker = new THREE.Group();
@@ -87,12 +130,27 @@ export class Stage {
   private follow = new THREE.Vector3();
 
   constructor(dom: HTMLElement) {
-    this.scene.background = new THREE.Color(COLOR.paper);
     this.scene.fog = this.fog;
-    this.scene.add(new THREE.HemisphereLight(0xffffff, 0x9aa3a0, 1.8));
-    const sun = new THREE.DirectionalLight(0xffffff, 1.6);
-    sun.position.set(6, -4, 10);
+    // Morning light on the range: a cool open sky and a warm sun from the south-east, about 55°
+    // up. Together they light flat ground at about π, so the ground prints at its own tint and
+    // only slopes turned from the sun darken. (Line mode's paper and ink ignore light.)
+    this.scene.add(new THREE.HemisphereLight(0xe4eef6, 0x9aa37f, 1.55));
+    const sun = new THREE.DirectionalLight(0xfff0dc, 1.95);
+    sun.position.set(5, -5, 10);
     this.scene.add(sun);
+
+    this.ground = new THREE.Mesh(
+      groundGeometry(0, 0, false, () => 0),
+      noOutline(new THREE.MeshLambertMaterial({ color: COLOR.ground, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2 })),
+    );
+    this.ground.renderOrder = -2;
+    this.scene.add(this.ground);
+    this.shadow = new THREE.Mesh(
+      new THREE.PlaneGeometry(1, 1),
+      noOutline(new THREE.MeshBasicMaterial({ color: COLOR.ink, alphaMap: shadowTexture(), transparent: true, opacity: 0.3, depthWrite: false })),
+    );
+    this.shadow.renderOrder = -1;
+    this.scene.add(this.shadow);
 
     // Ground grid: 1 m minor, 5 m major. Rebuilt in 5 m jumps under the craft so it never ends,
     // and draped over the terrain where there is any.
@@ -112,7 +170,7 @@ export class Stage {
     this.datum.add(segments([-0.45, 0, 0, 0.45, 0, 0, 0, -0.45, 0, 0, 0.45, 0], inkThin));
     this.datum.position.z = 0.003;
     this.scene.add(this.datum);
-    this.drop = segments([0, 0, 0, 0, 0, 1], inkDashed);
+    this.drop = segments([0, 0, 0, 0, 0, 1], blueDashed);
     this.scene.add(this.drop);
 
     // Setpoint: a small target cross in ink.
@@ -131,6 +189,8 @@ export class Stage {
     this.groundAt = groundAt;
     this.hilly = hilly;
     this.gridKey = '';
+    // Over hills the ground mesh is coarser than the grid, so lift the grid clear of it.
+    this.grid.position.z = hilly ? 0.08 : 0;
   }
 
   private rebuildGrid(cx: number, cy: number) {
@@ -143,6 +203,8 @@ export class Stage {
     this.major.geometry.setAttribute('position', gridPositions(cx, cy, 150, 5, this.hilly ? 5 : 1e9, g));
     this.minor.geometry.computeBoundingSphere();
     this.major.geometry.computeBoundingSphere();
+    this.ground.geometry.dispose();
+    this.ground.geometry = groundGeometry(cx, cy, this.hilly, g);
   }
 
   resize(w: number, h: number) {
@@ -204,6 +266,16 @@ export class Stage {
     this.rebuildGrid(Math.round(pos.x / 5) * 5, Math.round(pos.y / 5) * 5);
     const ground = this.groundAt(pos.x, pos.y);
     this.datum.position.set(pos.x, pos.y, ground + 0.003);
+    // Contact shadow: a soft patch under the craft that spreads and fades as it climbs. Not
+    // physics, a reading aid: it ties the craft to the ground so height reads at a glance.
+    const agl = Math.max(0, pos.z - ground - restHeight);
+    const spread = 1.0 * (1 + agl * 0.06);
+    this.shadow.position.set(pos.x, pos.y, ground + 0.002);
+    this.shadow.scale.set(spread, spread, 1);
+    (this.shadow.material as THREE.MeshBasicMaterial).opacity = 0.17 / (1 + agl * 0.15);
+    this.shadow.visible = this.view !== 'map';
+    // On the bench the plate is a studio backdrop (style.css), not the range.
+    this.ground.visible = this.marks;
     const h = Math.max(ground, pos.z - 0.05);
     // Rebuilt rather than scaled, so the dashes keep their length.
     this.drop.geometry.setPositions([pos.x, pos.y, ground, pos.x, pos.y, h]);

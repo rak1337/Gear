@@ -81,15 +81,15 @@ class Plot {
     const x = (i: number) => left + (i / (N - 1)) * (right - left);
 
     // Header: title and the latest value.
-    ctx.font = '400 12px Barlow';
-    ctx.fillStyle = colors.ink2;
+    ctx.font = '600 12px "Archivo Variable", sans-serif';
+    ctx.fillStyle = colors.ink;
     ctx.textBaseline = 'alphabetic';
     ctx.textAlign = 'left';
     ctx.fillText(`${spec.title}, ${spec.unit}`, 0, 13);
     const hv = this.data[spec.headline ?? 0][(head - 1 + N) % N];
     if (Number.isFinite(hv)) {
       const warn = (spec.warnAbove !== undefined && hv > spec.warnAbove) || (spec.warnBelow !== undefined && hv < spec.warnBelow);
-      ctx.font = '500 15px Barlow';
+      ctx.font = '500 14px "IBM Plex Mono"';
       ctx.fillStyle = warn ? colors.warnInk : colors.ink;
       ctx.textAlign = 'right';
       const txt = hv.toFixed(spec.digits ?? 1);
@@ -97,7 +97,7 @@ class Plot {
     }
 
     // Grid and y labels.
-    ctx.font = '400 11px Barlow';
+    ctx.font = '400 10px "IBM Plex Mono"';
     ctx.textAlign = 'right';
     ctx.textBaseline = 'middle';
     ctx.lineWidth = 1;
@@ -127,7 +127,8 @@ class Plot {
       ctx.beginPath(); ctx.moveTo(xx, bottom); ctx.lineTo(xx, bottom + 3); ctx.stroke();
       ctx.fillStyle = colors.ink2;
       ctx.textAlign = s === 30 ? 'left' : s === 0 ? 'right' : 'center';
-      ctx.fillText(s === 0 ? 'now' : `${-s} s`, xx, h - 1);
+      // Only the oldest tick carries the unit, so narrow plots keep their labels apart.
+      ctx.fillText(s === 0 ? 'now' : s === 30 ? `${-s} s` : `${-s}`, xx, h - 1);
     }
 
     // Traces, right-aligned so "now" is always the right edge.
@@ -159,7 +160,7 @@ class Plot {
         .map((e) => ({ ...e, y: y(e.v) }))
         .sort((a, b) => a.y - b.y);
       for (let i = 1; i < ends.length; i++) ends[i].y = Math.max(ends[i].y, ends[i - 1].y + 11);
-      ctx.font = '600 11px "Barlow Condensed"';
+      ctx.font = '600 10px "IBM Plex Mono"';
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
       for (const e of ends) {
