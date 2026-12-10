@@ -165,7 +165,7 @@ const VIEWS = {
   // High on the starboard side, so the frames show through the skin and the three sections read.
   materials: { p: new THREE.Vector3(3.6, 9.0, 12.4), t: new THREE.Vector3(-7.8, 0.2, 0) },
   // High on the starboard front quarter, wide enough for the parts spread along the line.
-  build: { p: new THREE.Vector3(4, 9.5, 21), t: new THREE.Vector3(-9.4, 0.4, 0) },
+  build: { p: new THREE.Vector3(4, 10.5, 21), t: new THREE.Vector3(-9.4, 1.6, 0) },
   // High and ahead, a little to starboard: the three abreast, planforms and fins both read.
   variants: { p: new THREE.Vector3(18, 10, 3), t: new THREE.Vector3(-8.5, 0, -0.6) },
   // High three-quarter, with room round the jet for the parts to fly out.
@@ -177,11 +177,13 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 /** The framings were set for a 1.6:1 open area; a taller area backs the camera off so the whole
  *  aircraft stays in frame. */
 let openAspect = 1.6;
+/** Re-measures the panels over the canvas; set once they exist. A view change resizes the dock. */
+let reframe: (() => void) | null = null;
 const fitted = (v: { p: THREE.Vector3; t: THREE.Vector3 }) =>
   v.p.clone().sub(v.t).multiplyScalar(Math.min(2.6, Math.max(1, (1.6 / openAspect) ** 0.85))).add(v.t);
 /** The build view spreads the parts about 24 m along the line: back off until that width fits the
- *  canvas, which matters on a narrow phone screen. */
-const BUILD_HALF_WIDTH = 13;
+ *  open area of the canvas, which matters on a narrow phone screen and beside the sheet. */
+const BUILD_HALF_WIDTH = 14.5;
 /** The variants line-up is about 39 m abreast; the same rule keeps all three wingtips in frame, in the
  *  open area beside the sheet (narrower than the canvas on a desktop). */
 const VARIANTS_HALF_WIDTH = 20.5;
@@ -191,7 +193,7 @@ function framed(view: keyof typeof VIEWS): THREE.Vector3 {
   const v = VIEWS[view], p = fitted(v);
   if (view !== 'build' && view !== 'variants') return p;
   const cam = stage.camera;
-  const half = Math.atan(Math.tan((cam.fov * Math.PI) / 360) * (view === 'build' ? cam.aspect : Math.min(cam.aspect, openAspect)));
+  const half = Math.atan(Math.tan((cam.fov * Math.PI) / 360) * Math.min(cam.aspect, openAspect));
   const need = (view === 'build' ? BUILD_HALF_WIDTH : VARIANTS_HALF_WIDTH) / Math.tan(half);
   const d = p.distanceTo(v.t);
   return d >= need ? p : p.sub(v.t).multiplyScalar(need / d).add(v.t);
@@ -206,6 +208,7 @@ function applyControls(c: Controls) {
   [state.throttle, state.afterburner] = POWER[c.power];
   convTarget = c.mode === 'hover' ? SEQUENCE.total : 0;
   if (c.view !== prev.view) {
+    reframe?.();
     setMap('none');
     if (prev.view === 'teardown') leaveTeardown();
     if (prev.view === 'build') leaveBuild();
@@ -643,12 +646,21 @@ const sheetEl = document.getElementById('sheet')!;
 const wide = matchMedia('(min-width: 761px)');
 // On phones the dock runs along the bottom; frame the aircraft in the space above it.
 const dockEl = document.querySelector<HTMLElement>('.dock')!;
+const viewsEl = document.querySelector<HTMLElement>('.views')!;
 const frame = () => {
   const right = wide.matches ? innerWidth - sheetEl.getBoundingClientRect().left : 0;
-  const bottom = wide.matches ? 0 : innerHeight - dockEl.getBoundingClientRect().top;
-  stage.setInset(right, bottom);
-  openAspect = (innerWidth - right) / (innerHeight - bottom);
+  // On wide screens a short dock only covers the lower left, so lift the jet by part of its height;
+  // a tall one (the variants table) takes the left side, so frame the jet beside it.
+  const d = dockEl.getBoundingClientRect();
+  const tall = wide.matches && d.height > innerHeight * 0.5;
+  const left = tall ? d.right : 0;
+  const bottom = wide.matches ? (tall ? 0 : (innerHeight - d.top) * 0.5) : innerHeight - d.top;
+  // The view strip runs along the top.
+  const top = viewsEl.getBoundingClientRect().bottom;
+  stage.setInset(right, bottom, left, top);
+  openAspect = (innerWidth - right - left) / (innerHeight - top - (wide.matches ? 0 : bottom));
 };
+reframe = frame;
 addEventListener('resize', frame);
 frame();
 stage.camera.position.copy(fitted(VIEWS.outside));

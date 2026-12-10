@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.7.0 (2026-12-10)
+
+A new look for the F-35B viewer and its sibling pages: the flight line at last light.
+
+- The scene: a low gold sun with long shadows, a deep blue sky warming to the horizon, a cool rim
+  light from the open sky, and a darker apron with a painted taxi line and stop bar. Neutral tone
+  mapping keeps the paint's grey and the sky's blue, which AgX had washed toward beige, and a soft
+  lens vignette, folded into the output pass, holds the eye on the jet. Frame rate is unchanged.
+- The panels are smoked glass, frosted white in the light theme and navy in the dark. Taxi-line
+  yellow marks what is on: the open view, the chosen setting, keyboard focus. Actions are ink
+  pills, so they never read as settings. Archivo's width axis does the talking: condensed for
+  titles, expanded for the small control legends.
+- The views move out of the dock onto a strip along the top, so the dock holds only the open
+  view's controls, its readout and a quiet row of links. The jet is framed in the space the panels
+  leave, including beside the tall A, B, C table, and the build view backs off to fit beside the
+  sheet.
+- The grade colours are the same on every page. The blueprints' badges now match the viewer's
+  chips, and the explorers drop their own blue for the viewer's yellow.
+- The engine lab, blueprints and the two explorers share the glass, type and colours. On a phone,
+  the explorers' control pills no longer wrap into each other.
+- The take-apart panel stops above the dock again: it looked for the dock before the dock was built.
+
 ## 0.6.0 (2026-12-10)
 
 Phase 8 of the F-35B brief, At sea.

@@ -69,14 +69,13 @@ export function mountNotes(o: { canvas: HTMLCanvasElement; camera: THREE.Camera;
     document.querySelector('.sheet-toggle')?.setAttribute('aria-expanded', 'true');
     section.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   });
+  // The way out to the other pages, and the theme, as a quiet row at the foot of the dock.
+  const links = Object.assign(document.createElement('nav'), { className: 'dock-links' });
+  links.setAttribute('aria-label', 'Notes, other pages and theme');
+  const link = (href: string, text: string) => Object.assign(document.createElement('a'), { href, className: 'land lab-link', textContent: text });
+  links.append(btn, link('lab.html', 'Engine lab'), link('blueprints.html', 'Blueprints'), link('aircraft.html', 'Studio explorer'), themeButton('land'));
   const dock = document.querySelector('.dock')!;
-  const labLink = Object.assign(document.createElement('a'), { href: 'lab.html', className: 'land lab-link', textContent: 'Engine lab' });
-  const after = dock.querySelector('.land')?.nextSibling ?? null;
-  dock.insertBefore(btn, after);
-  dock.insertBefore(labLink, after);
-  dock.insertBefore(Object.assign(document.createElement('a'), { href: 'blueprints.html', className: 'land lab-link', textContent: 'Blueprints' }), after);
-  dock.insertBefore(Object.assign(document.createElement('a'), { href: 'aircraft.html', className: 'land lab-link', textContent: 'Studio explorer' }), after);
-  dock.insertBefore(themeButton('land'), after);
+  dock.insertBefore(links, dock.querySelector('.sheet-toggle'));
   label();
 
   // Click to pick; a drag orbits the camera and picks nothing.

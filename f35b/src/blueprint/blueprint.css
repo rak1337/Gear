@@ -1,41 +1,43 @@
-/* Blueprints: the drawing on its paper in the middle of a dark drafting table, the sheet list on
-   the left and the figure trail on the right. */
-body.bp { background: light-dark(#22292f, #101417); overflow: hidden; }
+/* Blueprints: the drawing on its paper in the middle of a dark drafting table under a warm lamp,
+   the sheet list on the left and the figure trail on the right. */
+body.bp { background: radial-gradient(60% 70% at 50% 45%, light-dark(#34404c, #1d2835) 0%, light-dark(#1d2732, #0e1822) 100%); overflow: hidden; }
 .bp-rail, .bp-figs {
   position: fixed; top: 0; bottom: 0; overflow-y: auto; background: var(--sheet-solid);
-  padding: 18px 18px 24px; border-color: var(--rule); border-style: solid; border-width: 0;
+  padding: 20px 20px 26px; border-color: var(--rule); border-style: solid; border-width: 0;
 }
 .bp-rail { left: 0; width: 280px; border-right-width: 1px; }
 .bp-figs { right: 0; width: 340px; border-left-width: 1px; }
 .bp-stage { position: fixed; top: 0; bottom: 0; left: 280px; right: 340px; overflow: hidden; cursor: grab; touch-action: none; }
 .bp-stage.dragging { cursor: grabbing; }
-.bp-paper { position: absolute; left: 0; top: 0; transform-origin: 0 0; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.45); }
+.bp-paper { position: absolute; left: 0; top: 0; transform-origin: 0 0; box-shadow: 0 30px 80px -20px rgba(0, 0, 0, 0.7), 0 2px 6px rgba(0, 0, 0, 0.3); }
 .bp-paper svg { display: block; }
 /* The drawing keeps its own ink and paper in either theme. */
 .bp-paper { --ink: initial; --paper: initial; color-scheme: light; }
-.bp h1 { margin: 4px 0 6px; font-size: 34px; line-height: 0.95; font-weight: 760; font-variation-settings: 'wdth' 62; }
-.bp h2 { margin: 0 0 8px; font-size: 18px; font-weight: 700; font-variation-settings: 'wdth' 80; padding-bottom: 4px; border-bottom: 2px solid var(--ink); }
+.bp h1 { margin: 4px 0 8px; font-size: 42px; line-height: 0.9; font-weight: 820; font-variation-settings: var(--narrow); letter-spacing: -0.015em; }
+.bp h1::before { content: ''; display: block; width: 44px; height: 4px; margin: 14px 0 12px; background: var(--signal); border-radius: 2px; }
+.bp h2 { margin: 0 0 10px; font-size: 21px; line-height: 1.1; font-weight: 760; font-variation-settings: 'wdth' 72; padding-bottom: 6px; border-bottom: 1px solid var(--rule-strong); }
 .crumbs { margin: 0; font-size: 13px; color: var(--ink-2); }
 .bp-warn { margin: 0 0 14px; font-size: 12.5px; font-weight: 600; color: light-dark(#7a3b12, #f0a878); border-left: 3px solid #c2662a; padding: 2px 0 2px 8px; }
 .bp-list { display: flex; flex-direction: column; border-top: 1px solid var(--rule); }
-.bp-item { all: unset; display: grid; grid-template-columns: 62px 1fr; gap: 0 8px; padding: 9px 6px; border-bottom: 1px solid var(--rule); cursor: pointer; }
+.bp-item { all: unset; display: grid; grid-template-columns: 62px 1fr; gap: 0 8px; padding: 10px 8px; border-bottom: 1px solid var(--rule-soft); cursor: pointer; border-left: 3px solid transparent; }
 .bp-item:hover { background: var(--hover-soft); }
 .bp-item:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
-.bp-item[aria-current='true'] { background: var(--ink); color: var(--sheet-solid); }
-.bp-item[aria-current='true'] .bp-sub { color: inherit; opacity: 0.75; }
+.bp-item[aria-current='true'] { background: var(--hover); border-left-color: var(--signal); }
 .bp-id { grid-row: span 2; font-weight: 700; font-size: 13px; font-variant-numeric: tabular-nums; padding-top: 1px; }
 .bp-title { font-weight: 600; font-size: 14px; line-height: 1.2; }
 .bp-sub { font-size: 11.5px; color: var(--ink-2); }
 .bp-actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 8px; }
-.bp-actions button { font: inherit; font-size: 13px; font-weight: 600; padding: 6px 10px; border: 1px solid var(--ink); background: none; color: var(--ink); border-radius: 2px; cursor: pointer; }
-.bp-actions button:hover { background: var(--ink); color: var(--sheet-solid); }
+.bp-actions button { font: inherit; font-size: 13px; font-weight: 640; padding: 7px 14px; border: 0; background: var(--ink); color: var(--sheet-solid); border-radius: 999px; cursor: pointer; }
+.bp-actions button:hover { background: var(--primary-hover); }
+.bp-actions #fit { background: var(--track); color: var(--ink); }
 .hint { font-size: 12.5px; color: var(--ink-2); }
 .bp-grades { display: flex; gap: 6px; margin: 0 0 10px; }
-.grade { font-size: 11px; font-weight: 600; padding: 1px 6px; border-radius: 2px; white-space: nowrap; }
-.g-official { background: #1f5d3a; color: #fff; }
-.g-analyst { background: #2f5d8a; color: #fff; }
-.g-approx { background: light-dark(#d9c9a3, #6e5f3c); color: light-dark(#3d3014, #f6ecd2); }
-#fig-filter { width: 100%; box-sizing: border-box; font: inherit; font-size: 13px; padding: 6px 8px; border: 1px solid var(--rule); background: var(--field); color: var(--ink); margin-bottom: 8px; }
+/* The same three grade colours as the viewer's chips. */
+.grade { font-size: 11px; font-weight: 650; font-variation-settings: var(--wide); padding: 2px 7px; border-radius: 999px; white-space: nowrap; }
+.g-official { color: var(--official); background: color-mix(in srgb, var(--official) 14%, transparent); }
+.g-analyst { color: var(--analyst); background: color-mix(in srgb, var(--analyst) 14%, transparent); }
+.g-approx { color: var(--approx); background: color-mix(in srgb, var(--approx) 14%, transparent); }
+#fig-filter { width: 100%; box-sizing: border-box; font: inherit; font-size: 13px; padding: 7px 12px; border: 1px solid var(--rule); border-radius: var(--r-ctl); background: var(--field); color: var(--ink); margin-bottom: 8px; }
 .bp-figlist { list-style: none; margin: 0; padding: 0; }
 .bp-fig { border-bottom: 1px solid var(--rule); }
 .bp-fig summary { display: grid; grid-template-columns: 1fr auto auto; gap: 6px; align-items: baseline; padding: 6px 0; cursor: pointer; font-size: 13px; list-style: none; }

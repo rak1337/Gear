@@ -1,5 +1,7 @@
-// The photographic stage: a physical sky, image-based lighting taken from it, a low sun with soft
-// shadows, and a concrete apron. Rendering only; it never touches the model's state.
+// The photographic stage: the flight line at last light. A physical sky with the sun low in the
+// west, image-based lighting taken from it, a warm key with long soft shadows, a cool rim from the
+// open sky behind, and a sealed concrete apron with its taxi line. Rendering only; it never touches
+// the model's state.
 
 import * as THREE from 'three';
 import { Sky } from 'three/examples/jsm/objects/Sky.js';
@@ -18,8 +20,8 @@ export interface Stage {
   sun: THREE.DirectionalLight;
   render(): void;
   resize(): void;
-  /** Pixels of the canvas covered by panels on the right and along the bottom. */
-  setInset(right: number, bottom?: number): void;
+  /** Pixels of the canvas covered by panels on the right, along the bottom, on the left and along the top. */
+  setInset(right: number, bottom?: number, left?: number, top?: number): void;
   /** Adds a pass between the scene render and the bloom; it can read the scene depth. */
   addEffect(pass: Pass): void;
   /** Keeps the sun's shadow box centred on a point, so the aircraft keeps its shadow in flight. */
@@ -35,17 +37,17 @@ function apronTexture(): { map: THREE.CanvasTexture; rough: THREE.CanvasTexture 
   const r = document.createElement('canvas');
   r.width = r.height = S;
   const h = r.getContext('2d')!;
-  g.fillStyle = '#8d8b86';
+  g.fillStyle = '#86817a';
   g.fillRect(0, 0, S, S);
-  h.fillStyle = '#b8b8b8';
+  h.fillStyle = '#a8a8a8';
   h.fillRect(0, 0, S, S);
   // Seeded noise so the ground is the same every load.
   let seed = 7;
   const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
   for (let i = 0; i < 16; i++) {
     const x = (i % 4) * slab, y = Math.floor(i / 4) * slab;
-    const v = 128 + (rnd() - 0.5) * 18;
-    g.fillStyle = `rgb(${v + 9},${v + 7},${v + 2})`;
+    const v = 112 + (rnd() - 0.5) * 20;
+    g.fillStyle = `rgb(${v + 8},${v + 5},${v})`;
     g.fillRect(x, y, slab, slab);
   }
   for (let i = 0; i < 90000; i++) {
@@ -89,11 +91,34 @@ function apronTexture(): { map: THREE.CanvasTexture; rough: THREE.CanvasTexture 
   return { map, rough };
 }
 
+/** Painted markings on the apron: the taxi centreline the jet stands on, black-edged so it reads
+ *  on pale concrete, and the stop bar ahead of the nose. Children of the apron, so they go with it. */
+function markings(): THREE.Group {
+  const g = new THREE.Group();
+  const paint = (color: number, rough: number) => new THREE.MeshStandardMaterial({
+    color, roughness: rough, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+  });
+  const yellow = paint(0xe8b10a, 0.62), black = paint(0x17181a, 0.9);
+  const strip = (w: number, l: number, x: number, z: number, m: THREE.Material, lift: number, along = true) => {
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(along ? l : w, along ? w : l), m);
+    // The apron is turned flat, so its local z is up.
+    mesh.position.set(x, -z, lift);
+    mesh.receiveShadow = true;
+    g.add(mesh);
+  };
+  strip(0.42, 220, -60, 0, black, 0.004);
+  strip(0.16, 220, -60, 0, yellow, 0.008);
+  strip(0.42, 6.2, 4.5, 0, black, 0.004, false);
+  strip(0.22, 6, 4.5, 0, yellow, 0.008, false);
+  return g;
+}
+
 export function createStage(canvas: HTMLCanvasElement): Stage {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-  renderer.toneMapping = THREE.AgXToneMapping;
-  renderer.toneMappingExposure = 0.6;
+  // Neutral keeps the paint's own grey and the sky's blue; AgX washed both toward beige.
+  renderer.toneMapping = THREE.NeutralToneMapping;
+  renderer.toneMappingExposure = 0.62;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
@@ -101,16 +126,18 @@ export function createStage(canvas: HTMLCanvasElement): Stage {
   const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 4000);
   camera.position.set(9.5, 4.2, 13.5);
 
-  // Late-afternoon sun, low and warm, so the faceted shape reads in light and shade.
-  const elevation = 21, azimuth = 52;
+  // Last light: the sun low and gold, so every facet of the shape reads in light and shade and the
+  // shadow runs long across the apron.
+  const elevation = 13, azimuth = 52;
   const sunDir = new THREE.Vector3().setFromSphericalCoords(1, THREE.MathUtils.degToRad(90 - elevation), THREE.MathUtils.degToRad(azimuth));
   const sky = new Sky();
   sky.scale.setScalar(3000);
   const u = sky.material.uniforms;
-  u.turbidity.value = 4.5;
-  u.rayleigh.value = 1.4;
-  u.mieCoefficient.value = 0.004;
-  u.mieDirectionalG.value = 0.82;
+  const air = { turbidity: 3.2, rayleigh: 2.1, mieCoefficient: 0.005, mieDirectionalG: 0.88 };
+  u.turbidity.value = air.turbidity;
+  u.rayleigh.value = air.rayleigh;
+  u.mieCoefficient.value = air.mieCoefficient;
+  u.mieDirectionalG.value = air.mieDirectionalG;
   u.sunPosition.value.copy(sunDir);
   scene.add(sky);
 
@@ -119,30 +146,33 @@ export function createStage(canvas: HTMLCanvasElement): Stage {
   const envScene = new THREE.Scene();
   const envSky = new Sky();
   envSky.scale.setScalar(1000);
-  Object.assign(envSky.material.uniforms.turbidity, { value: 4.5 });
-  envSky.material.uniforms.rayleigh.value = 1.4;
-  envSky.material.uniforms.mieCoefficient.value = 0.004;
-  envSky.material.uniforms.mieDirectionalG.value = 0.82;
-  envSky.material.uniforms.sunPosition.value.copy(sunDir);
+  for (const [k, v] of Object.entries(air)) envSky.material.uniforms[k].value = v;
+  // The ambient light is taken from a sky with the sun a little higher, so the open sky lights the
+  // jet blue and only the key light is gold: the paint stays grey, its sunlit edges go warm.
+  envSky.material.uniforms.sunPosition.value.setFromSphericalCoords(1, THREE.MathUtils.degToRad(90 - 34), THREE.MathUtils.degToRad(azimuth));
   envScene.add(envSky);
-  const bounce = new THREE.Mesh(new THREE.CircleGeometry(900, 32), new THREE.MeshBasicMaterial({ color: 0x5a5650 }));
+  const bounce = new THREE.Mesh(new THREE.CircleGeometry(900, 32), new THREE.MeshBasicMaterial({ color: 0x4a4540 }));
   bounce.rotation.x = -Math.PI / 2;
   bounce.position.y = -2;
   envScene.add(bounce);
   scene.environment = pmrem.fromScene(envScene, 0.02).texture;
-  scene.environmentIntensity = 0.55;
+  scene.environmentIntensity = 0.62;
 
-  const sun = new THREE.DirectionalLight(0xfff0dc, 3.2);
+  const sun = new THREE.DirectionalLight(0xffd8b0, 4.4);
   sun.position.copy(sunDir).multiplyScalar(40).add(new THREE.Vector3(-7.8, 0, 0));
   sun.target.position.set(-7.8, 0, 0);
   sun.castShadow = true;
   sun.shadow.mapSize.set(4096, 4096);
   const sc = sun.shadow.camera;
-  sc.left = -12; sc.right = 12; sc.top = 12; sc.bottom = -12; sc.near = 1; sc.far = 90;
+  sc.left = -16; sc.right = 16; sc.top = 16; sc.bottom = -16; sc.near = 1; sc.far = 90;
   sun.shadow.bias = -0.0002;
   sun.shadow.normalBias = 0.02;
   sun.shadow.radius = 4;
   scene.add(sun, sun.target);
+  // Cool rim from the open sky opposite the sun: it lifts the shadow-side edges off the ground.
+  const rim = new THREE.DirectionalLight(0x9fb9ff, 0.9);
+  rim.position.set(-sunDir.x, 0.55, -sunDir.z).multiplyScalar(40);
+  scene.add(rim);
 
   const { map, rough } = apronTexture();
   const tile = 24;
@@ -150,13 +180,14 @@ export function createStage(canvas: HTMLCanvasElement): Stage {
   rough.repeat.copy(map.repeat);
   const ground = new THREE.Mesh(
     new THREE.PlaneGeometry(400, 400),
-    new THREE.MeshStandardMaterial({ map, roughnessMap: rough, roughness: 1, metalness: 0 }),
+    new THREE.MeshStandardMaterial({ map, roughnessMap: rough, roughness: 0.92, metalness: 0, envMapIntensity: 0.6 }),
   );
   ground.rotation.x = -Math.PI / 2;
   ground.receiveShadow = true;
+  ground.add(markings());
   scene.add(ground);
-  // Haze blends the apron edge into the sky.
-  scene.fog = new THREE.Fog(0xc9cdd0, 160, 520);
+  // Warm haze blends the apron edge into the low sky.
+  scene.fog = new THREE.Fog(0xc9bfb6, 150, 520);
 
   const controls = new OrbitControls(camera, canvas);
   controls.target.set(-7.8, 1.8, 0);
@@ -173,16 +204,23 @@ export function createStage(canvas: HTMLCanvasElement): Stage {
   const composer = new EffectComposer(renderer, target);
   composer.addPass(new RenderPass(scene, camera));
   // Threshold above 1 so only the hot exhaust and specular glints bloom.
-  const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.28, 0.25, 2.2);
+  const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.3, 0.3, 2.4);
   composer.addPass(bloom);
-  composer.addPass(new OutputPass());
+  // The output pass also lays a soft lens vignette over the tone-mapped image, to hold the eye on
+  // the jet: folded into its shader, so it costs no extra full-screen pass.
+  const output = new OutputPass();
+  output.material.fragmentShader = output.material.fragmentShader.replace('// color space', `
+    vec2 vig = (vUv - 0.5) * vec2(1.15, 1.0);
+    gl_FragColor.rgb *= 1.0 - 0.42 * smoothstep(0.32, 0.92, dot(vig, vig) * 2.2);
+    // color space`);
+  composer.addPass(output);
 
   // Width of any panel covering the right of the canvas; the view centre shifts left by half of it so
   // the aircraft sits in the open area.
-  let inset = 0, insetB = 0;
+  let inset = 0, insetB = 0, insetL = 0, insetT = 0;
   const resize = () => {
     const w = canvas.clientWidth, h = canvas.clientHeight;
-    if (inset > 0 || insetB > 0) camera.setViewOffset(w, h, inset / 2, insetB / 2, w, h);
+    if (inset || insetB || insetL || insetT) camera.setViewOffset(w, h, (inset - insetL) / 2, (insetB - insetT) / 2, w, h);
     else camera.clearViewOffset();
     renderer.setSize(w, h, false);
     composer.setSize(w, h);
@@ -193,7 +231,10 @@ export function createStage(canvas: HTMLCanvasElement): Stage {
 
   return {
     renderer, scene, camera, controls, sun, resize,
-    setInset(right: number, bottom = 0) { inset = right; insetB = bottom; resize(); },
+    setInset(right: number, bottom = 0, left = 0, top = 0) {
+      if (right === inset && bottom === insetB && left === insetL && top === insetT) return;
+      inset = right; insetB = bottom; insetL = left; insetT = top; resize();
+    },
     addEffect(pass) { composer.insertPass(pass, 1); },
     shadowAt(p) {
       sun.target.position.copy(p);
