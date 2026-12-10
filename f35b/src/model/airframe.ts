@@ -15,6 +15,7 @@ import { buildCockpit, canopyHalfWidth, insideOpening } from './cockpit';
 import { buildBays, insideBay } from './bays';
 import { buildSensors } from './sensors';
 import { swivelAngles, swivelQuaternions, N2, N3 } from './swivel';
+import { variantShape, boomStation, VARIANT_DETAIL, type Variant, type VariantShape } from '../spec/variants';
 
 const V = (s: number, y: number, z: number) => new THREE.Vector3(-s, y, z);
 const sgnPow = (v: number, p: number) => Math.sign(v) * Math.abs(v) ** p;
@@ -267,36 +268,63 @@ function about(g: THREE.BufferGeometry, hinge: THREE.Vector3) {
   return g.translate(-hinge.x, -hinge.y, -hinge.z);
 }
 
-function wing(m: AirframeMaterials): THREE.Mesh {
-  const half = WING.span / 2;
-  const chordAt = (z: number) => WING.rootChord + (WING.tipChord - WING.rootChord) * (z / half);
-  const leAt = (z: number) => WING.apexS + z * Math.tan(si('leSweep'));
-  const g = liftingSurface({
-    root: V(leAt(WING.rootZ), WING.yRoot, WING.rootZ), rootChord: chordAt(WING.rootZ),
-    tip: V(leAt(half), WING.yTip, half), tipChord: WING.tipChord,
-    tcRoot: WING.tcRoot, tcTip: WING.tcTip, normal: new THREE.Vector3(0, 1, 0), spanSteps: 16, chordSteps: 36,
-  });
-  // Incidence: tilt each section nose-up about its mid-chord (a shear, the same for small angles).
-  const p = g.getAttribute('position'), k = Math.tan(WING.incidence);
-  for (let i = 0; i < p.count; i++) {
-    const z = Math.abs(p.getZ(i)), mid = -(leAt(z) + chordAt(z) / 2);
-    p.setY(i, p.getY(i) + (p.getX(i) - mid) * k);
-  }
-  g.computeVertexNormals();
-  return new THREE.Mesh(g, m.paint);
+/**
+ * Wing, from the variant's planform (the B's is WING). A wing that folds is built as an inner panel
+ * and an outer panel on a hinge group at the fold line, so the outer panel can swing up about it.
+ */
+function wing(m: AirframeMaterials, sh: VariantShape): THREE.Object3D {
+  const w = sh.wing, half = w.span / 2;
+  const chordAt = (z: number) => w.rootChord + (w.tipChord - w.rootChord) * (z / half);
+  const leAt = (z: number) => w.apexS + z * Math.tan(si('leSweep'));
+  // Height and thickness run straight from the exposed root to the tip, as the surface lofts them.
+  const u = (z: number) => (z - WING.rootZ) / (half - WING.rootZ);
+  const yAt = (z: number) => WING.yRoot + (WING.yTip - WING.yRoot) * u(z);
+  const tcAt = (z: number) => WING.tcRoot + (WING.tcTip - WING.tcRoot) * u(z);
+  const piece = (z0: number, z1: number) => {
+    const g = liftingSurface({
+      root: V(leAt(z0), yAt(z0), z0), rootChord: chordAt(z0),
+      tip: V(leAt(z1), yAt(z1), z1), tipChord: chordAt(z1),
+      tcRoot: tcAt(z0), tcTip: tcAt(z1), normal: new THREE.Vector3(0, 1, 0),
+      spanSteps: Math.max(4, Math.round(16 * (z1 - z0) / (half - WING.rootZ))), chordSteps: 36,
+    });
+    // Incidence: tilt each section nose-up about its mid-chord (a shear, the same for small angles).
+    const p = g.getAttribute('position'), k = Math.tan(WING.incidence);
+    for (let i = 0; i < p.count; i++) {
+      const z = Math.abs(p.getZ(i)), mid = -(leAt(z) + chordAt(z) / 2);
+      p.setY(i, p.getY(i) + (p.getX(i) - mid) * k);
+    }
+    g.computeVertexNormals();
+    return g;
+  };
+  if (sh.foldZ === null) return new THREE.Mesh(piece(WING.rootZ, half), m.paint);
+  const f = sh.foldZ;
+  const group = new THREE.Group();
+  const inner = new THREE.Mesh(piece(WING.rootZ, f), m.paint);
+  inner.name = 'wingInner';
+  // Hinge axis: fore and aft along the fold line, at the chord plane.
+  const hinge = new THREE.Group();
+  hinge.name = 'wingFold';
+  hinge.position.set(0, yAt(f), f);
+  const outer = new THREE.Mesh(piece(f, half).translate(0, -yAt(f), -f), m.paint);
+  outer.name = 'wingOuter';
+  hinge.add(outer);
+  group.add(inner, hinge);
+  return group;
 }
 
-function htail(m: AirframeMaterials): THREE.Mesh {
-  const h = HTAIL;
+/** Stabilator; a variant's tip moves out along the leading edge to its span, keeping the dihedral. */
+function htail(m: AirframeMaterials, sh: VariantShape): THREE.Mesh {
+  const h = HTAIL, t = sh.tail;
+  const tipY = h.y + ((h.tipY - h.y) * (t.tipZ - h.rootZ)) / (h.tipZ - h.rootZ);
   return new THREE.Mesh(liftingSurface({
     root: V(h.rootLE, h.y, h.rootZ), rootChord: h.rootChord,
-    tip: V(h.tipLE, h.tipY, h.tipZ), tipChord: h.tipChord,
+    tip: V(t.tipLE, tipY, t.tipZ), tipChord: h.tipChord,
     tcRoot: h.tc, tcTip: h.tc * 0.8, normal: new THREE.Vector3(0, 1, 0),
   }), m.paint);
 }
 
-function vtail(m: AirframeMaterials): THREE.Mesh {
-  const t = VTAIL;
+function vtail(m: AirframeMaterials, span: number): THREE.Mesh {
+  const t = { ...VTAIL, span };
   const dir = new THREE.Vector3(0, Math.cos(t.cant), Math.sin(t.cant));
   const root = V(t.rootLE, t.rootY, t.rootZ);
   const tip = root.clone().addScaledVector(dir, t.span).add(new THREE.Vector3(-t.span * Math.tan(t.leSweep), 0, 0));
@@ -309,10 +337,12 @@ function vtail(m: AirframeMaterials): THREE.Mesh {
 }
 
 /** Tail boom: a lofted superellipse fairing from the aft fuselage to the tail tip (BOOM). */
-function boom(m: AirframeMaterials): THREE.Mesh {
-  const keys = (f: (r: (typeof BOOM)[number]) => number) => pchip(BOOM.map((r) => [r.s, f(r)]));
+function boom(m: AirframeMaterials, length: number): THREE.Mesh {
+  // A variant's booms stretch aft of the fins to its length (boomStation); the B's stay as fitted.
+  const at = (r: (typeof BOOM)[number]) => boomStation(r.s, length);
+  const keys = (f: (r: (typeof BOOM)[number]) => number) => pchip(BOOM.map((r) => [at(r), f(r)]));
   const zc = keys((r) => r.zc), a = keys((r) => r.a), yc = keys((r) => r.yc), b = keys((r) => r.b);
-  const s0 = BOOM[0].s, s1 = BOOM[BOOM.length - 1].s, N = 60, A = 48, e = 2 / BOOM_P;
+  const s0 = at(BOOM[0]), s1 = at(BOOM[BOOM.length - 1]), N = 60, A = 48, e = 2 / BOOM_P;
   const rings = Array.from({ length: N + 1 }, (_, i) => {
     const s = s0 + ((s1 - s0) * i) / N;
     return Array.from({ length: A }, (_, j) => {
@@ -465,6 +495,47 @@ function swivel(m: AirframeMaterials): { group: THREE.Group; parts: Swivel } {
   return { group, parts: { front, mid, rear, petals } };
 }
 
+/** The A's and C's fixed nozzle: the same duct and serrated petals as the B's, straight, with the exit
+ *  a little further aft (claim nozzleAC). Its groups stand in for the swivel's, which never turn. */
+function axialNozzle(m: AirframeMaterials): { group: THREE.Group; parts: Swivel } {
+  const n = DETAIL.nozzle, y = LAYOUT.nozzle.y;
+  const s0 = n.j1 - 0.45, s1 = n.j3 + 0.18, exit = LAYOUT.nozzle.s + VARIANT_DETAIL.nozzleLonger;
+  const group = new THREE.Group();
+  group.name = 'nozzle';
+  const duct = new THREE.Mesh(cutTube({ r0: n.r, r1: n.r * 0.95, len: s1 - s0 }), m.exhaust);
+  duct.name = 'nozzleDuct';
+  duct.position.set(-s0, y, 0);
+  const front = new THREE.Group(), mid = new THREE.Group(), rear = new THREE.Group();
+  rear.position.set(-s1, y, 0);
+  const petals = new THREE.Mesh(cutTube({
+    r0: n.r * 0.95, r1: n.exitDry, len: exit - s1, around: n.petals * 8,
+    backExtra: (phi) => 0.07 * Math.abs(((phi / (Math.PI * 2)) * n.petals) % 1 - 0.5) * 2,
+  }), m.exhaust);
+  petals.name = 'petals';
+  rear.add(petals);
+  group.add(duct, front, mid, rear);
+  return { group, parts: { front, mid, rear, petals } };
+}
+
+/** A smooth bump on the skin over (s0..s1) × (z ± hw), raised h at its middle: `dir` 1 on the top
+ *  surface, -1 under the belly. Used for the A's gun blister and the A's and C's tailhook hump. */
+function skinBump(s0: number, s1: number, z: number, hw: number, h: number, dir: 1 | -1, m: THREE.Material): THREE.Mesh {
+  const rows: THREE.Vector3[][] = [];
+  for (let i = 0; i <= 24; i++) {
+    const u = i / 24, s = s0 + (s1 - s0) * u;
+    // Long, low and faired: blunt ahead, tapering aft.
+    const along = u < 0.3 ? Math.sin((Math.PI / 2) * (u / 0.3)) ** 0.6 : Math.cos((Math.PI / 2) * ((u - 0.3) / 0.7)) ** 0.8;
+    rows.push(Array.from({ length: 17 }, (_, j) => {
+      const v = -1 + (2 * j) / 16, zz = z + v * hw;
+      const lift = h * Math.max(0, along) * (1 - v * v) ** 0.8 + 0.004;
+      return V(s, dir > 0 ? bodyTop(s, zz) + lift : bodyBottom(s, zz) - lift, zz);
+    }));
+  }
+  const g = loft(dir > 0 ? rows : rows.map((r) => [...r].reverse()), false);
+  g.computeVertexNormals();
+  return new THREE.Mesh(g, m);
+}
+
 export interface Airframe {
   root: THREE.Group;
   materials: AirframeMaterials;
@@ -478,15 +549,19 @@ export interface Airframe {
   setCanopy(t: number): void;
   /** 0 = weapons bay doors closed, 1 = fully open. */
   setBays(t: number): void;
+  /** 0 = wings spread, 1 = outer wings folded up (F-35C only; a no-op on the others). */
+  setFold(t: number): void;
+  variant: Variant;
   swivel: Swivel;
   cockpit: THREE.Group;
   bays: THREE.Group;
 }
 
-export function buildAirframe(materials: AirframeMaterials = defaultMaterials()): Airframe {
+export function buildAirframe(materials: AirframeMaterials = defaultMaterials(), variant: Variant = 'B'): Airframe {
   const m = materials;
+  const sh = variantShape(variant);
   const root = new THREE.Group();
-  root.name = 'F-35B';
+  root.name = `F-35${variant}`;
 
   const body = new THREE.Mesh(fuselage(), m.paint);
   body.name = 'fuselage';
@@ -505,42 +580,61 @@ export function buildAirframe(materials: AirframeMaterials = defaultMaterials())
     port.traverse((o) => { if (o !== port) { o.position.z *= -1; } });
     root.add(obj, port);
   };
-  pair(wing(m), 'wing');
-  pair(htail(m), 'stabilator');
-  pair(vtail(m), 'fin');
+  pair(wing(m, sh), 'wing');
+  pair(htail(m, sh), 'stabilator');
+  pair(vtail(m, sh.finSpan), 'fin');
   pair(inlet(m), 'inlet');
-  pair(boom(m), 'boom');
-
-  // Lift fan door: one panel on the spine, hinged at the aft edge.
-  const ld = DETAIL.liftDoor;
-  const ldHinge = V(ld.s1, bodyTop(ld.s1, 0), 0);
-  const liftDoor = new THREE.Group();
-  liftDoor.position.copy(ldHinge);
-  liftDoor.add(Object.assign(new THREE.Mesh(about(spinePanel(ld.s0, ld.s1, -ld.halfWidth, ld.halfWidth), ldHinge), m.panel), { name: 'doorPanel' }));
-  liftDoor.name = 'liftFanDoor';
-  root.add(liftDoor);
-
-  // Auxiliary inlet doors: two panels behind it, each hinged on its outboard edge.
-  const ad = DETAIL.auxDoor, a = LAYOUT.auxInlet;
-  const auxDoors: THREE.Group[] = [];
-  for (const side of [1, -1]) {
-    const zo = side * ad.halfWidth, zi = side * ad.gap;
-    const hinge = V((a.s0 + a.s1) / 2, bodyTop((a.s0 + a.s1) / 2, zo), zo);
-    const door = new THREE.Group();
-    door.position.copy(hinge);
-    door.add(Object.assign(new THREE.Mesh(about(spinePanel(a.s0, a.s1, Math.min(zi, zo), Math.max(zi, zo)), hinge), m.panel), { name: 'doorPanel' }));
-    door.userData.side = side;
-    door.name = side > 0 ? 'auxDoor-stbd' : 'auxDoor-port';
-    auxDoors.push(door);
-    root.add(door);
+  pair(boom(m, sh.length), 'boom');
+  // Wing fold hinges, one per side (the port one is the mirrored clone).
+  const folds: THREE.Group[] = [];
+  for (const side of ['stbd', 'port']) {
+    const f = root.getObjectByName(`wing-${side}`)?.getObjectByName('wingFold');
+    if (f instanceof THREE.Group) { f.name = `wingFold-${side}`; f.userData.side = side === 'stbd' ? 1 : -1; folds.push(f); }
+  }
+  if (sh.gun) {
+    const g = VARIANT_DETAIL.gun;
+    root.add(Object.assign(skinBump(g.s0, g.s1, g.z, g.hw, g.h, 1, m.paint), { name: 'gunBlister' }));
+  }
+  if (sh.hook) {
+    const k = VARIANT_DETAIL.hook;
+    root.add(Object.assign(skinBump(k.s0, k.s1, 0, k.hw, k.h, -1, m.paint), { name: 'hookHump' }));
   }
 
-  const sw = swivel(m);
+  // Lift fan door: one panel on the spine, hinged at the aft edge.
+  const ld = DETAIL.liftDoor, ad = DETAIL.auxDoor, a = LAYOUT.auxInlet;
+  const auxDoors: THREE.Group[] = [];
+  const liftDoor = new THREE.Group();
+  if (sh.liftFan) {
+    const ldHinge = V(ld.s1, bodyTop(ld.s1, 0), 0);
+    liftDoor.position.copy(ldHinge);
+    liftDoor.add(Object.assign(new THREE.Mesh(about(spinePanel(ld.s0, ld.s1, -ld.halfWidth, ld.halfWidth), ldHinge), m.panel), { name: 'doorPanel' }));
+    liftDoor.name = 'liftFanDoor';
+    root.add(liftDoor);
+
+    // Auxiliary inlet doors: two panels behind it, each hinged on its outboard edge.
+    for (const side of [1, -1]) {
+      const zo = side * ad.halfWidth, zi = side * ad.gap;
+      const hinge = V((a.s0 + a.s1) / 2, bodyTop((a.s0 + a.s1) / 2, zo), zo);
+      const door = new THREE.Group();
+      door.position.copy(hinge);
+      door.add(Object.assign(new THREE.Mesh(about(spinePanel(a.s0, a.s1, Math.min(zi, zo), Math.max(zi, zo)), hinge), m.panel), { name: 'doorPanel' }));
+      door.userData.side = side;
+      door.name = side > 0 ? 'auxDoor-stbd' : 'auxDoor-port';
+      auxDoors.push(door);
+      root.add(door);
+    }
+  }
+
+  const sw = sh.liftFan ? swivel(m) : axialNozzle(m);
   root.add(sw.group);
 
   const air: Airframe = {
-    root, materials: m, swivel: sw.parts, cockpit, bays: bays.group,
+    root, materials: m, swivel: sw.parts, cockpit, bays: bays.group, variant,
     setBays: bays.set,
+    setFold(t) {
+      const k = Math.max(0, Math.min(1, t));
+      for (const f of folds) f.rotation.x = -f.userData.side * VARIANT_DETAIL.foldAngle * k;
+    },
     setCanopy(t) { can.rotation.z = -DETAIL.cockpit.canopyOpen * Math.max(0, Math.min(1, t)); },
     setConversion(t) {
       const k = Math.max(0, Math.min(1, t));
@@ -548,6 +642,7 @@ export function buildAirframe(materials: AirframeMaterials = defaultMaterials())
       for (const d of auxDoors) d.rotation.x = d.userData.side * ad.open * k;
     },
     setNozzle(defl) {
+      if (!sh.liftFan) return;
       const q = swivelQuaternions(swivelAngles(defl));
       sw.parts.front.quaternion.copy(q.front);
       sw.parts.mid.quaternion.copy(q.mid);

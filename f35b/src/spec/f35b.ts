@@ -13,7 +13,7 @@ export interface Claim {
   grade: Grade;
   sources: string[];
   note?: string;
-  group: 'airframe' | 'engine' | 'lift' | 'materials' | 'paint' | 'systems' | 'cockpit' | 'weapons' | 'flight' | 'build';
+  group: 'airframe' | 'engine' | 'lift' | 'materials' | 'paint' | 'systems' | 'cockpit' | 'weapons' | 'flight' | 'build' | 'variants';
 }
 
 const FT = 0.3048, IN = 0.0254, LB = 0.45359237, LBF = 4.4482216, HP = 745.7, NMI = 1852, DEG = Math.PI / 180;
@@ -138,6 +138,51 @@ export const CLAIMS: Claim[] = [
   { id: 'flightLine', group: 'build', label: 'Coatings and flight line', shown: 'Stealth coatings, ground runs, then about three acceptance flights for an F-35B', grade: 'analyst', sources: ['twz-build', 'fg-2017-ramp'], note: 'Robots apply the coatings (FlightGlobal 2017). The War Zone gives about two acceptance flights for an F-35A and three for an F-35B.' },
   { id: 'faco', group: 'build', label: 'Final assembly lines', shown: 'Fort Worth, Texas; Cameri, Italy; Nagoya, Japan', grade: 'analyst', sources: ['twz-build'], note: 'Fort Worth is by far the largest; The War Zone (2024) gives Cameri about 15 jets a year and Nagoya under 10.' },
   { id: 'buildPaths', group: 'build', label: 'Build animation', shown: 'Order from the sources; the paths drawn are illustrative', grade: 'approx', sources: ['fitted'], note: 'The sources give the order, not the motion. Which way the engine goes in, and how the jigs hold the sections, are not shown in them: the jet is drawn held up on jigs until the flight line.' },
+
+  // Three variants. Figures from Lockheed's Fast Facts (January 2021), which lists the three side by
+  // side; the B's own figures above come from the same sheet. Lengths are kept from the feet figures,
+  // which carry more digits than the metres.
+  { id: 'lengthA', group: 'variants', label: 'F-35A length', si: 51.4 * FT, shown: '15.7 m (51.4 ft)', grade: 'official', sources: ['lm-fastfacts'] },
+  { id: 'lengthC', group: 'variants', label: 'F-35C length', si: 51.5 * FT, shown: '15.7 m (51.5 ft)', grade: 'official', sources: ['lm-fastfacts'] },
+  { id: 'spanA', group: 'variants', label: 'F-35A wingspan', si: 10.7, shown: '10.7 m (35 ft), the same wing as the B', grade: 'official', sources: ['lm-fastfacts', 'codeone-id'] },
+  { id: 'spanC', group: 'variants', label: 'F-35C wingspan', si: 13.1, shown: '13.1 m (43 ft)', grade: 'official', sources: ['lm-fastfacts'] },
+  { id: 'heightA', group: 'variants', label: 'F-35A height', si: 4.38, shown: '4.38 m (14.4 ft)', grade: 'official', sources: ['lm-fastfacts'] },
+  { id: 'heightC', group: 'variants', label: 'F-35C height', si: 4.48, shown: '4.48 m (14.7 ft)', grade: 'official', sources: ['lm-fastfacts'] },
+  { id: 'wingAreaA', group: 'variants', label: 'F-35A wing area', si: 42.7, shown: '42.7 m² (460 ft²)', grade: 'official', sources: ['lm-fastfacts'] },
+  { id: 'wingAreaC', group: 'variants', label: 'F-35C wing area', si: 62.1, shown: '62.1 m² (668 ft²)', grade: 'official', sources: ['lm-fastfacts', 'codeone'], note: 'About 45% more than the A and B. Code One (2008) gives the reason, low-speed handling for carrier landings, and says the sweep is the same.' },
+  { id: 'tailSpanA', group: 'variants', label: 'F-35A horizontal tail span', si: 6.86, shown: '6.86 m (22.5 ft)', grade: 'official', sources: ['lm-fastfacts'] },
+  {
+    id: 'tailSpan', group: 'variants', label: 'F-35B horizontal tail span', si: 6.65, shown: '6.65 m (21.8 ft)', grade: 'official', sources: ['lm-fastfacts'],
+    note: 'The three-view the B is fitted to draws its stabilators about 7.26 m across, 9% wider than this figure. The B keeps the drawn tails, which its silhouette test checks; the A and C tails are scaled from them by the published ratios, so the differences between the three are the published ones.',
+  },
+  { id: 'tailSpanC', group: 'variants', label: 'F-35C horizontal tail span', si: 8.02, shown: '8.02 m (26.3 ft)', grade: 'official', sources: ['lm-fastfacts', 'codeone'], note: 'Larger tails, like the larger wing, for low-speed control on the approach to a carrier.' },
+  { id: 'emptyMassA', group: 'variants', label: 'F-35A empty weight', si: 29300 * LB, shown: '13,290 kg (29,300 lb)', grade: 'official', sources: ['lm-fastfacts'] },
+  { id: 'emptyMassC', group: 'variants', label: 'F-35C empty weight', si: 34800 * LB, shown: '15,785 kg (34,800 lb)', grade: 'official', sources: ['lm-fastfacts'] },
+  { id: 'fuelA', group: 'variants', label: 'F-35A internal fuel', si: 18250 * LB, shown: '8,278 kg (18,250 lb)', grade: 'official', sources: ['lm-fastfacts'] },
+  { id: 'fuelC', group: 'variants', label: 'F-35C internal fuel', si: 19750 * LB, shown: '8,960 kg (19,750 lb)', grade: 'official', sources: ['lm-fastfacts'], note: 'The most of the three: the bigger wing holds more.' },
+  { id: 'payloadA', group: 'variants', label: 'F-35A weapons payload', si: 18000 * LB, shown: '8,160 kg (18,000 lb)', grade: 'official', sources: ['lm-fastfacts'] },
+  { id: 'payloadB', group: 'variants', label: 'F-35B weapons payload', si: 15000 * LB, shown: '6,800 kg (15,000 lb)', grade: 'official', sources: ['lm-fastfacts', 'codeone'], note: 'Code One (2008) gives the same split: the B’s bay stations take 1,000 lb stores where the A and C take 2,000 lb.' },
+  { id: 'payloadC', group: 'variants', label: 'F-35C weapons payload', si: 18000 * LB, shown: '8,160 kg (18,000 lb)', grade: 'official', sources: ['lm-fastfacts'] },
+  { id: 'gLimitA', group: 'variants', label: 'F-35A maximum g', si: 9, shown: '9.0 g', grade: 'official', sources: ['lm-fastfacts'] },
+  { id: 'gLimitC', group: 'variants', label: 'F-35C maximum g', si: 7.5, shown: '7.5 g', grade: 'official', sources: ['lm-fastfacts'] },
+  { id: 'rangeA', group: 'variants', label: 'F-35A range', si: 1200 * NMI, shown: 'more than 1,200 nmi (2,200 km), internal fuel', grade: 'official', sources: ['lm-fastfacts'], note: 'Flown to a US Air Force profile. Combat radius more than 590 nmi.' },
+  { id: 'rangeC', group: 'variants', label: 'F-35C range', si: 1200 * NMI, shown: 'more than 1,200 nmi (2,200 km), internal fuel', grade: 'official', sources: ['lm-fastfacts'], note: 'Flown to a US Navy profile. Combat radius more than 600 nmi.' },
+  { id: 'engineAC', group: 'variants', label: 'F-35A and C engine', shown: 'F135-PW-100: 40,000 lbf maximum, 25,000 lbf military; no vertical thrust', grade: 'official', sources: ['lm-fastfacts'], note: 'The B’s F135-PW-600 has the same ratings plus 40,500 lbf vertical, with the lift fan. Uninstalled ratings.' },
+  { id: 'speedAll', group: 'variants', label: 'Top speed, all three', shown: 'Mach 1.6, with a full internal weapons load', grade: 'official', sources: ['lm-fastfacts'] },
+  { id: 'gunA', group: 'variants', label: 'Internal gun', shown: 'F-35A only: a 25 mm GAU-22/A cannon under a blister on the upper left of the fuselage', grade: 'official', sources: ['lm-fastfacts', 'codeone-id'], note: 'The B and C have no internal gun. Rounds carried are not given in the sources used here.' },
+  { id: 'liftFanB', group: 'variants', label: 'Lift fan', shown: 'F-35B only: lift fan, auxiliary inlet, roll posts and swivel nozzle', grade: 'official', sources: ['codeone-id', 'rr-lift'], note: 'The A and C fill that space behind the cockpit with fuel. On the outside the B shows the lift-fan door and the auxiliary inlet doors on top, and a shorter canopy at the aft end.' },
+  { id: 'tailhook', group: 'variants', label: 'Tailhook', shown: 'F-35A and C: a hook stowed in a hump under the aft fuselage. The B has none', grade: 'official', sources: ['codeone-id'], note: 'The A’s hook catches runway barrier cables in an emergency; the C’s is a carrier arresting hook. Code One gives neither size.' },
+  { id: 'wingFold', group: 'variants', label: 'Folding wings', shown: 'F-35C only: the outer wing folds up for the carrier deck', grade: 'official', sources: ['codeone-id'] },
+  { id: 'controlSurfaces', group: 'variants', label: 'Wing control surfaces', shown: 'A and B: one flaperon per wing. C: an inboard flaperon and an outboard aileron', grade: 'official', sources: ['codeone-id'] },
+  { id: 'refuel', group: 'variants', label: 'Air refuelling', shown: 'F-35A: a boom receptacle on the spine. B and C: a probe on the right side of the forward fuselage', grade: 'official', sources: ['codeone', 'codeone-id'], note: 'The probe is not drawn here.' },
+  { id: 'noseGearC', group: 'variants', label: 'F-35C landing gear', shown: 'Sturdier, with two nose tyres and a catapult launch bar', grade: 'official', sources: ['codeone-id'], note: 'Not drawn differently here: the gear on all three models is the B’s.' },
+  { id: 'shared', group: 'variants', label: 'What is shared', shown: 'The fuselage shape, the cockpit and seat, the sensors and the F135 core', grade: 'analyst', sources: ['codeone', 'codeone-id', 'mb-us16e'], note: 'Code One (2008) says the design changes apply to all three variants, the vertical lift system aside. No commonality percentage is given in the sources used here, so none is shown.' },
+  {
+    id: 'variantFit', group: 'variants', label: 'A and C as drawn', shown: 'The B’s fitted shape, changed by the published differences', grade: 'approx', sources: ['fitted', 'lm-fastfacts', 'codeone'],
+    note: 'Span, wing area, tail span, height and length are the published figures. The C’s wing keeps the B’s sweeps and trailing edge, so the extra area comes from a longer chord and moves the leading edge forward; its planform is not published. The fold line, the A’s nozzle length, the gun blister and the hook hump are placed from photographs. The weapons bays, canopy and landing gear are the B’s on all three.',
+  },
+  { id: 'wingFoldLine', group: 'variants', label: 'F-35C fold line', shown: 'About 4.2 m out from the centreline', grade: 'approx', sources: ['fitted', 'codeone-id'], note: 'Placed from photographs of folded F-35Cs. The folded span is not in the sources used here.' },
+  { id: 'nozzleAC', group: 'variants', label: 'F-35A and C nozzle', shown: 'Straight, fixed and slightly longer than the B’s; no swivel', grade: 'official', sources: ['codeone'], note: 'How much longer is not published: drawn 0.25 m longer, from photographs.' },
 ];
 
 export const claim = (id: string): Claim => {

@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.5.0 (2026-12-10)
+
+Phase 7 of the F-35B brief, Three variants.
+
+- **A, B, C** view: the F-35A, F-35B and F-35C abreast on the apron, noses level, with a table of
+  the figures Lockheed publishes for all three (length, span, height, wing and tail span, weights,
+  fuel, weapons, g limit and range), each linked to its source. Below it, what only some of them
+  have: the A's internal gun and boom receptacle, the B's lift fan, the A's and C's tailhooks, and
+  the C's folding wings and ailerons. The C's wings fold and unfold.
+- The A and C are drawn as the B's fitted shape, changed by the published differences. Tests check
+  each one's length, span and height against the official figures to within 1.5%, the same bar as
+  the B, and check that its wing has the published span and area. The C's wing keeps the B's
+  sweeps and trailing edge. The A and C tails are scaled from the B's by the published tail-span
+  ratios.
+- New source: Code One's 2015 guide to telling the variants apart. The A and C figures come from
+  the Fast Facts sheet the B already cites. The three-view the B is fitted to draws its tails 9%
+  wider than Lockheed's figure, and the new tail-span claim says so.
+
 ## 0.4.0 (2026-12-10)
 
 Phase 6 of the F-35B brief, How it is built.
