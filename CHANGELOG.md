@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.6.0 (2026-12-10)
+
+Phase 8 of the F-35B brief, At sea.
+
+- **At sea** view: the F-35B on HMS Queen Elizabeth, with her ski-jump, or on USS America, a
+  flat-deck amphibious assault ship, out on open water. Pick a manoeuvre and fly it: a short
+  take-off (up the ramp, or off the flat bow), a vertical landing (hover alongside to port, move
+  sideways over the deck, sink onto the spot), or a rolling vertical landing, on Queen Elizabeth only.
+- Deck sizes from the Royal Navy (280 m by 70 m, a 6 m ski-jump) and the US Navy (844 ft by 106 ft).
+  The ramp's 12.5° and 200 ft come from Aviation Week. Tests check each deck's length and width,
+  and the ramp's height, exit angle and length.
+- The rolling landing touches down and stops where the US Navy's account of the first one, in
+  October 2018, says it did. That account gives yards, which would be longer than the ship, so the
+  figures are read as feet and the claim says so. The take-off runs, speeds, slopes and hover
+  heights are illustrative, and tests check the paths stay on the deck, leave the ramp at its angle
+  and stop where the source says.
+- Nine new sources from the Royal Navy, US Navy, NAVAIR, BAE Systems, Aviation Week and FlightGlobal;
+  27 new tests.
+
 ## 0.5.0 (2026-12-10)
 
 Phase 7 of the F-35B brief, Three variants.

@@ -61,12 +61,17 @@ including the War Thunder forum leaks. Where something isn't public, the app say
    maintenance system tracks, as far as it is published. No technical orders or maintenance manuals:
    those are export-controlled.
 
-Phases 1 to 7 are built as of 2026-12-10. The performance envelope is shown as not public: Lockheed
+Phases 1 to 8 are built as of 2026-12-10. The performance envelope is shown as not public: Lockheed
 publishes a top speed and a g limit, not the envelope itself. The Build view replaces the old Makers
 map: the published mate stations fix the spacing of the joints, and only the forward one is fitted.
 The variants view draws the A and C as the B's fit, changed by Lockheed's published figures. Their
 weapons bays, canopies and landing gear are still the B's, and the C's planform beyond its span and
-area is an approximation. Phases 8 and 9 are not started.
+area is an approximation. The At sea view puts the jet on HMS Queen Elizabeth and USS America at their published deck
+lengths and widths, with the ramp at its published height, angle and length; the America's deck is
+drawn at its waterline beam, because its flight deck width is not published. The take-off and landing
+profiles are illustrative, except where the jet touches down and stops on the rolling landing, from the
+US Navy's account of the first one (its yards read as feet). The rolling landing is offered on Queen
+Elizabeth only. Phase 9 is not started.
 
 Built beyond the phases: the F135 engine lab (`lab.html`), the F135 blueprints (`blueprints.html`),
 the part-by-part explorers for the jet and the engine (`aircraft.html`, `engine.html`), and the

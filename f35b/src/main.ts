@@ -26,6 +26,10 @@ import { ASSEMBLY_MAKER, type Assembly, type Maker } from './spec/geometry';
 import { css } from './view/maps';
 import { VARIANTS, ROLE, variantPanels, variantShape, type Variant } from './spec/variants';
 import type { Airframe } from './model/airframe';
+import { SHIP, SHIPS, type Ship } from './spec/sea';
+import { seaPose, seaTimes, type SeaPose } from './model/sea';
+import { buildShip, type ShipModel } from './model/ship';
+import { buildSea } from './view/sea';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#view')!;
 const stage = createStage(canvas);
@@ -120,7 +124,7 @@ function heatStreams(): HeatStream[] {
   plume.mesh.getWorldPosition(core.a);
   jetDir.set(-1, 0, 0).transformDirection(plume.mesh.matrixWorld);
   const r0 = DETAIL.nozzle.exitDry;
-  const hot = controls.view === 'outside' ? Math.min(1, 0.3 + 0.7 * state.throttle + 0.2 * state.afterburner) : 0;
+  const hot = controls.view === 'outside' || controls.view === 'sea' ? Math.min(1, 0.3 + 0.7 * state.throttle + 0.2 * state.afterburner) : 0;
   core.r0 = r0;
   for (const s of streams) s.strength = 0;
   core.strength = hot;
@@ -166,6 +170,8 @@ const VIEWS = {
   variants: { p: new THREE.Vector3(18, 10, 3), t: new THREE.Vector3(-8.5, 0, -0.6) },
   // High three-quarter, with room round the jet for the parts to fly out.
   teardown: { p: new THREE.Vector3(8.5, 10.5, 17), t: new THREE.Vector3(-7.8, 1.2, 0) },
+  // Set for the ship on entry (seaCamera); this is Queen Elizabeth's.
+  sea: { p: new THREE.Vector3(250, 150, -250), t: new THREE.Vector3(0, 0, 0) },
 };
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 /** The framings were set for a 1.6:1 open area; a taller area backs the camera off so the whole
@@ -180,6 +186,8 @@ const BUILD_HALF_WIDTH = 13;
  *  open area beside the sheet (narrower than the canvas on a desktop). */
 const VARIANTS_HALF_WIDTH = 20.5;
 function framed(view: keyof typeof VIEWS): THREE.Vector3 {
+  // The sea view's camera is set and fitted by seaCamera.
+  if (view === 'sea') return VIEWS.sea.p.clone();
   const v = VIEWS[view], p = fitted(v);
   if (view !== 'build' && view !== 'variants') return p;
   const cam = stage.camera;
@@ -191,7 +199,7 @@ function framed(view: keyof typeof VIEWS): THREE.Vector3 {
 let conv = 0, convTarget = 0;
 let canopy = 0, bayDoors = 0;
 let camTween: { p0: THREE.Vector3; t0: THREE.Vector3; p1: THREE.Vector3; t1: THREE.Vector3; u: number } | null = null;
-let controls: Controls = { mode: 'wing', power: 'idle', view: 'outside', bays: 'closed', air: 'dry', step: 'parts', fold: 'spread' };
+let controls: Controls = { mode: 'wing', power: 'idle', view: 'outside', bays: 'closed', air: 'dry', step: 'parts', fold: 'spread', ship: 'qe', man: 'sto' };
 function applyControls(c: Controls) {
   const prev = controls;
   controls = c;
@@ -202,14 +210,21 @@ function applyControls(c: Controls) {
     if (prev.view === 'teardown') leaveTeardown();
     if (prev.view === 'build') leaveBuild();
     if (prev.view === 'variants') leaveVariants();
+    if (prev.view === 'sea') leaveSea();
     setXray(c.view === 'engine' || c.view === 'sensors' || c.view === 'fuel');
     fuel.root.visible = c.view === 'fuel';
     if (c.view === 'teardown') enterTeardown();
     if (c.view === 'materials') setMap('materials');
     if (c.view === 'build') enterBuild();
     if (c.view === 'variants') enterVariants();
+    if (c.view === 'sea') enterSea();
     const v = VIEWS[c.view];
     camTween = { p0: stage.camera.position.clone(), t0: stage.controls.target.clone(), p1: framed(c.view), t1: v.t, u: reduced ? 1 : 0 };
+  } else if (c.view === 'sea' && (c.ship !== prev.ship || c.man !== prev.man)) {
+    // A new ship or manoeuvre: back to its start, framed by its own camera.
+    setShip(c.ship);
+    seaClock = null;
+    seaCamera(c.ship !== prev.ship ? 'overview' : 'chase');
   } else if (c.view === 'outside' && c.bays !== prev.bays) {
     // Opening the bays from the outside view moves the camera under the aircraft; closing goes back.
     const v = VIEWS[c.bays === 'open' ? 'bays' : 'outside'];
@@ -227,7 +242,10 @@ controls = {
   air: pick('air', ['dry', 'humid'] as const, 'dry'),
   step: pick('step', STEPS, 'parts'),
   fold: pick('fold', ['spread', 'folded'] as const, 'spread'),
+  ship: pick('ship', SHIPS, 'qe'),
+  man: pick('man', ['sto', 'vl', 'srvl'] as const, 'sto'),
 };
+if (!SHIP[controls.ship].manoeuvres.includes(controls.man)) controls.man = 'vl';
 /** Vertical landing clock, s, or null when the jet is parked. */
 let landing: number | null = null;
 // A spot on a tower beside the pad, above the hover, so the apron is behind the jet; the camera keeps turning to follow the jet.
@@ -496,13 +514,129 @@ function stepVariants(dt: number) {
     l.el.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%)`;
   }
 }
-const ui = buildUi(controls, applyControls, startLanding, playBuild);
+// At sea: the jet on HMS Queen Elizabeth or USS America, flying a short take-off, a vertical landing
+// on deck or a rolling vertical landing. The apron gives way to open water; the ships are built the
+// first time the view opens. The flight deck is at y = 0, where the apron was, with its bow at
+// BOW_X, so the jet's poses (src/model/sea.ts) map straight across: x = BOW_X − u.
+const BOW_X = 130;
+const seaGroup = new THREE.Group();
+seaGroup.name = 'at-sea';
+seaGroup.visible = false;
+stage.scene.add(seaGroup);
+const water = buildSea();
+seaGroup.add(water.mesh);
+const ships = new Map<Ship, ShipModel>();
+const apron = stage.scene.children.find((o) => o instanceof THREE.Mesh && o.geometry instanceof THREE.PlaneGeometry)!;
+let seaClock: number | null = null;
+let fogSaved: [number, number] = [0, 0];
+function setShip(k: Ship) {
+  for (const sk of SHIPS) {
+    if (sk === k && !ships.has(sk)) {
+      const m = buildShip(sk);
+      m.root.position.x = BOW_X;
+      seaGroup.add(m.root);
+      ships.set(sk, m);
+    }
+    const m = ships.get(sk);
+    if (m) m.root.visible = sk === k;
+  }
+  water.mesh.position.y = -SHIP[k].freeboard;
+}
+/** Deck coordinates to world. */
+const deckPoint = (u: number, y: number, z: number) => new THREE.Vector3(BOW_X - u, y, z);
+/** Cameras at sea. The overview frames the whole ship from high on the port bow; each manoeuvre's
+ *  chase camera stands where the jet passes close by, away from the sun's glare off the water, and
+ *  turns to follow it. */
+function seaCamera(kind: 'overview' | 'chase') {
+  const sp = SHIP[controls.ship];
+  let p: THREE.Vector3, t: THREE.Vector3;
+  if (kind === 'overview') {
+    t = deckPoint(sp.length * 0.48, 0, 0);
+    p = t.clone().add(new THREE.Vector3(sp.length * 0.62, sp.length * 0.42, -sp.length * 0.82));
+    // On a tall, narrow screen back off until the whole length fits across.
+    const cam = stage.camera, half = Math.atan(Math.tan((cam.fov * Math.PI) / 360) * Math.min(cam.aspect, openAspect));
+    const need = (sp.length * 0.62) / Math.tan(half), d = p.distanceTo(t);
+    if (d < need) p.sub(t).multiplyScalar(need / d).add(t);
+  } else {
+    const pose = seaPose(controls.ship, controls.man, 0);
+    t = deckPoint(pose.u, PIVOT.y + pose.y, pose.z);
+    if (controls.man === 'sto') p = deckPoint(-55, 24, sp.runwayZ - 55);
+    // Over the starboard quarter, behind the islands, with the sun behind: the jet comes alongside
+    // on the far side and crosses the deck toward the camera.
+    else if (controls.man === 'vl') p = deckPoint(sp.spot.u + 70, 42, sp.width / 2 + 40);
+    // Off the port quarter, by the stern, looking aft up the slope: the jet comes down toward the
+    // camera, crosses the stern below it and rolls away up the deck.
+    else p = deckPoint(sp.length + 10, 32, sp.runwayZ - 55);
+    const k = Math.min(2.2, Math.max(1, (1.6 / openAspect) ** 0.85));
+    p.sub(t).multiplyScalar(k).add(t);
+  }
+  camTween = { p0: stage.camera.position.clone(), t0: stage.controls.target.clone(), p1: p, t1: t, u: reduced ? 1 : 0 };
+  VIEWS.sea.p.copy(p);
+  VIEWS.sea.t.copy(t);
+}
+function enterSea() {
+  park();
+  setShip(controls.ship);
+  seaGroup.visible = true;
+  apron.visible = false;
+  stage.controls.maxDistance = 900;
+  const fog = stage.scene.fog as THREE.Fog;
+  fogSaved = [fog.near, fog.far];
+  fog.near = 900; fog.far = 3400;
+  seaClock = null;
+  applySea(seaPose(controls.ship, controls.man, 0), false);
+  seaCamera('overview');
+}
+function leaveSea() {
+  seaGroup.visible = false;
+  apron.visible = true;
+  stage.controls.maxDistance = 60;
+  const fog = stage.scene.fog as THREE.Fog;
+  [fog.near, fog.far] = fogSaved;
+  seaClock = null;
+  ui.setSea(null, false);
+  craft.position.copy(PIVOT);
+  craft.rotation.set(0, 0, 0);
+  stage.shadowAt(craft.position);
+  park();
+  convTarget = controls.mode === 'hover' ? SEQUENCE.total : 0;
+}
+/** Puts the jet in a pose at sea. Before the run starts the engine idles. */
+function applySea(p: SeaPose, flying: boolean) {
+  craft.position.copy(deckPoint(p.u, PIVOT.y + p.y, p.z));
+  craft.rotation.set(0, 0, p.pitch);
+  air.setConversion(p.conv.doors);
+  air.setNozzle(p.conv.nozzle);
+  state.liftFan = p.conv.liftFan;
+  state.throttle = flying ? p.throttle : POWER.idle[0];
+  state.afterburner = 0;
+  // The general step below leaves the conversion alone when it is not running.
+  conv = convTarget = p.conv.doors * SEQUENCE.total;
+  stage.shadowAt(craft.position);
+}
+function flySea() {
+  seaClock = 0;
+  ui.setSea(seaPose(controls.ship, controls.man, 0).phase, false);
+  seaCamera('chase');
+}
+function stepSea(dt: number) {
+  water.update(dt);
+  if (seaClock === null) { applySea(seaPose(controls.ship, controls.man, 0), false); return; }
+  const end = seaTimes(controls.ship, controls.man).end;
+  seaClock = Math.min(end, seaClock + dt);
+  const p = seaPose(controls.ship, controls.man, seaClock);
+  applySea(p, true);
+  if (!camTween) stage.controls.target.copy(craft.position);
+  else camTween.t1.copy(craft.position);
+  ui.setSea(p.phase, seaClock >= end);
+}
+const ui = buildUi(controls, applyControls, startLanding, playBuild, flySea);
 const notes = mountNotes({ canvas, camera: stage.camera, scene: stage.scene, root: craft, onEngine: () => ui.set({ view: 'engine' }), marks: () => ['outside', 'cockpit', 'engine'].includes(controls.view) });
 applyControls(controls);
 conv = convTarget - 1e-6; // a linked hover starts converted
 // The build view was once the Makers view: old links still open it.
 if (q.get('view') === 'makers') q.set('view', 'build');
-const startView = pick('view', ['outside', 'engine', 'cockpit', 'sensors', 'fuel', 'materials', 'build', 'variants', 'teardown'] as const, 'outside');
+const startView = pick('view', ['outside', 'engine', 'cockpit', 'sensors', 'fuel', 'materials', 'build', 'variants', 'sea', 'teardown'] as const, 'outside');
 
 // On wide screens the spec sheet sits on the right; frame the aircraft in the space left of it.
 const sheetEl = document.getElementById('sheet')!;
@@ -523,6 +657,7 @@ if (startView !== 'outside') {
   camTween = null;
   stage.camera.position.copy(framed(startView));
   stage.controls.target.copy(VIEWS[startView].t);
+  if (startView === 'sea') { camTween = null; stage.camera.position.copy(VIEWS.sea.p); stage.controls.target.copy(VIEWS.sea.t); }
   if (startView === 'cockpit') canopy = 1;
 }
 const cam = q.get('cam')?.split(',').map(Number);
@@ -536,7 +671,7 @@ stage.render();
 // Exposed for checks from the browser console; the view never writes model state through it.
 Object.assign(window, {
   lightning: {
-    stage, air, power, state, vapour, fuel, setXray, setMap, applyBuild, ui, lineup, get lineupJets() { return lineupJets; }, startLanding, shimmer, heatStreams, notes, parts, explode, teardown,
+    stage, air, power, state, vapour, fuel, setXray, setMap, applyBuild, ui, lineup, get lineupJets() { return lineupJets; }, seaGroup, flySea, get seaClock() { return seaClock; }, startLanding, shimmer, heatStreams, notes, parts, explode, teardown,
     /** Jump the landing clock, s (dev checks). */
     landAt(t: number) { landing = t; tick(0); stage.render(); },
     /** Advance the animation by hand (the loop pauses while the page is hidden). */
@@ -615,6 +750,7 @@ function tick(dt: number) {
     shimmer.update(dt, stage.camera, bufSize, heatStreams());
     return;
   }
+  if (controls.view === 'sea') stepSea(dt);
   // Conversion clock runs forward to hover and backward to wing-borne flight.
   if (conv !== convTarget) {
     conv = convTarget > conv ? Math.min(convTarget, conv + dt) : Math.max(convTarget, conv - dt);
