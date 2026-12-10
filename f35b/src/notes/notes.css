@@ -2,8 +2,8 @@
 
 /* Buttons */
 .btn {
-  font: inherit; font-size: 13px; font-weight: 600; color: var(--ink); background: transparent; text-decoration: none;
-  border: 1px solid var(--ink); border-radius: 3px; padding: 5px 10px; cursor: pointer; display: inline-block;
+  font: inherit; font-size: 13px; font-weight: 600; color: var(--ink); background: var(--track); text-decoration: none;
+  border: 0; border-radius: 999px; padding: 6px 13px; cursor: pointer; display: inline-block;
 }
 .btn:hover { background: var(--hover); }
 .btn-primary { background: var(--ink); color: var(--sheet-solid); }
@@ -45,7 +45,7 @@
 .empty { font-size: 13px; color: var(--ink-2); }
 
 /* In the viewer the notebook sits at the foot of the spec sheet. */
-.notes-section { margin-top: 26px; border-top: 2px solid var(--ink); padding-top: 12px; }
+.notes-section { margin-top: 30px; border-top: 1px solid var(--rule-strong); padding-top: 14px; }
 .notes-section .hint, .pick-line { font-size: 12.5px; color: var(--ink-2); margin: 6px 0; }
 .pick-line { font-weight: 600; color: var(--ink); }
 

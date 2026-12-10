@@ -228,8 +228,11 @@ export function buildUi(initial: Controls, onChange: (c: Controls) => void, onLa
   });
   const land = el('button', { class: 'land', type: 'button' }, 'Fly a vertical landing');
   land.addEventListener('click', onLand);
-  const dock = el('div', { class: 'dock' }, mode.fs, power.fs, view.fs, bays.fs, air.fs, step.fs, fold.fs, ship.fs, man.fs, land, readout, toggle);
-  document.body.append(sh, dock);
+  // View is the main navigation, so it sits on its own strip at the top; the dock below keeps the
+  // controls of the open view and the readout.
+  view.fs.classList.add('views');
+  const dock = el('div', { class: 'dock' }, mode.fs, power.fs, bays.fs, air.fs, step.fs, fold.fs, ship.fs, man.fs, land, readout, toggle);
+  document.body.append(view.fs, sh, dock);
 
   function openClaim(id: string) {
     const d = document.getElementById(`claim-${id}`) as HTMLDetailsElement;

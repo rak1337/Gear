@@ -85,12 +85,17 @@ export function mountTeardown(o: {
   outline.visible = false;
   o.scene.add(outline);
 
-  // Keep the panel clear of the dock below it.
-  const dock = document.querySelector<HTMLElement>('.dock');
+  // Keep the panel clear of the dock below it. The dock is built after this panel, so look it up
+  // when needed, and watch it: it changes height as fonts load and as the views change what it holds.
+  let watched: HTMLElement | null = null;
   const fit = () => {
+    const dock = document.querySelector<HTMLElement>('.dock');
+    if (dock && dock !== watched && typeof ResizeObserver === 'function') { watched = dock; new ResizeObserver(fit).observe(dock); }
     if (!shown || !dock) return;
     const wide = innerWidth > 760;
-    panel.style.maxHeight = wide ? `${Math.max(220, dock.getBoundingClientRect().top - 32)}px` : '';
+    // From layout, not the box on screen: the dock may still be sliding in.
+    const dockTop = innerHeight - parseFloat(getComputedStyle(dock).bottom) - dock.offsetHeight;
+    panel.style.maxHeight = wide ? `${Math.max(220, dockTop - panel.offsetTop - 16)}px` : '';
   };
   addEventListener('resize', fit);
 
