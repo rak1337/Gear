@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.7.0 (2026-12-10)
 
 A new look for the F-35B viewer and its sibling pages: the flight line at last light.
 
