@@ -47,13 +47,13 @@ export function mountNotes(o: { canvas: HTMLCanvasElement; camera: THREE.Camera;
   const book = notebook({
     store,
     part: () => picked,
-    labHref: (n) => `lab.html#note=${encodeURIComponent(n.id)}`,
+    labHref: (n) => `lab#note=${encodeURIComponent(n.id)}`,
     focus: (p) => { if (p.where === 'engine') o.onEngine(); },
   });
 
   const pickLine = document.createElement('p');
   pickLine.className = 'pick-line';
-  const lab = Object.assign(document.createElement('a'), { href: 'lab.html', className: 'btn', textContent: 'Open the engine lab' });
+  const lab = Object.assign(document.createElement('a'), { href: 'lab', className: 'btn', textContent: 'Open the engine lab' });
   const section = document.createElement('section');
   section.id = 'notes';
   section.className = 'notes-section';
@@ -73,7 +73,7 @@ export function mountNotes(o: { canvas: HTMLCanvasElement; camera: THREE.Camera;
   const links = Object.assign(document.createElement('nav'), { className: 'dock-links' });
   links.setAttribute('aria-label', 'Notes, other pages and theme');
   const link = (href: string, text: string) => Object.assign(document.createElement('a'), { href, className: 'land lab-link', textContent: text });
-  links.append(btn, link('lab.html', 'Engine lab'), link('blueprints.html', 'Blueprints'), link('aircraft.html', 'Studio explorer'), themeButton('land'));
+  links.append(btn, link('lab', 'Engine lab'), link('blueprints', 'Blueprints'), link('aircraft', 'Studio explorer'), themeButton('land'));
   const dock = document.querySelector('.dock')!;
   dock.insertBefore(links, dock.querySelector('.sheet-toggle'));
   label();

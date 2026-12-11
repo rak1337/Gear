@@ -10,25 +10,53 @@ export const LOW_END =
 
 const quarter = (x: number) => Math.round(x * 4) / 4;
 
-/** Calls `apply` with a starting pixel ratio now; feed the returned function each frame's time in ms. */
-export function adaptivePixelRatio(apply: (pr: number) => void): (frameMs: number) => void {
+/**
+ * Quality that follows the measured frame rate, checked about once a second. Too slow: the pixel ratio
+ * comes down to 1, then the `cuts` are made one by one (most costly first), then the ratio goes below 1.
+ * Plenty of room: the same ladder climbs back. A machine that keeps up at full quality is unchanged.
+ * Feed the returned function each frame's time in ms.
+ */
+export function adaptiveQuality(setRatio: (pr: number) => void, cuts: ((cut: boolean) => void)[] = []): (frameMs: number) => void {
   const max = Math.min(window.devicePixelRatio || 1, 2);
-  const min = Math.min(1, max);
-  let pr = LOW_END ? Math.min(max, 1.5) : max;
-  apply(pr);
+  const floor = Math.min(0.6, max), one = Math.min(1, max);
+  let pr = LOW_END ? Math.min(max, 1.5) : max, made = 0;
+  setRatio(pr);
   let frames = 0, spent = 0, roomy = 0, settle = 2; // skip the first windows: shader compiles and uploads
-  const set = (v: number) => { v = Math.min(max, Math.max(min, quarter(v))); if (v !== pr) { pr = v; apply(pr); } };
+  const ratio = (v: number) => { v = Math.min(max, Math.max(floor, quarter(v))); if (v !== pr) { pr = v; setRatio(pr); return true; } return false; };
+  const down = (far: boolean) => {
+    if (pr > one) return ratio(far ? Math.max(one, pr * 0.7) : pr - 0.25) || true;
+    if (made < cuts.length) { cuts[made++](true); if (far && made < cuts.length) cuts[made++](true); return true; }
+    return ratio(pr - (far ? 0.2 : 0.1));
+  };
+  const up = () => {
+    if (pr < one) return ratio(pr + 0.1);
+    if (made > 0) { cuts[--made](false); return true; }
+    return ratio(pr + 0.25);
+  };
+  // Coming back from a hidden tab gives one huge gap that says nothing about steady cost.
+  let away = false;
+  document.addEventListener('visibilitychange', () => { if (document.hidden) away = true; });
   return (ms: number) => {
-    if (!(ms > 0) || ms > 1000) return; // a tab switch or a stall says nothing about steady cost
-    frames++; spent += ms;
-    if (spent < 1000 || frames < 4) return;
+    if (away) { away = false; return; }
+    if (!(ms > 0)) return;
+    frames++; spent += Math.min(ms, 2000);
+    if (spent < 1000 || frames < 2) return;
     const avg = spent / frames;
     frames = spent = 0;
-    if (settle > 0) { settle--; return; }
-    // Cost scales with pixels (pr²), so a frame twice too slow wants about 1/√2 the ratio.
-    if (avg > 40) { set(pr * Math.sqrt(18 / avg)); roomy = 0; }
-    else if (avg > 22) { set(pr - 0.25); roomy = 0; }
-    else if (avg < 12 && pr < max) { if (++roomy >= 3) { set(pr + 0.25); roomy = 0; } }
+    if (settle > 0) { settle--; if (avg < 120) return; } // a hopeless device doesn't wait out the settling
+    if (avg > 120) { // nowhere near: everything off at once, then keep trimming pixels each check
+      if (pr > one) ratio(one);
+      while (made < cuts.length) cuts[made++](true);
+      ratio(pr * Math.sqrt(40 / avg));
+      roomy = 0;
+    } else if (avg > 40) { down(true); roomy = 0; }
+    else if (avg > 22) { down(false); roomy = 0; }
+    else if (avg < 12) { if (++roomy >= 3) { up(); roomy = 0; } }
     else roomy = 0;
   };
+}
+
+/** Pixel ratio only (views with no costly effects to drop). */
+export function adaptivePixelRatio(apply: (pr: number) => void): (frameMs: number) => void {
+  return adaptiveQuality(apply);
 }

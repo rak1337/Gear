@@ -3,7 +3,7 @@
 
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { LOW_END, adaptivePixelRatio } from '../view/quality';
+import { LOW_END, adaptiveQuality } from '../view/quality';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { bladeGeometry, type Stage } from '../model/engine';
 import type { Layout, Row } from './hardware';
@@ -300,9 +300,9 @@ function build(l: Layout, mats: Mats): Built {
 }
 
 export function createLabScene(canvas: HTMLCanvasElement): LabScene {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
-  const quality = adaptivePixelRatio((pr) => renderer.setPixelRatio(pr));
-  let lastFrame = 0;
+  // Weaker devices skip multisampling (it can't be changed once the context exists).
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: !LOW_END, alpha: true, powerPreference: 'high-performance' });
+  let lastFrame = 0, shadowEvery = 1, shadowTick = 0;
   renderer.toneMapping = THREE.AgXToneMapping;
   renderer.toneMappingExposure = 1.15;
   renderer.localClippingEnabled = true;
@@ -320,6 +320,12 @@ export function createLabScene(canvas: HTMLCanvasElement): LabScene {
   Object.assign(key.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4, near: 0.5, far: 20 });
   key.shadow.bias = -0.0003;
   scene.add(key);
+  // Too slow: a smaller, harder shadow, then one redrawn every fourth frame, then fewer pixels.
+  const fullShadow = key.shadow.mapSize.x;
+  const quality = adaptiveQuality((pr) => renderer.setPixelRatio(pr), [
+    (cut) => { key.shadow.mapSize.setScalar(cut ? 512 : fullShadow); renderer.shadowMap.type = cut ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap; key.shadow.map?.dispose(); key.shadow.map = null; },
+    (cut) => { shadowEvery = cut ? 4 : 1; renderer.shadowMap.autoUpdate = !cut; },
+  ]);
 
   const camera = new THREE.PerspectiveCamera(30, 1, 0.05, 200);
   const controls = new OrbitControls(camera, canvas);
@@ -451,6 +457,7 @@ export function createLabScene(canvas: HTMLCanvasElement): LabScene {
         for (const r of built.rotors) r.m.rotation.x = r.spool === 'lp' ? lp : hp;
       }
       controls.update();
+      if (shadowEvery > 1 && shadowTick++ % shadowEvery === 0) renderer.shadowMap.needsUpdate = true;
       renderer.render(scene, camera);
     },
   };
