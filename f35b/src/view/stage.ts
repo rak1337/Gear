@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { Sky } from 'three/examples/jsm/objects/Sky.js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { LOW_END, adaptivePixelRatio } from './quality';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
@@ -115,7 +116,6 @@ function markings(): THREE.Group {
 
 export function createStage(canvas: HTMLCanvasElement): Stage {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   // Neutral keeps the paint's own grey and the sky's blue; AgX washed both toward beige.
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.toneMappingExposure = 0.62;
@@ -162,7 +162,7 @@ export function createStage(canvas: HTMLCanvasElement): Stage {
   sun.position.copy(sunDir).multiplyScalar(40).add(new THREE.Vector3(-7.8, 0, 0));
   sun.target.position.set(-7.8, 0, 0);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(4096, 4096);
+  sun.shadow.mapSize.setScalar(LOW_END ? 2048 : 4096);
   const sc = sun.shadow.camera;
   sc.left = -16; sc.right = 16; sc.top = 16; sc.bottom = -16; sc.near = 1; sc.far = 90;
   sun.shadow.bias = -0.0002;
@@ -199,7 +199,7 @@ export function createStage(canvas: HTMLCanvasElement): Stage {
   controls.maxPolarAngle = THREE.MathUtils.degToRad(115);
   controls.update();
 
-  const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
+  const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: LOW_END ? 2 : 4 });
   target.depthTexture = new THREE.DepthTexture(1, 1);
   const composer = new EffectComposer(renderer, target);
   composer.addPass(new RenderPass(scene, camera));
@@ -228,6 +228,9 @@ export function createStage(canvas: HTMLCanvasElement): Stage {
     camera.updateProjectionMatrix();
   };
   resize();
+  // Pixel ratio follows the frame time (see quality.ts); the composer keeps its own copy of it.
+  const quality = adaptivePixelRatio((pr) => { renderer.setPixelRatio(pr); composer.setPixelRatio(pr); resize(); });
+  let lastFrame = 0;
 
   return {
     renderer, scene, camera, controls, sun, resize,
@@ -241,6 +244,7 @@ export function createStage(canvas: HTMLCanvasElement): Stage {
       sun.position.copy(sunDir).multiplyScalar(40).add(p);
     },
     render() {
+      const now = performance.now(); if (lastFrame) quality(now - lastFrame); lastFrame = now;
       controls.update();
       if (camera.position.y < 0.25) camera.position.y = 0.25;
       composer.render();

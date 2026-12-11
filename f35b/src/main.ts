@@ -865,7 +865,10 @@ function tick(dt: number) {
   stage.renderer.getDrawingBufferSize(bufSize);
   shimmer.update(dt, stage.camera, bufSize, heatStreams());
 }
-stage.renderer.setAnimationLoop(() => {
+// Compile the scene's shaders in parallel before the first frame (KHR_parallel_shader_compile where the
+// browser has it), instead of one by one inside the first render, which froze the page for seconds.
+const start = () => stage.renderer.setAnimationLoop(() => {
   tick(Math.min(clock.getDelta(), 0.05));
   stage.render();
 });
+stage.renderer.compileAsync(stage.scene, stage.camera).then(start, start);

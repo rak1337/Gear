@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.9.1 (2026-12-11)
+
+Smoother on phones, tablets and older laptops. Nothing changes on a machine that already keeps up.
+
+- The 3D views pick their resolution from the frame rate, checked about once a second: far too
+  slow drops straight to a lower pixel ratio, a little slow steps down a quarter, and plenty of room
+  steps back up. Phones, tablets and low-core machines start one step down.
+- The F-35B compiles its shaders in parallel before the first frame instead of inside it, which
+  had frozen the page for seconds on load.
+- On those devices the F-35B's sun shadow map is 2048 instead of 4096 and its anti-aliasing takes
+  2 samples instead of 4; the engine lab and explorer use 1024 shadow maps.
+
 ## 0.9.0 (2026-12-10)
 
 A new look for the drone simulator: a colour plate on the test range.
