@@ -49,7 +49,7 @@ mountExplorer({
   figures: (p) => (p.figs ?? []).map(claim).map((c) => ({ label: c.label, value: c.shown, grade: c.grade, how: c.note })),
   more: 'more on the spec sheet',
   // The engine in the jet is drawn coarse; the engine explorer has every blade, bolt and roller.
-  links: (p) => (p.id.startsWith('jet/propulsion/f135') ? [{ label: 'Every bolt of the F135', href: 'engine.html' }] : []),
+  links: (p) => (p.id.startsWith('jet/propulsion/f135') ? [{ label: 'Every bolt of the F135', href: 'engine' }] : []),
 });
 
 // Theme switch at the end of the page links.

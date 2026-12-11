@@ -11,6 +11,9 @@ import { F135, TWO_GAMMA } from '../spec/cycle';
 import { NoteStore, browserStorage, type PartRef } from '../notes/store';
 import { notebook } from '../notes/panel';
 
+// Let the browser paint the page (and its loading screen) before the heavy build below.
+await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
+
 const GASES = { variable: variableGas(), twoGamma: constantGas(TWO_GAMMA.cold, TWO_GAMMA.hot) };
 const state: LabState = { inputs: F135(), preset: 'f135', gas: 'variable' };
 let result: CycleResult = runCycle(state.inputs, { gas: GASES[state.gas] });

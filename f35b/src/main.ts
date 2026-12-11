@@ -33,6 +33,9 @@ import { buildSea } from './view/sea';
 import { buildUpkeep } from './view/upkeep';
 import { ENGINE_STEPS, TASKS, type Task } from './spec/upkeep';
 
+// Let the browser paint the page (and its loading screen) before the heavy build below.
+await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
+
 const canvas = document.querySelector<HTMLCanvasElement>('#view')!;
 const stage = createStage(canvas);
 // Paint: close to FS 36170 (see the 'paint' claim). Door panels carry the same paint.
@@ -871,4 +874,5 @@ const start = () => stage.renderer.setAnimationLoop(() => {
   tick(Math.min(clock.getDelta(), 0.05));
   stage.render();
 });
-stage.renderer.compileAsync(stage.scene, stage.camera).then(start, start);
+const unboot = () => { const b = document.getElementById('boot'); if (!b) return; b.classList.add('gone'); setTimeout(() => b.remove(), 600); };
+stage.renderer.compileAsync(stage.scene, stage.camera).then(start, start).finally(() => requestAnimationFrame(() => requestAnimationFrame(unboot)));

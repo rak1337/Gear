@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { Sky } from 'three/examples/jsm/objects/Sky.js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { LOW_END, adaptivePixelRatio } from './quality';
+import { LOW_END, adaptiveQuality } from './quality';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
@@ -228,8 +228,25 @@ export function createStage(canvas: HTMLCanvasElement): Stage {
     camera.updateProjectionMatrix();
   };
   resize();
-  // Pixel ratio follows the frame time (see quality.ts); the composer keeps its own copy of it.
-  const quality = adaptivePixelRatio((pr) => { renderer.setPixelRatio(pr); composer.setPixelRatio(pr); resize(); });
+  // Quality follows the frame time (see quality.ts); the composer keeps its own copy of the pixel ratio.
+  // On a device that can't keep up, the costliest work goes first: the bloom, then multisampling, then
+  // the size and softness of the shadow map, and last how often the shadow is redrawn.
+  const fullShadow = sun.shadow.mapSize.x;
+  const shadowSize = (n: number, soft: boolean) => {
+    sun.shadow.mapSize.setScalar(n);
+    renderer.shadowMap.type = soft ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
+    sun.shadow.map?.dispose(); sun.shadow.map = null; // rebuilt at the new size on the next frame
+  };
+  const msaa = (n: number) => {
+    for (const t of [composer.renderTarget1, composer.renderTarget2]) { t.samples = n; t.dispose(); }
+  };
+  let shadowEvery = 1, frame = 0;
+  const quality = adaptiveQuality((pr) => { renderer.setPixelRatio(pr); composer.setPixelRatio(pr); resize(); }, [
+    (cut) => { bloom.enabled = !cut; },
+    (cut) => msaa(cut ? 0 : LOW_END ? 2 : 4),
+    (cut) => shadowSize(cut ? 1024 : fullShadow, !cut),
+    (cut) => { shadowEvery = cut ? 4 : 1; renderer.shadowMap.autoUpdate = !cut; },
+  ]);
   let lastFrame = 0;
 
   return {
@@ -247,6 +264,7 @@ export function createStage(canvas: HTMLCanvasElement): Stage {
       const now = performance.now(); if (lastFrame) quality(now - lastFrame); lastFrame = now;
       controls.update();
       if (camera.position.y < 0.25) camera.position.y = 0.25;
+      if (shadowEvery > 1 && frame++ % shadowEvery === 0) renderer.shadowMap.needsUpdate = true;
       composer.render();
     },
   };

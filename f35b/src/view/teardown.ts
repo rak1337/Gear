@@ -128,7 +128,7 @@ export function mountTeardown(o: {
       sel !== x.root ? button(x.isolated === sel ? 'Show the rest' : 'Isolate', () => { x.isolate(x.isolated === sel ? null : sel); render(); }, 'td-btn', 'I') : '',
       sel !== x.root ? button(hiddenSel ? 'Unhide' : 'Hide', () => { if (hiddenSel) x.unhide(sel); else hide(sel); }, 'td-btn', 'H') : '',
       button('Frame', () => o.frame(x.box(sel)), 'td-btn', 'F'),
-      el('a', { class: 'td-btn td-studio', href: `aircraft.html${partHash.write(sel.id)}`, title: 'The same part in the studio explorer' }, 'Open in studio'),
+      el('a', { class: 'td-btn td-studio', href: `aircraft${partHash.write(sel.id)}`, title: 'The same part in the studio explorer' }, 'Open in studio'),
     );
     if (broken) {
       listHead.textContent = 'Parts';

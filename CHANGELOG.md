@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.9.2 (2026-12-12)
+
+Much faster on weaker machines, and fresh pictures. Nothing changes on a machine that already keeps up.
+
+- The F-35B viewer and the engine lab show their page at once (a loading screen on the viewer)
+  instead of after the aircraft is built: first paint went from about 5 s to 0.25 s on a software GPU.
+- Quality follows the frame rate as a ladder: the pixel ratio comes down to 1, then the viewer drops
+  its bloom, then multisampling, then the shadow map's size and softness, then redraws the shadow
+  every fourth frame, and last goes below a pixel ratio of 1. It climbs back when there is room.
+  A device far too slow takes all the steps at once. On a software GPU the viewer went from 0.8 to
+  5 frames a second and the engine lab from 2.3 to 13.
+- Very slow frames are no longer ignored as stalls; only the gap after a hidden tab is.
+- Links go straight to the pages (/f35b/lab, not lab.html), which skips a redirect.
+- New screenshots on the landing page, from the current viewer, lab, blueprints and drone.
+
 ## 0.9.1 (2026-12-11)
 
 Smoother on phones, tablets and older laptops. Nothing changes on a machine that already keeps up.
