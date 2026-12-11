@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { isDark } from '../view/theme';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { LOW_END } from '../view/quality';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { leaves, spoolOf, systemOf, walkParts, type Mat, type Part, type System } from './tree';
 import { offsets, restBoxes, spreads } from './explode';
@@ -158,7 +159,7 @@ export class EngineScene {
     const rates = o.rates ?? { lp: 1, hp: 1 };
     this.studio = { ...studio(), ...o.mats };
     const r = (this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true }));
-    r.setPixelRatio(Math.min(devicePixelRatio, 2));
+    r.setPixelRatio(Math.min(devicePixelRatio, LOW_END ? 1.5 : 2));
     r.toneMapping = THREE.ACESFilmicToneMapping;
     r.toneMappingExposure = 1.05;
     r.shadowMap.enabled = true;
@@ -172,7 +173,7 @@ export class EngineScene {
     this.key = new THREE.DirectionalLight(0xffffff, 1.6);
     this.key.position.set(-1.2, 4, 2);
     this.key.castShadow = true;
-    this.key.shadow.mapSize.set(2048, 2048);
+    this.key.shadow.mapSize.setScalar(LOW_END ? 1024 : 2048);
     Object.assign(this.key.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6, near: 0.5, far: 16 });
     this.key.shadow.radius = 6;
     this.key.shadow.bias = -0.0004;

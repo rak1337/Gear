@@ -3,6 +3,7 @@
 
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { LOW_END, adaptivePixelRatio } from '../view/quality';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { bladeGeometry, type Stage } from '../model/engine';
 import type { Layout, Row } from './hardware';
@@ -300,7 +301,8 @@ function build(l: Layout, mats: Mats): Built {
 
 export function createLabScene(canvas: HTMLCanvasElement): LabScene {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  const quality = adaptivePixelRatio((pr) => renderer.setPixelRatio(pr));
+  let lastFrame = 0;
   renderer.toneMapping = THREE.AgXToneMapping;
   renderer.toneMappingExposure = 1.15;
   renderer.localClippingEnabled = true;
@@ -314,7 +316,7 @@ export function createLabScene(canvas: HTMLCanvasElement): LabScene {
   const key = new THREE.DirectionalLight(0xfff4e6, 1.6);
   key.position.set(2, 6, -5);
   key.castShadow = true;
-  key.shadow.mapSize.set(2048, 2048);
+  key.shadow.mapSize.setScalar(LOW_END ? 1024 : 2048);
   Object.assign(key.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4, near: 0.5, far: 20 });
   key.shadow.bias = -0.0003;
   scene.add(key);
@@ -443,6 +445,7 @@ export function createLabScene(canvas: HTMLCanvasElement): LabScene {
     setInset(l, rr, b) { insetL = l; insetR = rr; insetB = b; resize(); },
     resize,
     tick(dt) {
+      const now = performance.now(); if (lastFrame) quality(now - lastFrame); lastFrame = now;
       if (built && spin) {
         lp += dt * 2.2; hp += dt * 3.6;
         for (const r of built.rotors) r.m.rotation.x = r.spool === 'lp' ? lp : hp;

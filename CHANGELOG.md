@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.9.1 (2026-12-11)
+
+Smoother on phones, tablets and older laptops. Nothing changes on a machine that already keeps up.
+
+- The 3D views pick their resolution from the frame time: they step the pixel ratio down a quarter
+  at a time when frames run long, and back up when there is room. Phones, tablets and low-core
+  machines start one step down.
+- On those devices the F-35B's sun shadow map is 2048 instead of 4096 and its anti-aliasing takes
+  2 samples instead of 4; the engine lab and explorer use 1024 shadow maps.
+
 ## 0.9.0 (2026-12-10)
 
 A new look for the drone simulator: a colour plate on the test range.

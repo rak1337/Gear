@@ -32,6 +32,7 @@ import { Recorder } from './recorder';
 import { Stage, VIEW_LABEL, type ViewName } from './scene';
 import { TouchSticks } from './touch';
 import { WorldView } from './world3d';
+import { adaptivePixelRatio } from './quality';
 
 THREE.Object3D.DEFAULT_UP.set(0, 0, 1);
 
@@ -43,7 +44,8 @@ const viewport = $('viewport');
 // Transparent: the plate's sky is the viewport's CSS gradient behind the canvas.
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
 renderer.setClearColor(0x000000, 0);
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+// setPixelRatio re-applies the current size itself.
+const quality = adaptivePixelRatio((pr) => renderer.setPixelRatio(pr));
 viewport.prepend(renderer.domElement);
 const outline = new OutlineEffect(renderer, { defaultThickness: 0.0035, defaultColor: new THREE.Color(COLOR.ink).toArray() });
 
@@ -417,6 +419,7 @@ let rainSeed = 0.5;
 const rainRand = () => (rainSeed = (rainSeed * 16807 + 0.37) % 1);
 
 function frame(now: number) {
+  quality(now - last);
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
   if (!flying()) {
