@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.3 (2026-12-21)
+
+README rewritten in the standard layout shared by all rakshak.dev projects: quick start, features, the pages you can open, accuracy, development, releases and deployment. The repository's website link now points at gear.rakshak.dev.
+
 ## 0.9.2 (2026-12-12)
 
 Much faster on weaker machines, and fresh pictures. Nothing changes on a machine that already keeps up.
