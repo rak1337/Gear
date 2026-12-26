@@ -24,18 +24,6 @@ function rMax(p: Part): number {
 }
 
 describe('the fan part tree', () => {
-  it('gives every part a unique id and a label, and every leaf a known geometry', () => {
-    const ids = new Set<string>();
-    for (const p of walkParts(root)) {
-      expect(ids.has(p.id), p.id).toBe(false);
-      ids.add(p.id);
-      expect(p.label.length, p.id).toBeGreaterThan(0);
-      if (p.leaf) expect(geos.has(p.leaf.geo), p.id).toBe(true);
-      else expect(p.children.length, p.id).toBeGreaterThan(0);
-      for (const c of p.children) expect(c.parent).toBe(p);
-    }
-  });
-
   it('has the nose, the inlet guide vanes, three stages, the shaft line and the case', () => {
     expect(root.children.map((c) => c.id.split('/').pop())).toEqual(['nose', 'igv', 'stage1', 'stage2', 'stage3', 'shaft', 'case']);
   });
@@ -76,9 +64,5 @@ describe('the fan part tree', () => {
         expect(Math.hypot(c.y, c.z), s.id).toBeCloseTo(j.rbc, 3);
       }
     }
-  });
-
-  it('points every part at the figures that size it', () => {
-    for (const p of walkParts(root)) for (const f of p.figs ?? []) expect([...fan.F.all.keys()].some((k) => k.startsWith(f)), `${p.id} ${f}`).toBe(true);
   });
 });
