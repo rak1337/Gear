@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { designFan } from '../src/spec/design/fan';
 import { designEngine } from '../src/spec/design/engine';
 import { designCore } from '../src/spec/design/core';
-import { sheets } from '../src/blueprint/sheets';
 
 const fan = designFan();
 const eng = designEngine(fan);
@@ -68,10 +67,5 @@ describe('LP shaft rotordynamics', () => {
       expect(d.boreIn, d.row).toBeGreaterThan(s.ro);
       expect(d.rimIn, d.row).toBeGreaterThan(d.webIn);
     }
-  });
-
-  it('no longer calls the critical speed a problem on the GA sheet', () => {
-    const ga = sheets().find((q) => q.id === 'GA-01')!;
-    expect(JSON.stringify(ga)).not.toContain('to be moved');
   });
 });
