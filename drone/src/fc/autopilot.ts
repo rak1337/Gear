@@ -218,8 +218,10 @@ export class Autopilot {
       this.linkFailsafe = false;
     }
 
-    // Battery failsafe, once.
-    if (!this.batteryFailsafe && c.soc < AUTO.batteryFailsafe && this.armed && !c.onGround) {
+    // Battery failsafe, once. A landing already under way is the quickest way down, so it continues;
+    // if the pilot breaks it off, the failsafe acts.
+    const landing = this.auto === 'land' || this.auto === 'land-no-gps';
+    if (!this.batteryFailsafe && c.soc < AUTO.batteryFailsafe && this.armed && !c.onGround && !landing) {
       this.batteryFailsafe = true;
       const a = this.failsafe.battery;
       if (a === 'off') this.say(t, `Battery below ${AUTO.batteryFailsafe * 100}%: failsafe disabled`, true);
