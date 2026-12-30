@@ -246,6 +246,7 @@ function applyControls(c: Controls) {
     // A new ship or manoeuvre: back to its start, framed by its own camera.
     setShip(c.ship);
     seaClock = null;
+    ui.setSea(null, false);
     seaCamera(c.ship !== prev.ship ? 'overview' : 'chase');
   } else if (c.view === 'upkeep' && c.task !== prev.task) {
     // The engine steps come and go with the job, which resizes the dock.
