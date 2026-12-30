@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.10.1 (2026-12-30)
+
+- The drone finishes a landing that is under way when the battery drops below 20%. It used to stop, climb to
+  15 m and fly home. If you break the landing off, it still flies home. An older shared flight in which this
+  happened now ends where it was landing.
+
 ## 0.10.0 (2026-12-30)
 
 Bug fixes in both projects.

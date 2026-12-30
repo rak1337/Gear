@@ -143,6 +143,31 @@ describe('sensor faults and failsafes', () => {
     expect(Math.hypot(sim.body.pos[0], sim.body.pos[1])).toBeLessThan(5);
   });
 
+  it('battery failsafe: a landing under way continues, and one the pilot breaks off does not', () => {
+    const landing = () => {
+      const sim = new Sim({ sensors: 'ideal', start: [40, 0, 15], hovering: true, soc: 0.203 });
+      sim.autopilot.home = [0, 0, 0.3];
+      sim.autopilot.land(sim.t, sim.estimate);
+      let top = 0;
+      const until = (done: () => boolean) => { while (!done() && sim.t < 90) sim.run(0.5, (s) => { if (s.battery.soc < 0.2) top = Math.max(top, s.body.pos[2]); }); };
+      return { sim, until, top: () => top };
+    };
+    const a = landing();
+    a.until(() => a.sim.battery.soc < 0.2);
+    const from = a.sim.body.pos[2];
+    expect(a.sim.onGround).toBe(false);
+    a.until(() => a.sim.onGround);
+    expect(a.sim.onGround).toBe(true);
+    expect(a.top()).toBeLessThan(from + 0.5);
+    expect(a.sim.body.pos[0]).toBeGreaterThan(35);
+
+    const b = landing();
+    b.until(() => b.sim.battery.soc < 0.2);
+    b.sim.autopilot.auto = null;
+    b.sim.run(1);
+    expect(b.sim.autopilot.mode).toBe('rtl');
+  });
+
   it('with the battery failsafe off, a drained pack sags until the craft falls', () => {
     const sim = new Sim({ sensors: 'ideal', start: [0, 0, 15], hovering: true, soc: 0.06 });
     sim.autopilot.failsafe.battery = 'off';
