@@ -25,3 +25,11 @@ describe('changing the conditions while a card flies', () => {
     expect(app.sim.autopilot.failsafe).toEqual({ battery: 'off', radio: 'rtl', avoid: false });
   });
 });
+
+it('a cold-soaked pack launches at the air temperature of the day it flies', () => {
+  const app = new App();
+  app.settings.packTemperature = null;
+  app.setWeather({ temperature: -10 });
+  app.newFlight();
+  expect(app.sim.battery.temperature).toBe(-10);
+});

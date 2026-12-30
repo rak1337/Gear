@@ -13,7 +13,8 @@ import type { SiteId } from '../sim/sites';
 export interface Settings {
   weather: Weather;
   site: SiteId;
-  packTemperature: number;
+  /** Pack temperature at launch, deg C, or null for a pack soaked to the air. */
+  packTemperature: number | null;
   failsafe: FailsafeSettings;
   mission: Waypoint[];
   missionEnd: 'rtl' | 'land';
@@ -76,7 +77,7 @@ export class App {
     const s = this.settings;
     return {
       ...DEFAULT_CONFIG, seed: this.seed, weather: { ...s.weather }, site: s.site,
-      packTemperature: s.packTemperature, failsafe: { ...s.failsafe }, faults: { ...NO_FAULTS }, ...over,
+      packTemperature: s.packTemperature ?? s.weather.temperature, failsafe: { ...s.failsafe }, faults: { ...NO_FAULTS }, ...over,
     };
   }
 

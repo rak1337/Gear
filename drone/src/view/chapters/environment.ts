@@ -58,9 +58,9 @@ export class EnvironmentPanel {
     this.siteSel = siteSel;
     this.siteNote = h('p', { class: 'note' }, SITES[app.settings.site].note);
     const pack = select<'warm' | 'cold'>({
-      label: 'Pack at launch', value: app.settings.packTemperature >= 25 ? 'warm' : 'cold',
+      label: 'Pack at launch', value: app.settings.packTemperature === null ? 'cold' : 'warm',
       options: [['warm', 'Warm, 25 °C (kept indoors)'], ['cold', 'Cold-soaked to the air']],
-      onChange: (v) => (app.settings.packTemperature = v === 'warm' ? 25 : app.settings.weather.temperature),
+      onChange: (v) => (app.settings.packTemperature = v === 'warm' ? 25 : null),
       hint: 'Applies from the next flight.',
     });
 
