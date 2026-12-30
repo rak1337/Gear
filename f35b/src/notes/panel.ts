@@ -32,8 +32,9 @@ const GENERAL: PartRef = { id: 'general', label: 'General', where: 'engine' };
 
 function resultLine(n: Note): HTMLElement | null {
   const r = n.result, h = n.hypothesis;
-  if (!r || !h) return null;
-  const m = METRICS[h.metric];
+  // An imported note can name a metric this version does not have.
+  const m = h && METRICS[h.metric];
+  if (!r || !m) return null;
   const verdict = r.held === null ? 'No verdict' : r.held ? 'Held' : 'Did not hold';
   const cls = r.held === null ? 'none' : r.held ? 'held' : 'failed';
   const pct = r.before ? ` (${r.delta >= 0 ? '+' : '−'}${Math.abs((r.delta / r.before) * 100).toFixed(1)} %)` : '';
@@ -147,7 +148,7 @@ export function notebook(o: NotebookOptions): Notebook {
       c.append(el('p', { class: 'claim-line' }, `If ${h.changes.map(describeChange).join(', ')}, then ${METRICS[h.metric]?.label.toLowerCase() ?? h.metric} ${h.expect}.`));
       const line = resultLine(n);
       if (line) c.append(line);
-      if (o.inputs) {
+      if (o.inputs && METRICS[h.metric]) {
         const run = btn(n.result ? 'Run again' : 'Run in lab', 'btn btn-primary');
         run.addEventListener('click', () => {
           const { results: _r, ...res } = runHypothesis(h);
