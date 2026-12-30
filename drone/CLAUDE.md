@@ -30,19 +30,3 @@ Read `BRIEF.md` before any work. It is the source of truth for concept, scope, a
 - `src/view/`: rendering only; reads sim state, never changes it. Inputs go through `App.do()` so
   they are recorded. One panel per chapter in `src/view/chapters/`.
 - Controller and physics tests that need exact numbers build the sim with `sensors: 'ideal'`.
-
-## Skills
-
-Selected with skill-hub from agent-skills on 2026-11-18. Re-run skill-hub when the work changes.
-
-| Skill | Why it is here |
-| --- | --- |
-| frontend-design | The manual-sheet art direction must be distinctive, not a template. |
-| prototype | Throwaway spikes for open questions (rendering style, controller tuning) before committing. |
-| web-design-guidelines | Review checklist for the panels, controls, and help overlay. |
-
-Global skills also in use: tdd (flight model), emil-design-eng (interaction polish),
-agent-browser (screenshot-and-check loop), grilling (stress-test the brief).
-
-Plugins to install: none.
-Missing setup: none.
