@@ -7,10 +7,6 @@ Two independent projects, each with its own rules. Read the one you are working 
 
 Dev servers are defined in `.claude/launch.json` (drone on 5174, lightning on 5175).
 
-## Skills
-
-Skills were selected per project; see the `## Skills` section in each project's CLAUDE.md.
-
 ## Merging and CI
 
 - Merge only when every check on the pull request's latest commit has finished and passed. A check that is already red
