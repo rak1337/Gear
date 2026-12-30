@@ -65,7 +65,7 @@ export interface Telemetry {
   /** Body rates, rad/s. */
   rates: Vec3;
   motors: { rpm: number; thrust: number; current: number; duty: number }[];
-  battery: { voltage: number; current: number; soc: number; consumed: number; temperature: number };
+  battery: { voltage: number; current: number; soc: number; consumed: number; temperature: number; /** Ah at the pack temperature. */ capacity: number };
   onGround: boolean;
   setpoint: Setpoint;
   /** Wind at the craft, m/s, world frame. */
@@ -419,6 +419,7 @@ export class Sim {
         soc: this.battery.soc,
         consumed: this.battery.consumed,
         temperature: this.battery.temperature,
+        capacity: this.battery.capacity,
       },
       onGround: this.onGround,
       setpoint: { pos: [...this.setpoint.pos], yaw: this.setpoint.yaw },
