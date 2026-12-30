@@ -91,6 +91,7 @@ describe('the drawing set', () => {
       expect(lines.slice(-2)).toEqual(['0', 'EOF']);
       expect(lines).toContain('AC1009');
       for (let i = 0; i < lines.length; i += 2) expect(lines[i]).toMatch(/^\d+$/);
+      for (const e of s.entities) if (e.t === 'text' && !e.s.includes('?')) expect(dxfText(e.s), e.s).not.toContain('?');
     });
   });
 });

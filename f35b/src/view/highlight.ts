@@ -20,6 +20,8 @@ export function createHighlight(scene: THREE.Scene, root: THREE.Object3D, idOf: 
         if (!(src instanceof THREE.Mesh) || idOf(src) !== id) return;
         const copy = src instanceof THREE.InstancedMesh ? new THREE.InstancedMesh(src.geometry, tint, src.count) : new THREE.Mesh(src.geometry, tint);
         if (copy instanceof THREE.InstancedMesh) copy.instanceMatrix = (src as THREE.InstancedMesh).instanceMatrix;
+        // Shared, so the tint opens and closes with the nozzle petals.
+        copy.morphTargetInfluences = src.morphTargetInfluences;
         copy.renderOrder = 5;
         copy.raycast = () => {};
         // The group sits after the aircraft in the scene, so the part has already moved this frame.

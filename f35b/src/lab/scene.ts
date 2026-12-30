@@ -61,6 +61,13 @@ function materials(cut: THREE.Plane[]) {
 }
 type Mats = ReturnType<typeof materials>;
 
+/** A copy that follows the cut. Material.clone copies the list of planes, and emptying the list is what closes the cut. */
+export function cloneCut(base: THREE.MeshStandardMaterial): THREE.MeshStandardMaterial {
+  const m = base.clone();
+  m.clippingPlanes = base.clippingPlanes;
+  return m;
+}
+
 /** A lathe about the engine axis: profile as (offset aft of the face, radius). Aft is −x. */
 function lathe(profile: [number, number][], m: THREE.Material, segs = 96): THREE.Mesh {
   const g = new THREE.LatheGeometry(profile.map(([a, r]) => new THREE.Vector2(Math.max(r, 1e-4), a)), segs);
@@ -136,7 +143,7 @@ function build(l: Layout, mats: Mats): Built {
   const ofKind = (k: Row['kind']) => rows.filter((r) => r.kind === k);
   const orderOf = { fan: 1, hpc: 2, burner: 3, hpt: 4, lpt: 5, mixer: 6, afterburner: 7, nozzle: 8 } as const;
   const hotMat = (base: THREE.MeshStandardMaterial, T: number) => {
-    const m = base.clone();
+    const m = cloneCut(base);
     m.emissive = new THREE.Color(0xff5a14);
     m.emissiveIntensity = Math.max(0, (T - 950) / 1250) ** 2 * 1.4;
     hot.push({ m, T });
@@ -370,7 +377,7 @@ export function createLabScene(canvas: HTMLCanvasElement): LabScene {
       const base = mesh.userData.baseMat ?? mesh.material;
       mesh.userData.baseMat = base;
       if (on) {
-        const m = (base as THREE.MeshStandardMaterial).clone();
+        const m = cloneCut(base as THREE.MeshStandardMaterial);
         m.emissive = new THREE.Color(0x2a6cc4);
         m.emissiveIntensity = 0.55;
         mesh.material = m;

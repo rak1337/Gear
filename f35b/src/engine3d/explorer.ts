@@ -183,7 +183,7 @@ export function mountExplorer(c: ExplorerConfig) {
   $<HTMLInputElement>('#spread').oninput = (e) => view.setScale(Number((e.target as HTMLInputElement).value));
 
   addEventListener('keydown', (e) => {
-    if (e.target instanceof HTMLInputElement) return;
+    if (e.target instanceof HTMLInputElement || e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.key === 'Escape') stepBack();
     else if (e.key === 'b' || e.key === 'B') breakApart();
     else if (e.key === 'a' || e.key === 'A') $('#assemble').click();

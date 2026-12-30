@@ -83,13 +83,15 @@ stationsOn.addEventListener('change', () => tags.classList.toggle('hidden', !sta
 function select(id: string | null, label = '') {
   picked = id ? { id, label } : null;
   scene.select(id);
-  if (!picked) { card.replaceChildren(); book.refresh(); return; }
-  card.replaceChildren(partCard(hw, picked.id, picked.label, () => { showTab('notes'); book.compose(); }, store.forPart(picked.id).length));
-  book.refresh();
-  if (!wide.matches) return;
-  showTab('results');
+  showCard();
+  if (picked && wide.matches) showTab('results');
 }
-store.onChange(() => picked && select(picked.id, picked.label));
+/** The picked part's card, from the current engine and notes. Leaves the open tab alone. */
+function showCard() {
+  card.replaceChildren(...(picked ? [partCard(hw, picked.id, picked.label, () => { showTab('notes'); book.compose(); }, store.forPart(picked.id).length)] : []));
+  book.refresh();
+}
+store.onChange(() => picked && showCard());
 
 let down: { x: number; y: number } | null = null;
 canvas.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY }; });
@@ -113,7 +115,7 @@ function update() {
   stations.sync(result);
   if (picked) {
     const still = hw.rows.some((r) => r.id === picked!.id) || hw.ducts.some((d) => d.id === picked!.id) || !picked.id.includes('-');
-    select(still ? picked.id : null, picked.label);
+    if (still) showCard(); else select(null);
   }
   buildTags();
 }

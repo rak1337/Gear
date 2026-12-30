@@ -246,6 +246,7 @@ function applyControls(c: Controls) {
     // A new ship or manoeuvre: back to its start, framed by its own camera.
     setShip(c.ship);
     seaClock = null;
+    ui.setSea(null, false);
     seaCamera(c.ship !== prev.ship ? 'overview' : 'chase');
   } else if (c.view === 'upkeep' && c.task !== prev.task) {
     // The engine steps come and go with the job, which resizes the dock.
@@ -275,6 +276,7 @@ controls = {
   out: pick('out', ENGINE_STEPS, 'in'),
 };
 if (!SHIP[controls.ship].manoeuvres.includes(controls.man)) controls.man = 'vl';
+if (controls.mode === 'hover' && controls.power === 'afterburner') controls.power = 'military';
 /** Vertical landing clock, s, or null when the jet is parked. */
 let landing: number | null = null;
 // A spot on a tower beside the pad, above the hover, so the apron is behind the jet; the camera keeps turning to follow the jet.
