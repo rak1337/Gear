@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.10.0 (2026-12-30)
 
 Bug fixes in both projects.
 
@@ -14,6 +14,8 @@ The drone simulator:
   the card's own conditions.
 - A cold-soaked pack launches at the air temperature of the day it flies, and Endurance now counts the
   capacity a cold pack loses.
+- Older shared flights that used Land, Return to launch or a failsafe in Angle, Acro or a mission may
+  replay slightly differently, because they now follow the corrected path.
 - Tests 07, 09 and 10 say what happened when the craft does not come home or land.
 
 The F-35B:
