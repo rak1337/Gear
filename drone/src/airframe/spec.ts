@@ -30,7 +30,6 @@ export type PartGroup =
 
 export interface Part {
   id: string;
-  name: string;
   group: PartGroup;
   /** kg */
   mass: number;
@@ -241,7 +240,6 @@ function motorParts(): Part[] {
     return [
       {
         id: `arm-${m.id}`,
-        name: `Arm ${m.id}`,
         group: 'structure' as const,
         mass: 0.09,
         pos: [dir[0] * ARM * 0.55, dir[1] * ARM * 0.55, 0],
@@ -250,7 +248,6 @@ function motorParts(): Part[] {
       },
       {
         id: `esc-${m.id}`,
-        name: `ESC ${m.id}`,
         group: 'power' as const,
         mass: 0.07,
         pos: [dir[0] * ARM * 0.65, dir[1] * ARM * 0.65, -0.02],
@@ -259,7 +256,6 @@ function motorParts(): Part[] {
       },
       {
         id: `motor-${m.id}`,
-        name: `Motor ${m.id}`,
         group: 'propulsion' as const,
         mass: MOTOR.mass,
         pos: m.pos,
@@ -268,7 +264,6 @@ function motorParts(): Part[] {
       },
       {
         id: `prop-${m.id}`,
-        name: `Propeller ${m.id}`,
         group: 'propulsion' as const,
         mass: PROP.mass,
         pos: [m.pos[0], m.pos[1], m.pos[2] + 0.035],
@@ -282,7 +277,6 @@ function motorParts(): Part[] {
 export const PARTS: Part[] = [
   {
     id: 'frame',
-    name: 'Centre frame',
     group: 'structure',
     mass: 0.55,
     pos: [0, 0, 0],
@@ -292,7 +286,6 @@ export const PARTS: Part[] = [
   ...motorParts(),
   {
     id: 'battery',
-    name: 'Battery 6S 10 Ah',
     group: 'power',
     mass: BATTERY.mass,
     pos: [0, 0, -0.07],
@@ -301,7 +294,6 @@ export const PARTS: Part[] = [
   },
   {
     id: 'pdb',
-    name: 'Power distribution + wiring',
     group: 'power',
     mass: 0.25,
     pos: [0, 0, 0.02],
@@ -310,7 +302,6 @@ export const PARTS: Part[] = [
   },
   {
     id: 'fc',
-    name: 'Flight controller + IMU',
     group: 'avionics',
     mass: 0.06,
     pos: [0, 0, 0.04],
@@ -321,7 +312,6 @@ export const PARTS: Part[] = [
   },
   {
     id: 'gps',
-    name: 'GPS + compass mast',
     group: 'avionics',
     mass: 0.08,
     pos: [-0.1, 0, 0.18],
@@ -332,7 +322,6 @@ export const PARTS: Part[] = [
   },
   {
     id: 'radio',
-    name: 'Radio receiver + telemetry',
     group: 'avionics',
     mass: 0.05,
     pos: [-0.08, 0, 0.04],
@@ -343,7 +332,6 @@ export const PARTS: Part[] = [
   },
   {
     id: 'gear',
-    name: 'Landing gear',
     group: 'structure',
     mass: 0.35,
     pos: [0, 0, -0.15],
@@ -352,7 +340,6 @@ export const PARTS: Part[] = [
   },
   {
     id: 'gimbal',
-    name: 'Gimbal camera',
     group: 'payload',
     mass: 0.6,
     pos: [0.12, 0, -0.12],

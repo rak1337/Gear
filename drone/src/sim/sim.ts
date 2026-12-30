@@ -207,7 +207,7 @@ export class Sim {
     });
     if (payloadChanged) {
       const parts: Part[] = f.payload
-        ? [...PARTS, { id: 'payload', name: 'Payload', group: 'payload', mass: f.payload, pos: PAYLOAD_POS, size: [0.12, 0.12, 0.1], note: '' }]
+        ? [...PARTS, { id: 'payload', group: 'payload', mass: f.payload, pos: PAYLOAD_POS, size: [0.12, 0.12, 0.1], note: '' }]
         : PARTS;
       this.props = massProperties(parts);
       this.body.setMass(this.props.mass, this.props.inertia);

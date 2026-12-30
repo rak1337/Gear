@@ -9,14 +9,7 @@
 import type { Mat3, Quat, Vec3 } from '../math/vec';
 import { mat3, quat, vec } from '../math/vec';
 
-export interface BodyState {
-  pos: Vec3;
-  vel: Vec3;
-  q: Quat;
-  omega: Vec3;
-}
-
-export class RigidBody implements BodyState {
+export class RigidBody {
   pos: Vec3;
   vel: Vec3 = [0, 0, 0];
   q: Quat = quat.identity();
