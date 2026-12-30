@@ -26,14 +26,24 @@ const GROUPS: [Claim['group'], string][] = [
   ['flight', 'Flight'], ['materials', 'Materials'], ['build', 'How it is built'], ['variants', 'Three variants'], ['sea', 'At sea'], ['upkeep', 'Keeping it flying'], ['paint', 'Paint'], ['systems', 'Systems'],
 ];
 
-const el = <K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, string> = {}, ...kids: (Node | string)[]) => {
+export const el = <K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, string> = {}, ...kids: (Node | string)[]) => {
   const e = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
   e.append(...kids);
   return e;
 };
 
-const chip = (g: Grade) => el('span', { class: `chip chip-${g}` }, GRADE_NAME[g]);
+export const chip = (g: Grade) => el('span', { class: `chip chip-${g}` }, GRADE_NAME[g]);
+
+/** Opens the spec sheet at a claim. */
+export function openClaim(id: string) {
+  const d = document.getElementById(`claim-${id}`) as HTMLDetailsElement | null;
+  if (!d) return;
+  document.body.classList.add('sheet-open');
+  document.querySelector('.sheet-toggle')?.setAttribute('aria-expanded', 'true');
+  d.open = true;
+  d.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+}
 
 function row(c: Claim): HTMLElement {
   const body = el('div', { class: 'claim-body' });
@@ -267,13 +277,7 @@ export function buildUi(initial: Controls, onChange: (c: Controls) => void, onLa
   const dock = el('div', { class: 'dock' }, mode.fs, power.fs, bays.fs, air.fs, step.fs, fold.fs, ship.fs, man.fs, task.fs, out.fs, land, readout, toggle);
   document.body.append(view.fs, sh, dock);
 
-  function openClaim(id: string) {
-    const d = document.getElementById(`claim-${id}`) as HTMLDetailsElement;
-    document.body.classList.add('sheet-open');
-    toggle.setAttribute('aria-expanded', 'true');
-    d.open = true;
-    d.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-  }
+  const groups = { mode, power, view, bays, air, step, fold, ship, man, task, out };
   let converting = false;
   let landing: LandingPhase | null = null;
   let shownView: View | null = null;
@@ -281,22 +285,12 @@ export function buildUi(initial: Controls, onChange: (c: Controls) => void, onLa
     for (const g of [mode, power, view, bays]) g.fs.disabled = landing !== null;
     land.textContent = landing && landing !== 'down' ? 'Skip to touchdown' : 'Fly a vertical landing';
     land.disabled = landing === 'down';
-    for (const [k, i] of mode.inputs) i.checked = k === state.mode;
-    for (const [k, i] of power.inputs) i.checked = k === state.power;
-    for (const [k, i] of view.inputs) i.checked = k === state.view;
+    for (const k of ['mode', 'power', 'view', 'bays', 'air', 'step', 'fold', 'ship', 'man', 'task', 'out'] as const) for (const [v, i] of groups[k].inputs) i.checked = v === state[k];
     // On a phone the view strip scrolls; keep the open view's button in sight.
     if (state.view !== shownView) {
       shownView = state.view;
       view.inputs.get(state.view)?.parentElement?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     }
-    for (const [k, i] of bays.inputs) i.checked = k === state.bays;
-    for (const [k, i] of air.inputs) i.checked = k === state.air;
-    for (const [k, i] of step.inputs) i.checked = k === state.step;
-    for (const [k, i] of fold.inputs) i.checked = k === state.fold;
-    for (const [k, i] of ship.inputs) i.checked = k === state.ship;
-    for (const [k, i] of man.inputs) i.checked = k === state.man;
-    for (const [k, i] of task.inputs) i.checked = k === state.task;
-    for (const [k, i] of out.inputs) i.checked = k === state.out;
     // The build view has its own controls: the jet is parked on the line, so flight ones go.
     // The variants line-up is parked too, with only the C's wing fold to work.
     // At sea the ship and the manoeuvre are the controls; the jet flies itself.

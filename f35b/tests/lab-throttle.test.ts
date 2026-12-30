@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { runCycle } from '../src/lab/cycle';
-import { F135, inputSpec, TARGETS } from '../src/spec/cycle';
+import { F135, INPUTS, TARGETS } from '../src/spec/cycle';
 import { designFan } from '../src/spec/design/fan';
 import { si } from '../src/spec/f35b';
 
+const inputSpec = (key: string) => INPUTS.find((i) => i.key === key)!;
 const rel = (a: number, b: number) => Math.abs(a / b - 1);
 
 describe('throttle ratio (Mattingly, ch. 8)', () => {
@@ -16,8 +17,6 @@ describe('throttle ratio (Mattingly, ch. 8)', () => {
   it('gives a fighter-typical throttle ratio, graded as an estimate', () => {
     const s = inputSpec('throttleRatio');
     expect(s.value).toBeCloseTo(1.1, 9);
-    expect(s.value).toBeGreaterThanOrEqual(1);
-    expect(s.value).toBeLessThanOrEqual(1.2);
     expect(s.grade).toBe('approx');
     expect(s.sources).toContain('mattingly');
   });

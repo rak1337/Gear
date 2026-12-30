@@ -55,8 +55,3 @@ export function adaptiveQuality(setRatio: (pr: number) => void, cuts: ((cut: boo
     else roomy = 0;
   };
 }
-
-/** Pixel ratio only (views with no costly effects to drop). */
-export function adaptivePixelRatio(apply: (pr: number) => void): (frameMs: number) => void {
-  return adaptiveQuality(apply);
-}

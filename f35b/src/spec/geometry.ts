@@ -369,7 +369,3 @@ export const ASSEMBLY_MAKER: Record<Assembly, Maker> = { forward: 'lockheed', ce
 export function makerAt(s: number): Maker {
   return ASSEMBLY_MAKER[assemblyAt(s)];
 }
-
-/** Who builds each separate part (claims buildWings, buildAft): wings shared between Lockheed Martin and Leonardo, tails by BAE Systems.
- *  Anything not listed follows the fuselage section it sits in. */
-export const PART_MAKER: Record<string, Maker> = { wing: 'shared', stabilator: 'bae', fin: 'bae', boom: 'bae' };

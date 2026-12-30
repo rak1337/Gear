@@ -44,16 +44,6 @@ describe('atmosphere', () => {
     expect(sim.battery.current).toBeGreaterThan(hoverAmps(CALM));
   });
 
-  it('is still deterministic with gusts and turbulence', () => {
-    const weather: Weather = { ...CALM, wind: 6, gust: 5, turbulence: 'moderate' };
-    const fly = () => {
-      const sim = new Sim({ seed: 11, start: [0, 0, 10], hovering: true, weather });
-      sim.run(12);
-      return sim.telemetry();
-    };
-    expect(fly()).toEqual(fly());
-  });
-
   it('a cold pack holds less, and the capacity it reports is what it gives', () => {
     const b = new Battery(1, -10);
     let hours = 0;

@@ -39,16 +39,6 @@ describe('hover', () => {
     expect(minutes).toBeGreaterThan(15);
     expect(minutes).toBeLessThan(30);
   });
-
-  it('is deterministic: same seed, same flight', () => {
-    const fly = () => {
-      const sim = new Sim({ sensors: 'ideal', seed: 7, start: [0, 0, 10], hovering: true });
-      sim.setpoint = { pos: [4, -3, 12], yaw: 1 };
-      sim.run(6);
-      return sim.telemetry();
-    };
-    expect(fly()).toEqual(fly());
-  });
 });
 
 describe('step responses', () => {

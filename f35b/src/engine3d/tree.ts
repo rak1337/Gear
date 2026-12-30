@@ -75,11 +75,7 @@ export function buildFan(fan: FanDesign, parts: FanParts): { root: Part; geos: M
 
   /** Radius of the gas path hub line at x. */
   const hub = fan.hub;
-  const hubR = (x: number) => {
-    if (x <= hub[0][0]) return hub[0][1];
-    for (let i = 1; i < hub.length; i++) if (x <= hub[i][0]) { const [x0, r0] = hub[i - 1], [x1, r1] = hub[i]; return r0 + ((r1 - r0) * (x - x0)) / Math.max(1e-12, x1 - x0); }
-    return hub[hub.length - 1][1];
-  };
+  const hubR = (x: number) => radiusAt(hub, x);
   const sample = (x0: number, x1: number, n: number, f: (x: number) => number): XR[] => Array.from({ length: n + 1 }, (_, i) => { const x = x0 + ((x1 - x0) * i) / n; return [x, f(x)] as XR; });
   const secs = (r: FanRow) => r.sections.map((s) => ({ s: s.s, shape: { chord: s.chord, camber: s.camber, stagger: s.stagger, tc: s.tc } }));
   const C = fan.fanCase, F = fan.F;
