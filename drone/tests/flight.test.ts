@@ -11,7 +11,6 @@ describe('free dynamics', () => {
     sim.armed = false;
     sim.run(0.5);
     const expected = 50 - 0.5 * ENV.g * 0.25;
-    expect(sim.body.pos[2]).toBeCloseTo(expected, 0);
     expect(Math.abs(sim.body.pos[2] - expected)).toBeLessThan(0.05);
   });
 });

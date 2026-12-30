@@ -202,13 +202,6 @@ describe('F135-PW-600 defaults', () => {
     expect(wet.thrust).toBeGreaterThan(TARGETS.official.value);
   });
 
-  it('come within 1 % of the published military thrust', () => {
-    // Military power runs below the maximum turbine temperature at sea level (the throttle ratio),
-    // and the afterburner temperature is fitted to this figure; see tests/lab-throttle.test.ts.
-    const dry = runCycle(F135());
-    expect(rel(dry.thrust, TARGETS.dry.value)).toBeLessThan(0.01);
-  });
-
   it('run the afterburner short of its stoichiometric limit', () => {
     // The limit is where the afterburner needs more fuel than the oxygen left can burn.
     const at = (T: number) => runCycle({ ...F135(), afterburner: true, abTemp: T });

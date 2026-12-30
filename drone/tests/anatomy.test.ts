@@ -39,7 +39,6 @@ describe('hover operating point', () => {
     sim.run(10);
     const t = sim.telemetry();
     const hp = hoverPoint(PARTS, t.battery.soc);
-    expect(hp.packCurrent).toBeCloseTo(t.battery.current, 0);
     expect(Math.abs(hp.packCurrent / t.battery.current - 1)).toBeLessThan(0.01);
     expect(Math.abs(hp.vbat - t.battery.voltage)).toBeLessThan(0.05);
     hp.motors.forEach((m, i) => expect(Math.abs(m.rpm - t.motors[i].rpm)).toBeLessThan(10));

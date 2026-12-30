@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import { defineConfig, type Plugin } from 'vite';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -23,5 +24,7 @@ const shots = (): Plugin => ({
 
 export default defineConfig({
   plugins: [shots()],
+  // The tests are pure calculations that share no state, so the engine is designed once per worker, not per file.
+  test: { isolate: false },
   build: { rollupOptions: { input: { main: resolve(import.meta.dirname, 'index.html'), lab: resolve(import.meta.dirname, 'lab.html'), blueprints: resolve(import.meta.dirname, 'blueprints.html'), engine: resolve(import.meta.dirname, 'engine.html'), aircraft: resolve(import.meta.dirname, 'aircraft.html') } } },
 });
