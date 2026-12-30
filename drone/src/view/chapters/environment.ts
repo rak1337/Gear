@@ -22,8 +22,8 @@ export class EnvironmentPanel {
   private siteSel: { set(v: SiteId): void };
 
   constructor(host: HTMLElement, private app: App) {
-    const w = () => app.settings.weather;
-    const push = (patch: Partial<Weather>) => app.do({ op: 'weather', w: { ...w(), ...patch } });
+    const w = () => app.sim.atmosphere.weather;
+    const push = (patch: Partial<Weather>) => app.setWeather(patch);
     const add = (key: keyof Weather, o: Omit<Parameters<typeof slider>[0], 'value' | 'onInput'>) => {
       const s = slider({ ...o, value: w()[key] as number, onInput: (v) => push({ [key]: v }) });
       this.sliders[key] = s;
@@ -85,9 +85,9 @@ export class EnvironmentPanel {
     );
   }
 
-  /** Sync the controls with the settings (after a preset, a replay or a card). */
+  /** Sync the controls with the flight (after a preset, a replay or a card). */
   refresh() {
-    const w = this.app.settings.weather;
+    const w = this.app.sim.atmosphere.weather;
     for (const [k, s] of Object.entries(this.sliders)) s.set(w[k as keyof Weather] as number);
     this.turb.set(w.turbulence);
     this.siteSel.set(this.app.settings.site);
