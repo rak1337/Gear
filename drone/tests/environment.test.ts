@@ -54,17 +54,6 @@ describe('atmosphere', () => {
     expect(fly()).toEqual(fly());
   });
 
-  it('a cold pack holds less, and the capacity it reports is what it gives', () => {
-    const b = new Battery(1, -10);
-    let hours = 0;
-    while (b.soc > 0.2) { b.step(20, 1); hours += 1 / 3600; }
-    const cold = new Battery(1, -10).capacity;
-    expect(cold).toBeLessThan(0.85 * new Battery(1, 25).capacity);
-    // A little more than the figure at launch, because the pack warms itself as it works.
-    expect(20 * hours).toBeGreaterThanOrEqual(0.8 * cold);
-    expect(20 * hours).toBeLessThan(0.8 * cold * 1.2);
-  });
-
   it('turbulence moves the craft around more than still air', () => {
     const spread = (weather: Weather) => {
       const sim = new Sim({ sensors: 'ideal', seed: 4, start: [0, 0, 10], hovering: true, weather });
@@ -169,5 +158,16 @@ describe('real sensors', () => {
       worst = Math.max(worst, 2 * Math.acos(Math.min(1, Math.abs(qe[0]))));
     });
     expect(deg(worst)).toBeLessThan(4);
+  });
+
+  it('a cold pack holds less, and the capacity it reports is what it gives', () => {
+    const b = new Battery(1, -10);
+    let hours = 0;
+    while (b.soc > 0.2) { b.step(20, 1); hours += 1 / 3600; }
+    const cold = new Battery(1, -10).capacity;
+    expect(cold).toBeLessThan(0.85 * new Battery(1, 25).capacity);
+    // A little more than the figure at launch, because the pack warms itself as it works.
+    expect(20 * hours).toBeGreaterThanOrEqual(0.8 * cold);
+    expect(20 * hours).toBeLessThan(0.8 * cold * 1.2);
   });
 });
