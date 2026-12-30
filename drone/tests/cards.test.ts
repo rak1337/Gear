@@ -21,6 +21,20 @@ describe('test cards measure what they claim', () => {
   it('TEST 13: the urban canyon hides satellites', () => expect(run('TEST 13').result).toMatch(/SATELLITES FELL TO \d+/));
   it('TEST 14: the power line is not seen', () => expect(run('TEST 14').result).toContain('POWER LINE'));
 
+  it('says what happened when the failsafe is changed and the craft stays out', () => {
+    const with_ = (id: string, f: { battery: 'off' | 'land' | 'rtl'; radio: 'hover' | 'rtl' }) => {
+      const r = new CardRun(cardById(id)!);
+      r.flight.do({ op: 'failsafe', f: { ...f, avoid: true } });
+      return r.runToEnd();
+    };
+    const radio = with_('TEST 09', { battery: 'rtl', radio: 'hover' });
+    expect(radio.status).toBe('fail');
+    expect(radio.result).toMatch(/^DID NOT COME HOME: STILL AIRBORNE 1[45]\d/);
+    const pack = with_('TEST 10', { battery: 'land', radio: 'rtl' });
+    expect(pack.status).toBe('fail');
+    expect(pack.result).toMatch(/DID NOT COME HOME: LANDED \d+ M OUT/);
+  });
+
   it('drills hold a hover with nobody on the sticks (except Acro, which drifts off)', () => {
     for (const id of ['DRILL C', 'DRILL D']) {
       const r = new CardRun(cardById(id)!);
