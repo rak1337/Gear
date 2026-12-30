@@ -11,7 +11,7 @@ const LAYERS: Record<Layer, { color: number; ltype: string }> = {
 
 /** DXF R12 text: AutoCAD control codes for the drawing symbols, ASCII stand-ins for the rest. */
 export function dxfText(s: string): string {
-  const map: Record<string, string> = { 'Ø': '%%c', '°': '%%d', '±': '%%p', '—': '-', '–': '-', '’': "'", '‘': "'", '“': '"', '”': '"', '²': '2', '³': '3', '⅔': '2/3', '⅓': '1/3', '·': '.', '×': 'x', 'σ': 'sigma', 'θ': 'theta', 'β': 'beta', 'α': 'alpha', 'ω': 'omega', '√': 'sqrt', '−': '-', '≤': '<=', '≥': '>=', '…': '...', 'ṁ': 'm' };
+  const map: Record<string, string> = { 'Ø': '%%c', '°': '%%d', '±': '%%p', '—': '-', '–': '-', '’': "'", '‘': "'", '“': '"', '”': '"', '²': '2', '³': '3', '⅔': '2/3', '⅓': '1/3', '·': '.', '×': 'x', 'σ': 'sigma', 'θ': 'theta', 'β': 'beta', 'α': 'alpha', 'ω': 'omega', 'ξ': 'xi', '√': 'sqrt', '−': '-', '≤': '<=', '≥': '>=', '…': '...', 'ṁ': 'm' };
   return [...s].map((ch) => map[ch] ?? (ch.charCodeAt(0) < 256 ? ch : '?')).join('');
 }
 
