@@ -3,7 +3,7 @@
 // which aluminium is not public (claim bulkheads), so they share one material.
 
 import * as THREE from 'three';
-import { FRAMES, PART_MAKER, makerAt, sectionAt, type Maker } from '../spec/geometry';
+import { FRAMES, sectionAt } from '../spec/geometry';
 import { bodyBottom, bodyTop } from './airframe';
 
 const V = (s: number, y: number, z: number) => new THREE.Vector3(-s, y, z);
@@ -34,18 +34,4 @@ export function buildFrames(material: THREE.Material): THREE.Group {
   }
   g.visible = false;
   return g;
-}
-
-/** Who builds the part a mesh belongs to, or null when it spans more than one fuselage section
- *  (the fuselage skin itself), which the map colours by station. */
-export function makerOf(mesh: THREE.Mesh): Maker | null {
-  for (let o: THREE.Object3D | null = mesh; o; o = o.parent) {
-    const m = PART_MAKER[o.name.replace(/-(stbd|port)$/, '')];
-    if (m) return m;
-  }
-  mesh.geometry.computeBoundingBox();
-  const box = mesh.geometry.boundingBox!.clone().applyMatrix4(mesh.matrixWorld);
-  // A part whose edge lies on a join (the lift fan door starts at the forward one) belongs aft of it.
-  const e = 0.05, fore = makerAt(-box.max.x + e), aft = makerAt(-box.min.x - e);
-  return fore === aft ? fore : null;
 }

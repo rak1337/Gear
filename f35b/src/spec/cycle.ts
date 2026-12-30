@@ -77,12 +77,6 @@ export const INPUTS: InputSpec[] = [
   { key: 'lhv', group: 'loss', label: 'Fuel heating value', value: 42.8e6, min: 40e6, max: 45e6, step: 0.1e6, unit: 'MJ/kg', show: (v) => v / 1e6, grade: 'official', sources: ['mil-83133'], note: 'The JP-8 minimum.' },
 ];
 
-export const inputSpec = (key: InputKey): InputSpec => {
-  const s = INPUTS.find((i) => i.key === key);
-  if (!s) throw new Error(`Unknown input ${key}`);
-  return s;
-};
-
 function defaults(): CycleInputs {
   const v = Object.fromEntries(INPUTS.map((i) => [i.key, i.value])) as Record<InputKey, number>;
   return { ...v, fanMode: 'match', nozzle: 'ideal', afterburner: false };

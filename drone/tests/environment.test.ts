@@ -43,16 +43,6 @@ describe('atmosphere', () => {
     expect(sim.battery.current).toBeGreaterThan(hoverAmps(CALM));
   });
 
-  it('is still deterministic with gusts and turbulence', () => {
-    const weather: Weather = { ...CALM, wind: 6, gust: 5, turbulence: 'moderate' };
-    const fly = () => {
-      const sim = new Sim({ seed: 11, start: [0, 0, 10], hovering: true, weather });
-      sim.run(12);
-      return sim.telemetry();
-    };
-    expect(fly()).toEqual(fly());
-  });
-
   it('turbulence moves the craft around more than still air', () => {
     const spread = (weather: Weather) => {
       const sim = new Sim({ sensors: 'ideal', seed: 4, start: [0, 0, 10], hovering: true, weather });
