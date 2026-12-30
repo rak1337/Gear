@@ -66,3 +66,50 @@ describe('replay', () => {
     expect(back.events).toEqual(a.events);
   });
 });
+
+describe('land and return to launch start from where the craft is', () => {
+  /** Hover at 20 m, fly forward (east) in Angle mode for 5 s, let go, and press L. */
+  const landAfterAngle = () => {
+    const f = new Flight({ ...DEFAULT_CONFIG, startAlt: 20 });
+    const run = (s: number) => { for (let k = 0; k < 500 * s; k++) f.step(); };
+    run(1); // so that Angle mode takes over the hover throttle
+    f.do({ op: 'mode', m: 'angle' });
+    f.do({ op: 'sticks', v: { x: 0, y: 0.5, z: 0, r: 0 } });
+    run(5);
+    f.do({ op: 'sticks', v: { x: 0, y: 0, z: 0, r: 0 } });
+    f.do({ op: 'land' });
+    return { f, run, x0: f.sim.body.pos[0] };
+  };
+
+  it('L after Angle mode lands there, not at the last hold point', () => {
+    const { f, run, x0 } = landAfterAngle();
+    expect(x0).toBeGreaterThan(15);
+    run(40);
+    expect(f.sim.onGround).toBe(true);
+    expect(Math.abs(f.sim.body.pos[0] - x0)).toBeLessThan(5);
+  });
+
+  it('H after Angle mode climbs in place before it turns for home', () => {
+    // Below the 15 m return height, so there is a climb to do.
+    const f = new Flight({ ...DEFAULT_CONFIG, startAlt: 5, startXY: [0, 60] });
+    f.sim.autopilot.home = [0, 0, f.sim.restHeight];
+    f.do({ op: 'mode', m: 'angle' });
+    f.sim.autopilot.setpoint.pos = [40, 60, 5]; // the hold point it left behind
+    f.do({ op: 'rtl' });
+    for (let k = 0; k < 500 * 3; k++) f.step();
+    expect(Math.abs(f.sim.body.pos[0])).toBeLessThan(3);
+  });
+
+  it('L part way along a mission leg does not go on to the waypoint', () => {
+    const f = new Flight({ ...DEFAULT_CONFIG, startAlt: 12 });
+    const run = (s: number) => { for (let k = 0; k < 500 * s; k++) f.step(); };
+    f.do({ op: 'mission', wps: [{ x: 0, y: 120, alt: 12 }], end: 'land' });
+    f.do({ op: 'start-mission' });
+    run(8);
+    const y0 = f.sim.body.pos[1];
+    f.do({ op: 'land' });
+    run(40);
+    expect(f.sim.onGround).toBe(true);
+    expect(Math.abs(f.sim.body.pos[1] - y0)).toBeLessThan(5);
+  });
+});

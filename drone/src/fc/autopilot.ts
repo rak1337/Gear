@@ -130,16 +130,27 @@ export class Autopilot {
     if (this.pilotMode === 'position') this.setpoint.pos = [est.pos[0], est.pos[1], est.pos[2] + height];
   }
 
-  land(t: number) {
+  /** With an estimate, lands where the craft is. Without one, at the setpoint (the end of a mission). */
+  land(t: number, est?: Estimate) {
     if (this.auto === 'land' || this.auto === 'land-no-gps') return;
+    if (est) this.stopHere(est);
     this.auto = 'land';
     this.say(t, 'Landing');
   }
 
-  rtl(t: number) {
+  rtl(t: number, est?: Estimate) {
+    if (est) this.stopHere(est);
     this.auto = 'rtl';
     this.phase = 'climb';
     this.say(t, 'Returning to launch');
+  }
+
+  /**
+   * Only position hold keeps the setpoint at the craft. In angle and acro it is left at the last
+   * hold point, and in a mission it is the next waypoint.
+   */
+  private stopHere(est: Estimate) {
+    if (this.auto || this.pilotMode !== 'position') this.setpoint = { pos: [...est.pos], yaw: quat.toEuler(est.q)[2] };
   }
 
   startMission(t: number, est: Estimate) {
@@ -192,13 +203,13 @@ export class Autopilot {
         if (this.armed && !c.onGround) {
           const a = this.failsafe.radio;
           this.say(t, `Radio failsafe: link lost for ${LINK.failsafeDelay} s`, true);
-          if (a === 'rtl' && est.posValid) this.rtl(t);
+          if (a === 'rtl' && est.posValid) this.rtl(t, est);
           else if (a === 'hover' && est.posValid) {
             this.auto = null;
             this.pilotMode = 'position';
             this.setpoint = { pos: [...est.pos], yaw: quat.toEuler(est.q)[2] };
             this.say(t, 'Holding position until the link returns');
-          } else this.land(t);
+          } else this.land(t, est);
         }
       }
     } else {
@@ -214,8 +225,8 @@ export class Autopilot {
       if (a === 'off') this.say(t, `Battery below ${AUTO.batteryFailsafe * 100}%: failsafe disabled`, true);
       else {
         this.say(t, `Battery failsafe: below ${AUTO.batteryFailsafe * 100}%`, true);
-        if (a === 'rtl' && est.posValid) this.rtl(t);
-        else this.land(t);
+        if (a === 'rtl' && est.posValid) this.rtl(t, est);
+        else this.land(t, est);
       }
     }
 
