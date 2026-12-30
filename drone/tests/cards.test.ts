@@ -32,6 +32,15 @@ describe('test cards measure what they claim', () => {
 });
 
 describe('replay', () => {
+  it('keeps the mission that was flown when the plan is edited afterwards', () => {
+    const wps = [{ x: 0, y: 40, alt: 12 }];
+    const f = new Flight(DEFAULT_CONFIG);
+    f.do({ op: 'mission', wps, end: 'land' });
+    wps[0].alt = 50;
+    wps.push({ x: 9, y: 9, alt: 9 });
+    expect(f.events[0][1]).toEqual({ op: 'mission', wps: [{ x: 0, y: 40, alt: 12 }], end: 'land' });
+  });
+
   it('replays a flight to the bit from its config and inputs', () => {
     const a = new Flight({ ...DEFAULT_CONFIG, seed: 5, weather: { ...DEFAULT_CONFIG.weather, wind: 6, gust: 4, turbulence: 'moderate' } });
     for (let k = 0; k < 500 * 20; k++) {

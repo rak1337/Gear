@@ -100,7 +100,8 @@ export class Flight {
   /** Apply an input now and record it. Ignored while a replay is still playing. */
   do(op: Op) {
     if (this.replay && !this.replayDone) return;
-    this.events.push([this.sim.tick, op]);
+    // A copy: the caller may go on editing the mission or weather it passed in.
+    this.events.push([this.sim.tick, structuredClone(op)]);
     this.apply(op);
   }
 
