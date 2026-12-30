@@ -44,15 +44,18 @@ function deckGeometry(s: ShipSpec): THREE.BufferGeometry {
   return g;
 }
 
+/** Adds four-cornered faces to a geometry's points and indices. */
+const quads = (pos: number[], idx: number[]) => (a: number[], b: number[], c: number[], d: number[]) => {
+  const i = pos.length / 3;
+  pos.push(...a, ...b, ...c, ...d);
+  idx.push(i, i + 2, i + 1, i + 1, i + 2, i + 3);
+};
+
 /** Hull: the deck edge run down to a narrower, shorter waterline, with a bow face and a transom. */
 function hullGeometry(s: ShipSpec): THREE.BufferGeometry {
   const us = rows(s), pos: number[] = [], idx: number[] = [];
   const water = (u: number) => BOW_RAKE + (u * (s.length - BOW_RAKE - STERN_IN)) / s.length;
-  const quad = (a: number[], b: number[], c: number[], d: number[]) => {
-    const i = pos.length / 3;
-    pos.push(...a, ...b, ...c, ...d);
-    idx.push(i, i + 2, i + 1, i + 1, i + 2, i + 3);
-  };
+  const quad = quads(pos, idx);
   const y0 = -s.freeboard - 1;
   for (let i = 0; i + 1 < us.length; i++) {
     const [u0, u1] = [us[i], us[i + 1]];
@@ -140,11 +143,7 @@ function deckTexture(ship: Ship): THREE.CanvasTexture {
 function galleryGeometry(s: ShipSpec): THREE.BufferGeometry {
   const us = rows(s), pos: number[] = [], idx: number[] = [];
   const top = -0.6, bottom = -2.4, out = 0.06;
-  const quad = (a: number[], b: number[], c: number[], d: number[]) => {
-    const i = pos.length / 3;
-    pos.push(...a, ...b, ...c, ...d);
-    idx.push(i, i + 2, i + 1, i + 1, i + 2, i + 3);
-  };
+  const quad = quads(pos, idx);
   for (let i = 0; i + 1 < us.length; i++) {
     const [u0, u1] = [us[i], us[i + 1]];
     const e0 = deckEdges(s, u0)!, e1 = deckEdges(s, u1)!, h0 = rampAt(s.ramp, u0).y, h1 = rampAt(s.ramp, u1).y;

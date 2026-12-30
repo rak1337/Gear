@@ -806,34 +806,15 @@ function tick(dt: number) {
       ui.set({ mode: 'hover', power: 'idle' });
     }
   }
-  if (controls.view === 'build') {
-    // On the line: parked and still while the parts come together.
+  // Parked and still while the parts, the wings, the crew's doors or the pieces move.
+  const parked = controls.view === 'build' ? stepBuild
+    : controls.view === 'variants' ? stepVariants
+      : controls.view === 'upkeep' ? stepUpkeep
+        : explode.active ? (d: number) => teardown.update(explode.update(d, reduced))
+          : null;
+  if (parked) {
     stepCamera(dt);
-    stepBuild(dt);
-    stage.renderer.getDrawingBufferSize(bufSize);
-    shimmer.update(dt, stage.camera, bufSize, heatStreams());
-    return;
-  }
-  if (controls.view === 'variants') {
-    // The line-up: parked and still; only the C's wings move.
-    stepCamera(dt);
-    stepVariants(dt);
-    stage.renderer.getDrawingBufferSize(bufSize);
-    shimmer.update(dt, stage.camera, bufSize, heatStreams());
-    return;
-  }
-  if (controls.view === 'upkeep') {
-    // Parked for the crew: only the doors and the engine move.
-    stepCamera(dt);
-    stepUpkeep(dt);
-    stage.renderer.getDrawingBufferSize(bufSize);
-    shimmer.update(dt, stage.camera, bufSize, heatStreams());
-    return;
-  }
-  if (explode.active) {
-    // Taken apart: everything stays parked and still while the parts move.
-    stepCamera(dt);
-    teardown.update(explode.update(dt, reduced));
+    parked(dt);
     stage.renderer.getDrawingBufferSize(bufSize);
     shimmer.update(dt, stage.camera, bufSize, heatStreams());
     return;

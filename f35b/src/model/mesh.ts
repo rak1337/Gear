@@ -2,6 +2,7 @@
 // a planform and a thickness ratio.
 
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 /**
  * Skin through a list of rings (each the same number of points). Rings run along the length; points
@@ -118,31 +119,7 @@ export function liftingSurface(sp: SurfaceSpec): THREE.BufferGeometry {
     g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(pts.length * 2), 2));
     return g;
   });
-  return mergeGeometries([skin, ...caps]);
-}
-
-/** Merge non-indexed or indexed geometries that share position, normal and uv attributes. */
-export function mergeGeometries(gs: THREE.BufferGeometry[]): THREE.BufferGeometry {
-  const pos: number[] = [], nor: number[] = [], uv: number[] = [], idx: number[] = [];
-  let base = 0;
-  for (const g of gs) {
-    const p = g.getAttribute('position'), n = g.getAttribute('normal'), t = g.getAttribute('uv');
-    for (let i = 0; i < p.count; i++) {
-      pos.push(p.getX(i), p.getY(i), p.getZ(i));
-      nor.push(n.getX(i), n.getY(i), n.getZ(i));
-      uv.push(t ? t.getX(i) : 0, t ? t.getY(i) : 0);
-    }
-    const ix = g.getIndex();
-    if (ix) for (let i = 0; i < ix.count; i++) idx.push(ix.getX(i) + base);
-    else for (let i = 0; i < p.count; i++) idx.push(i + base);
-    base += p.count;
-  }
-  const out = new THREE.BufferGeometry();
-  out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-  out.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  out.setIndex(idx);
-  return out;
+  return mergeGeometries([skin, ...caps])!;
 }
 
 /** A tube along -x from `s0` to `s1` with radius r(t), its ends cut by planes (point, normal). */

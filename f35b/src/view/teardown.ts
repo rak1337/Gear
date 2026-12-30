@@ -4,35 +4,19 @@
 
 import * as THREE from 'three';
 import { claim } from '../spec/f35b';
-import type { Grade } from '../spec/sources';
 import type { PartNode } from '../model/teardown';
 import type { Explode } from './explode';
+import { chip, el, openClaim } from './ui';
 import { partHash } from '../engine3d/link';
 
-const GRADE_NAME: Record<Grade, string> = { official: 'Official', analyst: 'Analyst', approx: 'Approx.' };
 const LIST_MAX = 80;
 
-const el = <K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, string> = {}, ...kids: (Node | string)[]) => {
-  const e = document.createElement(tag);
-  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
-  e.append(...kids);
-  return e;
-};
 const button = (label: string, onClick: () => void, cls = 'td-btn', title = '') => {
   const b = el('button', { type: 'button', class: cls, ...(title ? { title } : {}) }, label);
   b.addEventListener('click', onClick);
   return b;
 };
 const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString('en-GB')} ${n === 1 ? one : many}`;
-
-function openClaim(id: string) {
-  const d = document.getElementById(`claim-${id}`) as HTMLDetailsElement | null;
-  if (!d) return;
-  document.body.classList.add('sheet-open');
-  document.querySelector('.sheet-toggle')?.setAttribute('aria-expanded', 'true');
-  d.open = true;
-  d.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-}
 
 export interface TeardownPanel {
   show(on: boolean): void;
@@ -119,7 +103,7 @@ export function mountTeardown(o: {
       const c = claim(id);
       const a = el('a', { href: `#claim-${id}` }, el('span', { class: 'label' }, c.label), el('span', { class: 'value' }, c.shown));
       a.addEventListener('click', (e) => { e.preventDefault(); openClaim(id); });
-      return el('p', { class: 'fig' }, a, el('span', { class: `chip chip-${c.grade}` }, GRADE_NAME[c.grade]));
+      return el('p', { class: 'fig' }, a, chip(c.grade));
     }));
     const hiddenSel = x.isHidden(sel);
     actions.replaceChildren(
