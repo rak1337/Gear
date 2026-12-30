@@ -276,6 +276,7 @@ controls = {
   out: pick('out', ENGINE_STEPS, 'in'),
 };
 if (!SHIP[controls.ship].manoeuvres.includes(controls.man)) controls.man = 'vl';
+if (controls.mode === 'hover' && controls.power === 'afterburner') controls.power = 'military';
 /** Vertical landing clock, s, or null when the jet is parked. */
 let landing: number | null = null;
 // A spot on a tower beside the pad, above the hover, so the apron is behind the jet; the camera keeps turning to follow the jet.
