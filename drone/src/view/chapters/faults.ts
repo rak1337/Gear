@@ -57,18 +57,18 @@ export class FaultsPanel {
       { set: (x) => radio.set(x.radioLoss) }, { set: (x) => tune.set(x.pidTune) }, { set: (x) => payload.set(x.payload) },
     ];
 
-    const fsBattery = select<'rtl' | 'land' | 'off'>({ label: 'Battery below 20%', value: app.settings.failsafe.battery,
+    const fsBattery = select<'rtl' | 'land' | 'off'>({ label: 'Battery below 20%', value: app.sim.autopilot.failsafe.battery,
       options: [['rtl', 'Return to launch'], ['land', 'Land where it is'], ['off', 'Do nothing (warning only)']],
-      onChange: (v) => app.do({ op: 'failsafe', f: { ...app.settings.failsafe, battery: v } }) });
-    const fsRadio = select<'rtl' | 'land' | 'hover'>({ label: 'Radio link lost', value: app.settings.failsafe.radio,
+      onChange: (v) => app.setFailsafe({ battery: v }) });
+    const fsRadio = select<'rtl' | 'land' | 'hover'>({ label: 'Radio link lost', value: app.sim.autopilot.failsafe.radio,
       options: [['rtl', 'Return to launch'], ['land', 'Land where it is'], ['hover', 'Hold position']],
-      onChange: (v) => app.do({ op: 'failsafe', f: { ...app.settings.failsafe, radio: v } }) });
-    const fsAvoid = check({ label: 'Obstacle avoidance', value: app.settings.failsafe.avoid,
-      onChange: (v) => app.do({ op: 'failsafe', f: { ...app.settings.failsafe, avoid: v } }),
+      onChange: (v) => app.setFailsafe({ radio: v }) });
+    const fsAvoid = check({ label: 'Obstacle avoidance', value: app.sim.autopilot.failsafe.avoid,
+      onChange: (v) => app.setFailsafe({ avoid: v }),
       hint: 'Limits speed toward what the forward sensor sees. It cannot see wires.' });
     this.fs = [
-      { set: () => fsBattery.set(app.settings.failsafe.battery) }, { set: () => fsRadio.set(app.settings.failsafe.radio) },
-      { set: () => fsAvoid.set(app.settings.failsafe.avoid) },
+      { set: () => fsBattery.set(app.sim.autopilot.failsafe.battery) }, { set: () => fsRadio.set(app.sim.autopilot.failsafe.radio) },
+      { set: () => fsAvoid.set(app.sim.autopilot.failsafe.avoid) },
     ];
 
     this.active = h('p', { class: 'active-faults', role: 'status' });

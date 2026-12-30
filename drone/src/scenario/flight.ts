@@ -100,7 +100,8 @@ export class Flight {
   /** Apply an input now and record it. Ignored while a replay is still playing. */
   do(op: Op) {
     if (this.replay && !this.replayDone) return;
-    this.events.push([this.sim.tick, op]);
+    // A copy: the caller may go on editing the mission or weather it passed in.
+    this.events.push([this.sim.tick, structuredClone(op)]);
     this.apply(op);
   }
 
@@ -119,8 +120,8 @@ export class Flight {
     switch (o.op) {
       case 'sticks': ap.sticks = { ...o.v }; break;
       case 'takeoff': ap.takeoff(s.estimate, o.h); break;
-      case 'land': ap.land(s.t); break;
-      case 'rtl': if (s.estimate.posValid) ap.rtl(s.t); break;
+      case 'land': ap.land(s.t, s.estimate); break;
+      case 'rtl': if (s.estimate.posValid) ap.rtl(s.t, s.estimate); break;
       case 'mode': ap.setPilotMode(o.m, s.estimate, s.fc.debug.thrust / (4 * s.maxMotorThrust), s.t); break;
       case 'faults': s.setFaults(o.f); break;
       case 'weather': s.setWeather(o.w); break;

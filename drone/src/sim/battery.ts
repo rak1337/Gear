@@ -55,6 +55,11 @@ export class Battery {
     return Math.max(0.5, 1 - 0.0055 * Math.max(0, 25 - this.temperature));
   }
 
+  /** Charge the pack gives from full at its temperature, Ah. */
+  get capacity() {
+    return BATTERY.capacity * this.capacityFactor;
+  }
+
   get openCircuitVoltage() {
     return BATTERY.cells * ocvPerCell(this.soc);
   }
@@ -68,7 +73,7 @@ export class Battery {
     this.current = current;
     const ah = (current * dt) / 3600;
     this.consumed += ah;
-    this.soc = Math.max(BATTERY.ocvCurve[0][0], this.soc - ah / (BATTERY.capacity * this.capacityFactor));
+    this.soc = Math.max(BATTERY.ocvCurve[0][0], this.soc - ah / this.capacity);
     this.voltage = Math.max(0, this.openCircuitVoltage - current * this.resistance);
   }
 }
