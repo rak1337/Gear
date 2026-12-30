@@ -1,5 +1,33 @@
 # Changelog
 
+## Unreleased
+
+Bug fixes in both projects.
+
+The drone simulator:
+
+- Changing a waypoint after take-off no longer changes the recorded flight, so the shared link replays
+  what was flown.
+- Land and Return to launch start from where the craft is. After Angle or Acro they flew back to an old
+  hold point first, and during a mission they went on to the next waypoint.
+- Moving one weather or failsafe control during a test card changes only that one, and the controls show
+  the card's own conditions.
+- A cold-soaked pack launches at the air temperature of the day it flies, and Endurance now counts the
+  capacity a cold pack loses.
+- Tests 07, 09 and 10 say what happened when the craft does not come home or land.
+
+The F-35B:
+
+- What you type in a note stays when you pick a part, and an imported note with an unknown metric no
+  longer stops the viewer from loading.
+- In the engine lab, Cut open closes the liners and the nozzle too, and changing an input leaves you on
+  the tab you were reading.
+- Links to fan parts open in the engine explorer, and browser shortcuts such as Ctrl+A no longer act on
+  the model.
+- At sea, choosing another ship or manoeuvre resets the readout. A link can no longer light the
+  afterburner in the hover, and the highlight on the nozzle petals follows them as they open.
+- DXF drawings write the stagger symbol as xi instead of a question mark.
+
 ## 0.9.3 (2026-12-21)
 
 README rewritten in the standard layout shared by all rakshak.dev projects: quick start, features, the pages you can open, accuracy, development, releases and deployment. The repository's website link now points at gear.rakshak.dev.

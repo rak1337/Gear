@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ENV } from '../src/airframe/spec';
 import { quat, vec } from '../src/math/vec';
 import { airDensity, CALM, type Weather } from '../src/sim/atmosphere';
+import { Battery } from '../src/sim/battery';
 import { Sim, groundEffect, vortexRing } from '../src/sim/sim';
 
 const deg = (r: number) => (r * 180) / Math.PI;
@@ -41,6 +42,17 @@ describe('atmosphere', () => {
     expect(pitch).toBeLessThan(-4);
     expect(pitch).toBeGreaterThan(-9);
     expect(sim.battery.current).toBeGreaterThan(hoverAmps(CALM));
+  });
+
+  it('a cold pack holds less, and the capacity it reports is what it gives', () => {
+    const b = new Battery(1, -10);
+    let hours = 0;
+    while (b.soc > 0.2) { b.step(20, 1); hours += 1 / 3600; }
+    const cold = new Battery(1, -10).capacity;
+    expect(cold).toBeLessThan(0.85 * new Battery(1, 25).capacity);
+    // A little more than the figure at launch, because the pack warms itself as it works.
+    expect(20 * hours).toBeGreaterThanOrEqual(0.8 * cold);
+    expect(20 * hours).toBeLessThan(0.8 * cold * 1.2);
   });
 
   it('turbulence moves the craft around more than still air', () => {

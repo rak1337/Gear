@@ -13,7 +13,8 @@ import type { SiteId } from '../sim/sites';
 export interface Settings {
   weather: Weather;
   site: SiteId;
-  packTemperature: number;
+  /** Pack temperature at launch, deg C, or null for a pack soaked to the air. */
+  packTemperature: number | null;
   failsafe: FailsafeSettings;
   mission: Waypoint[];
   missionEnd: 'rtl' | 'land';
@@ -76,15 +77,35 @@ export class App {
     const s = this.settings;
     return {
       ...DEFAULT_CONFIG, seed: this.seed, weather: { ...s.weather }, site: s.site,
-      packTemperature: s.packTemperature, failsafe: { ...s.failsafe }, faults: { ...NO_FAULTS }, ...over,
+      packTemperature: s.packTemperature ?? s.weather.temperature, failsafe: { ...s.failsafe }, faults: { ...NO_FAULTS }, ...over,
     };
+  }
+
+  /** A replay takes no inputs until it has played them all. */
+  private get locked() {
+    return this.flight.replay && !this.flight.replayDone;
+  }
+
+  /**
+   * Change part of the weather now, and for later flights. The rest stays as this flight has it:
+   * a test card brings its own weather, which is not the settings'.
+   */
+  setWeather(patch: Partial<Weather>) {
+    if (this.locked) return;
+    this.settings.weather = { ...this.settings.weather, ...patch };
+    this.do({ op: 'weather', w: { ...this.sim.atmosphere.weather, ...patch } });
+  }
+
+  /** The same for the failsafes, which some drills set for themselves. */
+  setFailsafe(patch: Partial<FailsafeSettings>) {
+    if (this.locked) return;
+    this.settings.failsafe = { ...this.settings.failsafe, ...patch };
+    this.do({ op: 'failsafe', f: { ...this.sim.autopilot.failsafe, ...patch } });
   }
 
   /** Apply a recorded input to the flight in progress. */
   do(op: Op) {
-    if (this.flight.replay && !this.flight.replayDone) return;
-    if (op.op === 'weather') this.settings.weather = { ...op.w };
-    if (op.op === 'failsafe') this.settings.failsafe = { ...op.f };
+    if (this.locked) return;
     if (op.op === 'site' && typeof op.s === 'string') this.settings.site = op.s;
     this.flight.do(op);
     this.emit('op');

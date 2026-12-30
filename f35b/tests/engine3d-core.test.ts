@@ -6,6 +6,7 @@ import { designEngine } from '../src/spec/design/engine';
 import { designCore } from '../src/spec/design/core';
 import { buildEngine } from '../src/engine3d/core';
 import { walkParts, leaves, type Part } from '../src/engine3d/tree';
+import { partAt } from '../src/engine3d/link';
 import { restBoxes, spreads } from '../src/engine3d/explode';
 
 const fan = designFan();
@@ -23,6 +24,9 @@ function rMax(p: Part): number {
 }
 
 describe('the whole engine part tree', () => {
+  it('finds every part from its own link', () => {
+    for (const p of all) expect(partAt(root, p.id), p.id).toBe(p);
+  });
   it('runs the modules front to back', () => {
     expect(root.id).toBe('f135');
     expect(root.children.map((c) => c.id.split('/').pop())).toEqual(['fan', 'inter', 'hpc', 'burner', 'hpt', 'lpt', 'shafts', 'aug', 'nozzle', 'bypass']);

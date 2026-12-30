@@ -47,6 +47,15 @@ describe('highlight of the picked part', () => {
     expect(h.group.children[0].visible).toBe(false);
   });
 
+  it('takes the shape of a part that morphs, as the nozzle petals do', () => {
+    const { h, wing } = setup();
+    wing.geometry.morphAttributes.position = [wing.geometry.getAttribute('position').clone()];
+    wing.updateMorphTargets();
+    h.set('wing');
+    wing.morphTargetInfluences![0] = 0.6;
+    expect((h.group.children[0] as THREE.Mesh).morphTargetInfluences).toEqual([0.6]);
+  });
+
   it('clears, and never catches clicks meant for the aircraft', () => {
     const { h, scene } = setup();
     h.set('fin');

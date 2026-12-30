@@ -32,8 +32,9 @@ const GENERAL: PartRef = { id: 'general', label: 'General', where: 'engine' };
 
 function resultLine(n: Note): HTMLElement | null {
   const r = n.result, h = n.hypothesis;
-  if (!r || !h) return null;
-  const m = METRICS[h.metric];
+  // An imported note can name a metric this version does not have.
+  const m = h && METRICS[h.metric];
+  if (!r || !m) return null;
   const verdict = r.held === null ? 'No verdict' : r.held ? 'Held' : 'Did not hold';
   const cls = r.held === null ? 'none' : r.held ? 'held' : 'failed';
   const pct = r.before ? ` (${r.delta >= 0 ? '+' : '−'}${Math.abs((r.delta / r.before) * 100).toFixed(1)} %)` : '';
@@ -58,6 +59,8 @@ export function notebook(o: NotebookOptions): Notebook {
     status, list,
   );
   let editing: string | null = null; // note id, or 'new'
+  /** The open form, kept across renders so that picking a part does not empty it. */
+  let draft: { of: string; form: HTMLElement; repin(): void } | null = null;
 
   exp.addEventListener('click', () => {
     const blob = new Blob([o.store.exportJson()], { type: 'application/json' });
@@ -78,14 +81,17 @@ export function notebook(o: NotebookOptions): Notebook {
   add.addEventListener('click', () => { editing = 'new'; render(); });
   filterAll.addEventListener('change', render);
 
-  function form(n: Note | null): HTMLElement {
-    const part = n?.part ?? o.part() ?? GENERAL;
+  function form(n: Note | null) {
+    let part = GENERAL;
+    const pinned = el('strong');
+    const repin = () => { part = n?.part ?? o.part() ?? GENERAL; pinned.textContent = part.label; };
+    repin();
     const title = el('input', { type: 'text', required: '', value: n?.title ?? '', placeholder: 'A claim, a question, an idea' });
     const body = el('textarea', { rows: '4', placeholder: 'Reasoning, numbers, what would prove it wrong' });
     body.value = n?.body ?? '';
     const links = el('input', { type: 'text', value: n?.links.join(' ') ?? '', placeholder: 'Source ids or URLs, space separated' });
     const f = el('form', { class: 'note-form' },
-      el('p', { class: 'pinned' }, 'Pinned to ', el('strong', {}, part.label)),
+      el('p', { class: 'pinned' }, 'Pinned to ', pinned),
       el('label', {}, 'Title', title), el('label', {}, 'Note', body), el('label', {}, 'Links', links));
 
     // Hypothesis: one change, one metric, a direction.
@@ -131,7 +137,7 @@ export function notebook(o: NotebookOptions): Notebook {
       render();
     });
     setTimeout(() => title.focus(), 0);
-    return f;
+    return { of: n?.id ?? 'new', form: f, repin };
   }
 
   function card(n: Note): HTMLElement {
@@ -147,7 +153,7 @@ export function notebook(o: NotebookOptions): Notebook {
       c.append(el('p', { class: 'claim-line' }, `If ${h.changes.map(describeChange).join(', ')}, then ${METRICS[h.metric]?.label.toLowerCase() ?? h.metric} ${h.expect}.`));
       const line = resultLine(n);
       if (line) c.append(line);
-      if (o.inputs) {
+      if (o.inputs && METRICS[h.metric]) {
         const run = btn(n.result ? 'Run again' : 'Run in lab', 'btn btn-primary');
         run.addEventListener('click', () => {
           const { results: _r, ...res } = runHypothesis(h);
@@ -170,21 +176,31 @@ export function notebook(o: NotebookOptions): Notebook {
     return c;
   }
 
+  function openForm(n: Note | null): HTMLElement {
+    if (draft?.of === (n?.id ?? 'new')) draft.repin();
+    else draft = form(n);
+    return draft.form;
+  }
+
   function render() {
+    if (!editing) draft = null;
+    const focused = document.activeElement;
     const part = o.part();
     const notes = filterAll.checked || !part ? o.store.all() : o.store.forPart(part.id);
     const kids: HTMLElement[] = [];
-    if (editing === 'new') kids.push(form(null));
-    for (const n of notes) kids.push(editing === n.id ? form(n) : card(n));
+    if (editing === 'new') kids.push(openForm(null));
+    for (const n of notes) kids.push(editing === n.id ? openForm(n) : card(n));
     if (!notes.length && editing !== 'new') kids.push(el('p', { class: 'empty' }, part && !filterAll.checked ? `No notes on ${part.label} yet.` : 'No notes yet. Pick a part, then New note.'));
     list.replaceChildren(...kids);
+    // Moving the form takes the focus out of it.
+    if (draft?.form.contains(focused)) (focused as HTMLElement).focus();
   }
   o.store.onChange(render);
   render();
   return {
     el: root,
     refresh: render,
-    compose() { editing = 'new'; render(); },
+    compose() { editing = 'new'; render(); draft?.form.querySelector('input')?.focus(); },
     open(id) {
       filterAll.checked = true;
       render();

@@ -110,7 +110,7 @@ export class Panels {
     set('amps', `${b.current.toFixed(1)}<small>A</small> ${(b.voltage * b.current).toFixed(0)}`, 'W');
     set('soc', `${(b.soc * 100).toFixed(0)}`, `%, ${(b.consumed * 1000).toFixed(0)} mAh used`, b.soc < LIMITS.socLow);
 
-    const usable = Math.max(0, b.soc - LIMITS.socLand) * BATTERY.capacity;
+    const usable = Math.max(0, b.soc - LIMITS.socLand) * b.capacity;
     const min = (usable / Math.max(b.current, 0.1)) * 60;
     this.plateEndurance.textContent = t.onGround && b.current < 5 ? 'On ground' : b.soc < LIMITS.socLand ? 'Below 20%' : `${min.toFixed(0)} min to 20%`;
 

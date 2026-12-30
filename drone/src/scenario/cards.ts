@@ -202,7 +202,8 @@ export const CARDS: Card[] = [
     evaluate: (s) => {
       const d = Math.hypot(s.body.pos[0], s.body.pos[1]);
       if (s.crash) return { status: 'fail', result: `${crashed(s)}, ${f0(d)} M FROM THE START.` };
-      return { status: landedSafe(s) ? 'pass' : 'fail', result: `LANDED WITHOUT POSITION HOLD ${f0(d)} M DOWNWIND AFTER ${f0(s.t - 5)} S.` };
+      if (!landedSafe(s)) return { status: 'fail', result: `STILL AIRBORNE ${f0(d)} M FROM THE START AT ${f0(s.t)} S.` };
+      return { status: 'pass', result: `LANDED WITHOUT POSITION HOLD ${f0(d)} M DOWNWIND AFTER ${f0(s.t - 5)} S.` };
     },
   },
   {
@@ -235,7 +236,8 @@ export const CARDS: Card[] = [
     evaluate: (s) => {
       if (s.crash) return { status: 'fail', result: crashed(s) };
       const d = Math.hypot(s.body.pos[0], s.body.pos[1]);
-      return { status: d < 5 && s.onGround ? 'pass' : 'fail', result: `FAILSAFE RTL: CLIMBED TO ${AUTO.rtlAlt} M, CAME HOME, LANDED ${f1(d)} M FROM LAUNCH AT ${f0(s.t)} S.` };
+      if (d >= 5 || !s.onGround) return { status: 'fail', result: `DID NOT COME HOME: ${s.onGround ? 'LANDED' : 'STILL AIRBORNE'} ${f1(d)} M FROM LAUNCH AT ${f0(s.t)} S.` };
+      return { status: 'pass', result: `FAILSAFE RTL: CLIMBED TO ${AUTO.rtlAlt} M, CAME HOME, LANDED ${f1(d)} M FROM LAUNCH AT ${f0(s.t)} S.` };
     },
   },
   {
@@ -251,7 +253,11 @@ export const CARDS: Card[] = [
     evaluate: (s) => {
       if (s.crash) return { status: 'fail', result: crashed(s) };
       const fs = s.autopilot.log.find((a) => a.text.startsWith('Battery failsafe'));
-      return { status: s.onGround && s.battery.soc > 0.1 ? 'pass' : 'fail', result: `FAILSAFE AT ${fs ? f0(fs.t) : '—'} S. HOME AND LANDED WITH ${f0(s.battery.soc * 100)}% LEFT.` };
+      const d = Math.hypot(s.body.pos[0], s.body.pos[1]);
+      const left = `WITH ${f0(s.battery.soc * 100)}% LEFT`;
+      const at = `FAILSAFE AT ${fs ? f0(fs.t) : '—'} S`;
+      if (d >= 5 || !s.onGround) return { status: 'fail', result: `${at}. DID NOT COME HOME: ${s.onGround ? 'LANDED' : 'STILL AIRBORNE'} ${f0(d)} M OUT ${left}.` };
+      return { status: s.battery.soc > 0.1 ? 'pass' : 'fail', result: `${at}. HOME AND LANDED ${left}.` };
     },
   },
   {
